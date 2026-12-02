@@ -1,0 +1,57 @@
+# Changelog
+
+Atelier Tavern follows the `X.XX.X` versioning scheme (`Major.Minor.Patch`, 2-digit minor).
+Android `versionCode` maps monotonically via `major * 1000 + minor * 10 + patch`.
+
+---
+
+## v2.x — Multi-Provider Architecture, Sealed Cards & Memory/Director Runtime
+
+### `v2.04.0` (`versionCode 2040`) — Golden Director 3-Mode Engine & Open-Source Release
+- Built-in **3-Mode Hidden-Block Director Protocol** (`Smart` / `Golden Slim` / `Raw Card`) directly switchable per conversation from the Model Picker Sheet.
+- **0-Token Post-Reply Delta Extraction**: automatically captures 1-step short-term beats and `+ANCHOR / -ANCHOR` micro-detail updates from director blocks without extra API calls.
+- Added configurable **Long-Term Archive Step Cadence** (`Manual / 6 / 10 / 15 / 20 steps`) in Model Picker Sheet, prioritizing configured lightweight helper models (`local_ollama` / `openrouter_small`) for incremental archival.
+- Published open-source under **GNU AGPL-3.0**.
+
+### `v2.03.0` (`versionCode 2030`) — 3-Layer Anti-Detail-Loss Memory & Android Native I/O
+- Introduced the **3-Layer Anti-Detail-Loss Memory Engine**: verbatim recent sliding window (8–20 turns), append-only long-term chapter ledger (zero re-summarization distortion), and Pinned Micro-Detail Anchor Vault (`item_clue`, `promise_hook`, `trait_bond`, `world_state`).
+- Added native Android `MediaStore.Downloads` export (`Download/AtelierTavern/`, zero legacy storage permission) and layered Android hardware/gesture back interception.
+
+### `v2.02.1` (`versionCode 2021`)
+- Cleaned up Workshop publish modal to focus exclusively on public community distribution.
+
+### `v2.02.0` (`versionCode 2020`) — Lv.1 Sealed Card Protection (`atelier_sealed_v1`)
+- Implemented client-side **AES-256-GCM** sealed V3 PNG/JSON card packaging with zero-plaintext IndexedDB storage, read-only Studio lock, and redacted Context Inspector / Raw API JSON preview.
+
+### `v2.01.0` (`versionCode 2010`) — Chat-First Home List & Workshop Tag Filtering
+- Refactored landing workflow into a clean AI Chat Home List with pin/sort/preview support.
+- Added strict boundary-matched `#atelier-tavern-workshop` tag filtering, pre-publish privacy confirmation, and lossless splitting for ultra-long cards.
+
+### `v2.00.0` (`versionCode 2000`) — Multi-Provider Routing & FB → TA Migration Engine
+- Major architectural expansion supporting **OpenRouter**, **DeepSeek**, **Zhipu GLM / DashScope / Volcengine Ark Coding Plans**, **SiliconFlow**, **Kimi**, **MiniMax**, and **Ollama / LM Studio** via dynamic `/models` discovery.
+- Added **FurryBar → Atelier Tavern Migration Engine** (streaming AI structured splitting + offline zero-token rule splitter).
+
+---
+
+## v1.x — Local-First Furry Tavern Foundation
+
+- **`v1.10.0`** (`1100`): Full 60fps GPU-accelerated Apple-style spring micro-interactions across panels, drawers, and sheets.
+- **`v1.09.1`** (`1091`): Fixed mobile billing popover viewport clipping and rapid parameter-click race condition.
+- **`v1.09.0`** (`1090`): Added 5-tier intensity presets (`Pure` → `Extreme`) and extended behavioral fields for AI Persona Generation.
+- **`v1.08.3`** (`1083`): Tuned global default `max_tokens` (`8,192` chat / `16,384` generation) with automatic non-destructive preset migration.
+- **`v1.08.2`** (`1082`): Added configurable `max_tokens` controls for Persona Generation & Card Polish to prevent 4,096-token truncation.
+- **`v1.08.1`** (`1081`): Removed hardcoded setting templates in favor of universal custom worldbuilding options.
+- **`v1.08.0`** (`1080`): Built-in AI-assisted Player Persona Generator with live model selection and streaming generation preview.
+- **`v1.07.0`** (`1070`): Integrated generalized long-form FurryBar card specification & native chat renderer compatibility.
+- **`v1.06.0`** (`1060`): Upgraded mobile header, explicit Player Persona selector modal, and 4 mobile UX refinements.
+- **`v1.05.3`** (`1053`): Fixed empty-page pagination in Discover by performing full-pool filtering before strict pagination.
+- **`v1.05.2`** (`1052`): Eliminated OpenRouter HTTP 400 (`cache_control` conflict & `ttl: "1h"` fallback retry) and added live streaming progress feedback.
+- **`v1.05.1`** (`1051`): Fixed 4 root causes of OpenRouter endpoint failures (`openRouterPureLock` routing & payload validation).
+- **`v1.05.0`** (`1050`): Added total-page pagination + jump-to-page, East-Asian/Anthro-weighted curation scoring.
+- **`v1.04.1`** (`1041`): Updated OpenRouter quick-pick catalog with latest Claude 5, DeepSeek V4, and Gemini 4 models.
+- **`v1.04.0`** (`1040`): Added shared-key OpenRouter quick model grid, Save & Verify connection flow, and Chinese parameter tooltips.
+- **`v1.03.0`** (`1030`): Added automatic Chinese translation layer, lightweight helper model semantic filtering/tokenization, and multi-site discovery (WyvernChat, Chub, Pygmalion).
+- **`v1.02.1`** (`1021`): Removed direct Anthropic presets & bundled demo cards; refined Android status bar insets.
+- **`v1.02.0`** (`1020`): Added real-time OpenRouter balance lookup and one-tap provider billing/top-up links.
+- **`v1.01.0`** (`1010`): Implemented OpenRouter prompt-cache anti-drift alignment and per-turn real cost & cache savings accounting.
+- **`v1.00.0`** (`1000`): Initial standalone local Android APK — Capacitor native HTTP/SSE bridge, hidden-block & Shadow DOM renderer, unlimited Creator Studio, and local multi-character group chat.
