@@ -7,6 +7,9 @@ Android `versionCode` maps monotonically via `major * 1000 + minor * 10 + patch`
 
 ## v2.x — Multi-Provider Architecture, Sealed Cards & Memory/Director Runtime
 
+### `v2.07.1` (`versionCode 2071`) — Quick Upstream Card-Site Links
+- Added quick-open external links for **Chub.ai** (`https://chub.ai/search`) and **WyvernChat** (`https://app.wyvern.chat/`) right in the Discover Plaza top bar, plus a direct `去 Chub 登录取 Key ↗` shortcut inside Settings.
+
 ### `v2.07.0` (`versionCode 2070`) — 18+ Intimacy Pacing Engine, Anti-Gross Avoid List with ZH Tag Hints & Only-18+ Filter
 - **4-Tier Intimacy Progression Pacing (`ModelPickerSheet`)**: Added `慢热拉扯 / 自然顺推 / 直球破冰 / 深度直写 (No Fade-to-Black)` controls for `18+` / `18+ 慎选` sessions, removed refusal-priming wording from adult rating prompts, and dynamically escalated the final trailing Intimate action choice (`亲密破冰` / `高热直推`).
 - **Dedicated 18+ Anti-Gross Avoid List (`nsfwAvoidList`)**: Separated extreme-kink filtering (`gore / guro / scat / vore / non-con / ntr / 血腥 / 猎奇 / 排泄 / 吞食 / 肉便器 / 恶堕 / 产卵`) from `12+/16+` SFW blacklists so `18+` allows clean adult Furry cards while blocking gross extremes.

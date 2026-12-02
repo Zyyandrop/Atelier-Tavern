@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   AlertCircle,
+  ArrowUpRight,
   Ban,
   BookOpen,
   CheckCircle2,
@@ -750,6 +751,42 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                   🔥 仅看 18+
                 </button>
               )}
+
+              <span className="hidden sm:inline" style={{ color: "var(--border-strong)" }}>|</span>
+
+              {/* Quick external links to upstream card sites (Chub.ai & WyvernChat) */}
+              <div className="inline-flex items-center gap-1 shrink-0" data-upstream-links="true">
+                <a
+                  href="https://chub.ai/search"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full border font-medium transition-colors shrink-0 hover:border-[var(--accent)]"
+                  style={{
+                    background: "var(--surface)",
+                    borderColor: "var(--border-strong)",
+                    color: "var(--text-2)",
+                  }}
+                  title="打开 Chub.ai 原站逛卡/登录取 Key（复制单卡链接可贴到下方直拉）"
+                >
+                  <span>Chub.ai</span>
+                  <ArrowUpRight className="w-3 h-3 opacity-75" />
+                </a>
+                <a
+                  href="https://app.wyvern.chat/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full border font-medium transition-colors shrink-0 hover:border-[var(--accent)]"
+                  style={{
+                    background: "var(--surface)",
+                    borderColor: "var(--border-strong)",
+                    color: "var(--text-2)",
+                  }}
+                  title="打开 WyvernChat 原站逛卡（复制单卡链接可贴到下方直拉）"
+                >
+                  <span>WyvernChat</span>
+                  <ArrowUpRight className="w-3 h-3 opacity-75" />
+                </a>
+              </div>
 
               <span className="hidden sm:inline" style={{ color: "var(--border-strong)" }}>|</span>
 

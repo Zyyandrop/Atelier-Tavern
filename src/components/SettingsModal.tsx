@@ -1953,13 +1953,25 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 className="p-3 rounded-xl border space-y-2 text-xs"
                 style={{ background: "var(--surface-2)", borderColor: "var(--border)" }}
               >
-                <div className="flex flex-wrap items-center justify-between gap-1">
+                <div className="flex flex-wrap items-center justify-between gap-1.5">
                   <span className="font-semibold">
                     Chub.ai 18+ 解锁 Key（选填 · 仅存本机）
                   </span>
-                  <span className="text-[10.5px]" style={{ color: "var(--accent)" }}>
-                    当前全站分级：{contentRating === "18+_intense" ? "18+ 慎选" : contentRating}
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <a
+                      href="https://chub.ai/login"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-0.5 text-[10.5px] font-medium hover:underline"
+                      style={{ color: "var(--accent)" }}
+                    >
+                      <span>去 Chub 登录取 Key</span>
+                      <ArrowUpRight className="w-3 h-3" />
+                    </a>
+                    <span className="text-[10.5px]" style={{ color: "var(--muted)" }}>
+                      · 当前：{contentRating === "18+_intense" ? "18+ 慎选" : contentRating}
+                    </span>
+                  </div>
                 </div>
                 <p className="text-[11px] leading-relaxed" style={{ color: "var(--muted)" }}>
                   Chub.ai 与 WyvernChat 对匿名访客会默认隐藏部分显式 18+ 卡；不填也能用 Pygmalion 成人池与 Bara 检索，填入免费 Chub 账号的 Key（CH-xxx）后可解锁 Chub 完整 18+ 成人兽人库。
