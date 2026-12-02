@@ -6,7 +6,7 @@
 
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](./LICENSE)
 [![Release](https://img.shields.io/github/v/release/Zyyandrop/Atelier-Tavern?label=Release&color=5B5CE6)](https://github.com/Zyyandrop/Atelier-Tavern/releases)
-[![Platform](https://img.shields.io/badge/Platform-Web%20%7C%20Android%20APK%20%7C%20iOS%20CI-111827.svg)](#installation--builds)
+[![Platform](https://img.shields.io/badge/Platform-Windows%20EXE%20%7C%20Android%20APK%20%7C%20iOS%20IPA%20%7C%20Web-111827.svg)](#installation--builds)
 [![Stack](https://img.shields.io/badge/Stack-React%2019%20%C2%B7%20TypeScript%20%C2%B7%20Dexie%20%C2%B7%20Capacitor%209-0F172A.svg)](#architecture)
 
 [English](#architecture) · [中文文档](#中文文档) · [Releases](https://github.com/Zyyandrop/Atelier-Tavern/releases)
@@ -37,8 +37,13 @@
 ## Installation & Builds
 
 ### Prebuilt Binaries
-- **Android**: Download `AtelierTavern-Furry-Local.apk` from [GitHub Releases](https://github.com/Zyyandrop/Atelier-Tavern/releases).
-- **iOS (Unsigned IPA)**: Trigger the [`Build & Release`](./.github/workflows/build-release.yml) GitHub Actions workflow with `build_ios=true` to compile an unsigned `.ipa` on a GitHub-hosted macOS runner for sideloading via AltStore, SideStore, or TrollStore.
+Download directly from [GitHub Releases](https://github.com/Zyyandrop/Atelier-Tavern/releases):
+- **Windows (x64)**:
+  - `AtelierTavern-vX.XX.X-Windows-Setup.exe` — Standard installer (per-user, no admin required, desktop shortcut).
+  - `AtelierTavern-vX.XX.X-Windows-Portable.exe` — Single-file portable app (double-click to run, zero installation).
+  - *Automatically inherits your Windows System Proxy (Clash / v2rayN / VPN) while connecting directly to local Ollama.*
+- **Android**: `AtelierTavern-vX.XX.X-Android.apk` — Direct APK install.
+- **iOS (Unsigned `.ipa`)**: `AtelierTavern-vX.XX.X-iOS-Unsigned.ipa` — Prebuilt unsigned `.ipa` with full native Swift `AtelierHttpPlugin` (SSE streaming, iOS Files export, Dynamic Island safe-area). Sideload onto iPhone/iPad using **TrollStore**, **AltStore**, **SideStore**, or **Sideloadly**.
 
 ### Local Development & Verification
 
@@ -94,9 +99,14 @@ Any derivative work—including modified forks, redistributed binaries/APKs, or 
 
 ### 安装与构建
 
-- **Android 预编译包**：直接前往 [GitHub Releases](https://github.com/Zyyandrop/Atelier-Tavern/releases) 下载 `AtelierTavern-Furry-Local.apk` 安装。
-- **iOS 未签名包**：在仓库 Actions 中手动运行 [`Build & Release`](./.github/workflows/build-release.yml) 并开启 `build_ios=true`，即可在云端 macOS 环境自动构建未签名 `.ipa`，配合 AltStore、SideStore 或 TrollStore 签名安装。
-- **本地开发与验证**：执行 `npm install` 后运行 `npm run dev` 启动本地 Web 服务；使用 `npm run build && npm run test:e2e` 运行类型检查、构建与全量引擎自动化测试；Android 构建使用 `npm run apk:sync` 并在 `android/` 下执行 `./gradlew assembleDebug`。
+直接前往 [GitHub Releases](https://github.com/Zyyandrop/Atelier-Tavern/releases) 下载对应平台安装包：
+- **Windows 电脑版（x64，免装 Node.js）**：
+  - `AtelierTavern-vX.XX.X-Windows-Setup.exe`（标准安装版，支持桌面快捷方式）
+  - `AtelierTavern-vX.XX.X-Windows-Portable.exe`（单文件绿色免安装版，双击即用）
+  - *内置本地后端，自动继承 Windows 系统代理（Clash / v2rayN / VPN），本机 Ollama 自动直连。*
+- **Android 手机版**：下载 `AtelierTavern-vX.XX.X-Android.apk` 直接安装。
+- **iOS 苹果版（未签名 `.ipa`）**：下载 `AtelierTavern-vX.XX.X-iOS-Unsigned.ipa`，已内置完整原生 Swift 网络流式插件与「文件」App 导出支持；使用 **巨魔（TrollStore）**、**AltStore**、**SideStore** 或 **Sideloadly** 手动签名侧载安装即可。
+- **本地开发与验证**：执行 `npm install` 后运行 `npm run dev` 启动本地 Web 服务；`npm run desktop:win` 本地打包 Windows 安装包；`npm run build && npm run test:e2e` 运行全量引擎自动化测试；Android 构建使用 `npm run apk:sync` 并在 `android/` 下执行 `./gradlew assembleDebug`。
 
 ### 开源协议
 

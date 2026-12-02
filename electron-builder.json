@@ -1,0 +1,45 @@
+{
+  "appId": "com.ateliertavern.furry",
+  "productName": "Atelier Tavern",
+  "copyright": "Copyright © 2026 Atelier Tavern Contributors (GNU AGPL-3.0)",
+  "directories": {
+    "output": "release-desktop",
+    "buildResources": "build"
+  },
+  "files": [
+    "dist/**/*",
+    "dist-electron/main.cjs",
+    "build/icon.png",
+    "!node_modules/**/*"
+  ],
+  "extraMetadata": {
+    "main": "dist-electron/main.cjs"
+  },
+  "asar": true,
+  "compression": "normal",
+  "win": {
+    "icon": "build/icon.ico",
+    "target": [
+      {
+        "target": "nsis",
+        "arch": ["x64"]
+      },
+      {
+        "target": "portable",
+        "arch": ["x64"]
+      }
+    ]
+  },
+  "nsis": {
+    "oneClick": false,
+    "perMachine": false,
+    "allowToChangeInstallationDirectory": true,
+    "createDesktopShortcut": true,
+    "createStartMenuShortcut": true,
+    "shortcutName": "Atelier Tavern",
+    "artifactName": "AtelierTavern-Windows-Setup.exe"
+  },
+  "portable": {
+    "artifactName": "AtelierTavern-Windows-Portable.exe"
+  }
+}

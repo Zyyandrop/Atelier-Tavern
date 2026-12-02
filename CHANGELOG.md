@@ -7,6 +7,11 @@ Android `versionCode` maps monotonically via `major * 1000 + minor * 10 + patch`
 
 ## v2.x — Multi-Provider Architecture, Sealed Cards & Memory/Director Runtime
 
+### `v2.08.0` (`versionCode 2080`) — Windows Desktop (`.exe`) & Native iOS (`.ipa`) Multi-Platform Release
+- **Windows Desktop Client (Setup `.exe` & Portable `.exe`)**: Packaged as a self-contained Electron desktop app embedding the local Hono BFF server (`127.0.0.1:38471` fixed origin for rock-solid IndexedDB persistence across updates, writable `%APPDATA%\Atelier Tavern\data` cache directory, single-instance focus lock, external link routing to system browser, and automatic Windows System Proxy / Clash / VPN inheritance via Chromium `net.fetch` while keeping `localhost`/LAN Ollama direct).
+- **Native iOS Runtime & Unsigned `.ipa`**: Implemented a full native Swift `AtelierHttpPlugin` (`ios-native/CapacitorView.swift`) with 100% parity with Android (native `URLSession` HTTP, UTF-8 boundary-safe SSE streaming with live abort, and `Documents/AtelierTavern` export visible directly in iOS **Files** app via `UIFileSharingEnabled`), SwiftUI safe-area framing (`ios-native/App.swift`) for Dynamic Island / Home Indicator, `NSAllowsArbitraryLoads` for LAN Ollama/relays, and custom Atelier Tavern 1024×1024 AppIcon.
+- **Unified 3-Platform Release Pipeline (`.github/workflows/build-release.yml`)**: Every `v*` tag push now builds and attaches **Android `.apk`**, **Windows Setup & Portable `.exe`**, and **iOS Unsigned `.ipa`** directly to GitHub Releases.
+
 ### `v2.07.1` (`versionCode 2071`) — Quick Upstream Card-Site Links
 - Added quick-open external links for **Chub.ai** (`https://chub.ai/search`) and **WyvernChat** (`https://app.wyvern.chat/`) right in the Discover Plaza top bar, plus a direct `去 Chub 登录取 Key ↗` shortcut inside Settings.
 

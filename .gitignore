@@ -1,6 +1,9 @@
 # Dependencies & build outputs
 node_modules/
 dist/
+dist-electron/
+release-desktop/
+ios/
 *.tsbuildinfo
 
 # Local runtime cache & data
@@ -21,6 +24,7 @@ scratch/
 *.apk
 *.aab
 *.ipa
+*.exe
 
 # Android / Gradle generated artifacts
 android/.gradle/

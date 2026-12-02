@@ -1,50 +1,8 @@
 import os from "node:os";
-import { Hono } from "hono";
-import { cors } from "hono/cors";
 import { serve } from "@hono/node-server";
-import { proxyRoute } from "./routes/proxy";
-import { mediaRoute } from "./routes/media";
-import { discoverRoute } from "./routes/discover";
-import { openrouterRoute } from "./routes/openrouter";
-import { aiHelperRoute } from "./routes/ai-helper";
+import { createAtelierApp } from "./app";
 
-const app = new Hono();
-
-app.use(
-  "/api/*",
-  cors({
-    origin: "*",
-    allowMethods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-    allowHeaders: [
-      "Content-Type",
-      "Authorization",
-      "x-api-key",
-      "x-openrouter-key",
-      "anthropic-version",
-      "anthropic-beta",
-    ],
-    exposeHeaders: [
-      "X-Atelier-Filename",
-      "X-Atelier-Cover-Url",
-      "X-Atelier-Cache",
-      "X-Atelier-Cache-Guard",
-    ],
-  })
-);
-
-app.get("/api/health", (c) =>
-  c.json({
-    ok: true,
-    service: "atelier-tavern-bff",
-    time: new Date().toISOString(),
-  })
-);
-
-app.route("/api/proxy", proxyRoute);
-app.route("/api/openrouter", openrouterRoute);
-app.route("/api/media", mediaRoute);
-app.route("/api/discover", discoverRoute);
-app.route("/api/ai-helper", aiHelperRoute);
+const app = createAtelierApp();
 
 function getLanIps(): string[] {
   const ifaces = os.networkInterfaces();

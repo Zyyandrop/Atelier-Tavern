@@ -7,8 +7,14 @@ const config: CapacitorConfig = {
   android: {
     allowMixedContent: true,
   },
+  ios: {
+    contentInset: "never",
+    backgroundColor: "#F5F5F7",
+    allowsLinkPreview: false,
+  },
   server: {
     androidScheme: "https",
+    iosScheme: "https",
   },
 };
 

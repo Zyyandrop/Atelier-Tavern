@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1E2028"/>
+      <stop offset="55%" stop-color="#14161D"/>
+      <stop offset="100%" stop-color="#0D0F14"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="30%" cy="22%" r="72%">
+      <stop offset="0%" stop-color="#FF9F43" stop-opacity="0.28"/>
+      <stop offset="55%" stop-color="#FF7A2F" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFD48A"/>
+      <stop offset="50%" stop-color="#FF9F43"/>
+      <stop offset="100%" stop-color="#E66A2C"/>
+    </linearGradient>
+    <linearGradient id="silver" gradientUnits="userSpaceOnUse" x1="250" y1="540" x2="770" y2="790">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#D7DCE5"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Full-bleed rounded backdrop (iOS uses full square, Desktop masks cleanly) -->
+  <rect x="0" y="0" width="1024" height="1024" rx="224" fill="url(#bg)"/>
+  <rect x="0" y="0" width="1024" height="1024" rx="224" fill="url(#glow)"/>
+  <rect x="28" y="28" width="968" height="968" rx="200" fill="none" stroke="url(#gold)" stroke-opacity="0.28" stroke-width="8"/>
+
+  <!-- Subtle paw-print constellation above the Atelier monogram -->
+  <g fill="url(#gold)" opacity="0.95">
+    <ellipse cx="378" cy="282" rx="34" ry="44" transform="rotate(-18 378 282)"/>
+    <ellipse cx="468" cy="236" rx="32" ry="44" transform="rotate(-6 468 236)"/>
+    <ellipse cx="556" cy="236" rx="32" ry="44" transform="rotate(6 556 236)"/>
+    <ellipse cx="646" cy="282" rx="34" ry="44" transform="rotate(18 646 282)"/>
+    <!-- Central heart-like paw pad -->
+    <path d="M512 318 C452 318 408 368 416 420 C424 468 468 486 512 486 C556 486 600 468 608 420 C616 368 572 318 512 318 Z"/>
+  </g>
+
+  <!-- Clean geometric AT monogram -->
+  <g fill="none" stroke="url(#silver)" stroke-width="46" stroke-linecap="round" stroke-linejoin="round">
+    <!-- A -->
+    <path d="M268 776 L378 552 L488 776"/>
+    <path d="M314 696 L442 696"/>
+    <!-- T -->
+    <path d="M550 562 L756 562"/>
+    <path d="M653 562 L653 776"/>
+  </g>
+
+  <!-- Warm accent underline -->
+  <rect x="372" y="844" width="280" height="18" rx="9" fill="url(#gold)" opacity="0.88"/>
+</svg>

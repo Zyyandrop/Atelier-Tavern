@@ -3,11 +3,31 @@ import path from "node:path";
 import crypto from "node:crypto";
 import type { DiscoverFilterConfig, UnifiedCardItem } from "../adapters/types";
 
-export const DATA_DIR = path.resolve(process.cwd(), "server", "data");
-export const MEDIA_CACHE_DIR = path.join(DATA_DIR, "media-cache");
-export const SESSIONS_DIR = path.join(DATA_DIR, "sessions");
-const INDEX_CACHE_FILE = path.join(DATA_DIR, "index-cache.json");
-const FILTER_CONFIG_FILE = path.join(DATA_DIR, "filter-config.json");
+export function getDataDir(): string {
+  return process.env.ATELIER_DATA_DIR
+    ? path.resolve(process.env.ATELIER_DATA_DIR)
+    : path.resolve(process.cwd(), "server", "data");
+}
+
+function getMediaCacheDir(): string {
+  return path.join(getDataDir(), "media-cache");
+}
+
+function getSessionsDir(): string {
+  return path.join(getDataDir(), "sessions");
+}
+
+function getIndexCacheFile(): string {
+  return path.join(getDataDir(), "index-cache.json");
+}
+
+function getFilterConfigFile(): string {
+  return path.join(getDataDir(), "filter-config.json");
+}
+
+export const DATA_DIR = getDataDir();
+export const MEDIA_CACHE_DIR = getMediaCacheDir();
+export const SESSIONS_DIR = getSessionsDir();
 
 export const DEFAULT_BLACKLIST: string[] = [
   "nsfw",
@@ -81,9 +101,9 @@ export const DEFAULT_FILTER_CONFIG: DiscoverFilterConfig = {
 };
 
 function ensureDirs(): void {
-  fs.mkdirSync(DATA_DIR, { recursive: true });
-  fs.mkdirSync(MEDIA_CACHE_DIR, { recursive: true });
-  fs.mkdirSync(SESSIONS_DIR, { recursive: true });
+  fs.mkdirSync(getDataDir(), { recursive: true });
+  fs.mkdirSync(getMediaCacheDir(), { recursive: true });
+  fs.mkdirSync(getSessionsDir(), { recursive: true });
 }
 
 interface CacheBucket {
@@ -96,8 +116,9 @@ const CACHE_TTL_MS = 1000 * 60 * 15; // 15 min local index cache
 export function readFilterConfig(): DiscoverFilterConfig {
   ensureDirs();
   try {
-    if (fs.existsSync(FILTER_CONFIG_FILE)) {
-      const parsed = JSON.parse(fs.readFileSync(FILTER_CONFIG_FILE, "utf-8")) as Partial<DiscoverFilterConfig>;
+    const filterFile = getFilterConfigFile();
+    if (fs.existsSync(filterFile)) {
+      const parsed = JSON.parse(fs.readFileSync(filterFile, "utf-8")) as Partial<DiscoverFilterConfig>;
       return {
         minTokens:
           typeof parsed.minTokens === "number" && parsed.minTokens >= 0
@@ -172,15 +193,16 @@ export function writeFilterConfig(next: Partial<DiscoverFilterConfig>): Discover
         ? next.chubApiKey.trim()
         : current.chubApiKey || "",
   };
-  fs.writeFileSync(FILTER_CONFIG_FILE, JSON.stringify(merged, null, 2), "utf-8");
+  fs.writeFileSync(getFilterConfigFile(), JSON.stringify(merged, null, 2), "utf-8");
   return merged;
 }
 
 function loadIndexCache(): Record<string, CacheBucket> {
   ensureDirs();
   try {
-    if (fs.existsSync(INDEX_CACHE_FILE)) {
-      return JSON.parse(fs.readFileSync(INDEX_CACHE_FILE, "utf-8")) as Record<string, CacheBucket>;
+    const cacheFile = getIndexCacheFile();
+    if (fs.existsSync(cacheFile)) {
+      return JSON.parse(fs.readFileSync(cacheFile, "utf-8")) as Record<string, CacheBucket>;
     }
   } catch {
     // ignore corrupt cache
@@ -195,7 +217,7 @@ function saveIndexCache(map: Record<string, CacheBucket>): void {
     .sort((a, b) => b[1].ts - a[1].ts)
     .slice(0, 40);
   fs.writeFileSync(
-    INDEX_CACHE_FILE,
+    getIndexCacheFile(),
     JSON.stringify(Object.fromEntries(entries), null, 2),
     "utf-8"
   );
@@ -218,15 +240,16 @@ export function setCachedSourceItems(cacheKey: string, items: UnifiedCardItem[])
 export function mediaCachePath(url: string): { metaPath: string; binPath: string } {
   ensureDirs();
   const hash = crypto.createHash("sha256").update(url).digest("hex").slice(0, 32);
+  const mediaDir = getMediaCacheDir();
   return {
-    metaPath: path.join(MEDIA_CACHE_DIR, `${hash}.json`),
-    binPath: path.join(MEDIA_CACHE_DIR, `${hash}.bin`),
+    metaPath: path.join(mediaDir, `${hash}.json`),
+    binPath: path.join(mediaDir, `${hash}.bin`),
   };
 }
 
 export function loadPlaywrightCookieHeader(siteName: string): string | null {
   ensureDirs();
-  const sessionFile = path.join(SESSIONS_DIR, `${siteName}.json`);
+  const sessionFile = path.join(getSessionsDir(), `${siteName}.json`);
   if (!fs.existsSync(sessionFile)) return null;
   try {
     const raw = JSON.parse(fs.readFileSync(sessionFile, "utf-8")) as {
