@@ -15,6 +15,7 @@ export {
   MEMORY_ANCHOR_CATEGORIES,
   buildHiddenBlockDirectorDirective,
   buildTrailingActionChoicesDirective,
+  getTrailingActionChoiceSlots,
   buildMemoryPromptSection,
   cardHasCustomHiddenDirector,
   createDefaultSessionMemory,

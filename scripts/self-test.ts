@@ -28,6 +28,7 @@ import {
   cardHasCustomHiddenDirector,
   createDefaultSessionMemory,
   extractMemoryDeltasFromReply,
+  getTrailingActionChoiceSlots,
   getArchiveCandidateMessages,
   mergeReplyMemoryDeltas,
   selectActiveWindowMessages,
@@ -434,6 +435,16 @@ async function testEnginePipeline() {
     []
   );
   assert.equal(parsedFiveChoices.actionChoices.length, 5, "Must extract all 5 blank-line separated **选项 N** items");
+  assert.deepEqual(
+    getTrailingActionChoiceSlots(2).map((s) => s.tag),
+    ["常规选项", "意外选项"],
+    "2 choices must be Normal + Surprise"
+  );
+  for (const cnt of [3, 4, 5, 6]) {
+    const slots = getTrailingActionChoiceSlots(cnt);
+    assert.equal(slots.length, cnt);
+    assert.equal(slots[slots.length - 1].tag, "亲密选项", `Count ${cnt} must fix last option to Intimate`);
+  }
 
   // Google Gemini native protocol must build systemInstruction + BLOCK_NONE safetySettings & parse SSE thought/text/usage
   const geminiAssembled = assemblePrompt({

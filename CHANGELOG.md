@@ -7,6 +7,9 @@ Android `versionCode` maps monotonically via `major * 1000 + minor * 10 + patch`
 
 ## v2.x — Multi-Provider Architecture, Sealed Cards & Memory/Director Runtime
 
+### `v2.06.1` (`versionCode 2061`) — Trailing Choice Archetype Gradient Polish
+- Refined 2–6 trailing action choice slot rules: **2 options** = `常规 + 意外`; **3–6 options** ALWAYS pin the final option to **亲密选项** (`3`: 常规/意外/亲密, `4`: 常规/意外/颠覆/亲密, `5`: 常规/常规/意外/颠覆/亲密, `6`: 常规/常规/意外/颠覆/暗线/亲密).
+
 ### `v2.06.0` (`versionCode 2060`) — Anthropic Native, 2026-12 Live Models, 2–6 Trailing Action Choices & Mobile UI/IME Fixes
 - **Anthropic Official API + 2026-12 Live Model Presets**: Added 1-click **Anthropic Official** (`/v1/messages` with Prompt Caching), updated OpenAI (`gpt-6.2-astra` / `gpt-6.2-astra-pro` / `gpt-6.2-sol`), Google Gemini (`gemini-4-neon` / `gemini-4-hydrogen` / `gemini-4-carbon`), and xAI Grok (`grok-4.7` / `grok-4.6`) presets to real Dec 2026 IDs, and extended `max_completion_tokens` guards to GPT-6.x.
 - **Built-in Trailing Action Choices (2–6 Differentiated Options)**: Added toggle + 2–6 option count selector (default 5: 常规×2 / 意外 / 颠覆 / 亲密 / 暗线) right inside the Model Picker Sheet, and fixed blank-line separation parsing for `**选项 1**：...` lists in `regex-pipeline.ts`.

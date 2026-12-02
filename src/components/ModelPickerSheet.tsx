@@ -19,7 +19,7 @@ import {
   presetNeedsApiKey,
 } from "../engine/provider-catalog";
 import { fetchOpenRouterModels, fetchProviderModels } from "../engine/platform-http";
-import { TRAILING_ACTION_CHOICE_SLOTS } from "../engine/memory-utils";
+import { getTrailingActionChoiceSlots } from "../engine/memory-utils";
 
 interface ModelPickerSheetProps {
   open: boolean;
@@ -840,7 +840,7 @@ export const ModelPickerSheet: React.FC<ModelPickerSheetProps> = ({
                 </div>
                 <p className="text-[10.5px] leading-relaxed" style={{ color: "var(--muted)" }}>
                   差异化梯度：
-                  {TRAILING_ACTION_CHOICE_SLOTS.slice(0, trailingActionChoicesCount)
+                  {getTrailingActionChoiceSlots(trailingActionChoicesCount)
                     .map((s) => `${s.idx}.${s.tag}`)
                     .join(" · ")}
                   （自动解析为底部一键点选按钮，也可自由输入）。

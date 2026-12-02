@@ -265,42 +265,57 @@ Keep hidden planning strictly inside <!-- ... --> and never mention it in the st
   };
 }
 
-export const TRAILING_ACTION_CHOICE_SLOTS: Array<{
+export interface TrailingChoiceSlot {
   idx: number;
   tag: string;
   spec: string;
-}> = [
-  {
-    idx: 1,
-    tag: "常规选项",
-    spec: "常规选项 - 最符合角色性格与当前情境的正常反应",
-  },
-  {
-    idx: 2,
-    tag: "常规选项",
-    spec: "常规选项 - 另一个合理但侧重点不同的正常行动",
-  },
-  {
-    idx: 3,
-    tag: "意外选项",
-    spec: "意外选项 - 略显出格但仍在情理之中，可能引发小波澜或开启支线",
-  },
-  {
-    idx: 4,
-    tag: "颠覆选项",
-    spec: "颠覆选项 - 完全出乎意料，将故事引向截然不同的方向",
-  },
-  {
-    idx: 5,
-    tag: "亲密选项",
-    spec: "亲密选项 - 导向浪漫、暧昧或带有性意味的互动，可能发展为更亲密的接触（遵循当前内容分级档位）",
-  },
-  {
-    idx: 6,
-    tag: "暗线选项",
-    spec: "暗线/探索选项 - 主动追查隐秘细节、环境线索或试探角色隐藏的秘密",
-  },
-];
+}
+
+const SLOT_NORMAL_1 = {
+  tag: "常规选项",
+  spec: "常规选项 - 最符合角色性格与当前情境的正常反应",
+};
+const SLOT_NORMAL_2 = {
+  tag: "常规选项",
+  spec: "常规选项 - 另一个合理但侧重点不同的正常行动",
+};
+const SLOT_SURPRISE = {
+  tag: "意外选项",
+  spec: "意外选项 - 略显出格但仍在情理之中，可能引发小波澜或开启支线",
+};
+const SLOT_SUBVERT = {
+  tag: "颠覆选项",
+  spec: "颠覆选项 - 完全出乎意料，将故事引向截然不同的方向",
+};
+const SLOT_MYSTERY = {
+  tag: "暗线选项",
+  spec: "暗线/探索选项 - 主动追查隐秘细节、环境线索或试探角色隐藏的秘密",
+};
+const SLOT_INTIMATE = {
+  tag: "亲密选项",
+  spec: "亲密选项 - 导向浪漫、暧昧或带有性意味的互动，可能发展为进一步亲密接触或性行为（遵循当前内容分级档位）",
+};
+
+/**
+ * Returns the differentiated slot sequence for 2..6 trailing action choices:
+ * - 2 options: Normal + Surprise
+ * - 3..6 options: Last option is ALWAYS fixed to Intimate (亲密选项)
+ */
+export function getTrailingActionChoiceSlots(count = 5): TrailingChoiceSlot[] {
+  const clamped = Math.max(2, Math.min(6, Math.round(count || 5)));
+  const rawByCount: Record<number, Array<{ tag: string; spec: string }>> = {
+    2: [SLOT_NORMAL_1, SLOT_SURPRISE],
+    3: [SLOT_NORMAL_1, SLOT_SURPRISE, SLOT_INTIMATE],
+    4: [SLOT_NORMAL_1, SLOT_SURPRISE, SLOT_SUBVERT, SLOT_INTIMATE],
+    5: [SLOT_NORMAL_1, SLOT_NORMAL_2, SLOT_SURPRISE, SLOT_SUBVERT, SLOT_INTIMATE],
+    6: [SLOT_NORMAL_1, SLOT_NORMAL_2, SLOT_SURPRISE, SLOT_SUBVERT, SLOT_MYSTERY, SLOT_INTIMATE],
+  };
+  return (rawByCount[clamped] || rawByCount[5]).map((item, i) => ({
+    idx: i + 1,
+    tag: item.tag,
+    spec: item.spec,
+  }));
+}
 
 /**
  * Builds the built-in trailing action choices output-format directive.
@@ -312,8 +327,8 @@ export function buildTrailingActionChoicesDirective(
   count = 5
 ): { label: string; content: string } | null {
   if (!enabled) return null;
-  const clamped = Math.max(2, Math.min(6, Math.round(count || 5)));
-  const activeSlots = TRAILING_ACTION_CHOICE_SLOTS.slice(0, clamped);
+  const activeSlots = getTrailingActionChoiceSlots(count);
+  const clamped = activeSlots.length;
   const templateLines = activeSlots
     .map((s) => `**选项 ${s.idx}**：[${s.spec}]`)
     .join("\n");
