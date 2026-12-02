@@ -60,6 +60,11 @@ cd android && ./gradlew assembleDebug
 
 ---
 
+### Versioning (`X.XX.X`)
+- **`X` (Major)**: Major architectural / breaking overhaul (`1.00.0` → `2.00.0`)
+- **`XX` (Minor, 2-digit)**: Feature / medium update (`1.00.0` → `1.01.0`)
+- **`X` (Patch)**: Bugfix / minor patch (`1.00.0` → `1.00.1`)
+
 ## License
 
 Licensed under the **[GNU Affero General Public License v3.0 (AGPL-3.0)](./LICENSE)**.

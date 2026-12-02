@@ -27,6 +27,7 @@ import type {
   ThinkingEffort,
 } from "../types/models";
 import { makeId } from "../db/database";
+import { APP_VERSION } from "../version";
 import { exportFullBackup, importFullBackup, type FullBackupPayload } from "../db/backup";
 import {
   fetchFilterConfig,
@@ -406,7 +407,19 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           style={{ borderColor: "var(--border)" }}
         >
           <div>
-            <h2 className="text-sm font-semibold">全局设置 · API 节点与净网规则</h2>
+            <h2 className="text-sm font-semibold flex items-center gap-2">
+              <span>全局设置 · API 节点与净网规则</span>
+              <span
+                className="text-[10.5px] font-mono px-1.5 py-0.5 rounded-md border"
+                style={{
+                  background: "var(--surface-2)",
+                  borderColor: "var(--border)",
+                  color: "var(--muted)",
+                }}
+              >
+                v{APP_VERSION}
+              </span>
+            </h2>
             <p className="text-[11px]" style={{ color: "var(--muted)" }}>
               所有配置仅保存在本地浏览器 IndexedDB 与本机后端配置文件中
             </p>

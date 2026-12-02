@@ -22,6 +22,7 @@ import {
 import type { CharacterCard, ChatSession, ThemeMode } from "../types/models";
 import { useAssetUrl } from "../hooks/useAssetUrl";
 import { isSealedCard } from "../engine/card-crypto";
+import { APP_VERSION } from "../version";
 
 export type MainSection = "chat" | "studio" | "discover";
 export type SidebarTab = "sessions" | "cards";
@@ -513,7 +514,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         className="px-3.5 py-2.5 border-t flex items-center justify-between text-[11px] shrink-0"
         style={{ borderColor: "var(--border)", color: "var(--muted)" }}
       >
-        <span>本地 IndexedDB · 无字数上限</span>
+        <span>v{APP_VERSION} · 本地 IndexedDB</span>
         <button
           type="button"
           onClick={onOpenSettings}
