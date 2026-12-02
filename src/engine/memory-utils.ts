@@ -118,11 +118,19 @@ export function selectActiveWindowMessages(
 
 export function buildMemoryPromptSection(memory?: SessionMemoryState | null): {
   text: string;
+  staticChaptersText: string;
+  dynamicAnchorsText: string;
   chapterCount: number;
   activeAnchorCount: number;
 } {
   if (!memory || !memory.enabled) {
-    return { text: "", chapterCount: 0, activeAnchorCount: 0 };
+    return {
+      text: "",
+      staticChaptersText: "",
+      dynamicAnchorsText: "",
+      chapterCount: 0,
+      activeAnchorCount: 0,
+    };
   }
 
   const chapters = memory.chapters
@@ -131,10 +139,17 @@ export function buildMemoryPromptSection(memory?: SessionMemoryState | null): {
   const activeAnchors = memory.anchors.filter((a) => !a.resolved && a.fact.trim());
 
   if (chapters.length === 0 && activeAnchors.length === 0) {
-    return { text: "", chapterCount: 0, activeAnchorCount: 0 };
+    return {
+      text: "",
+      staticChaptersText: "",
+      dynamicAnchorsText: "",
+      chapterCount: 0,
+      activeAnchorCount: 0,
+    };
   }
 
-  const sections: string[] = [];
+  let staticChaptersText = "";
+  let dynamicAnchorsText = "";
 
   if (chapters.length > 0) {
     const chapterLines = chapters.map((ch, i) => {
@@ -144,11 +159,9 @@ export function buildMemoryPromptSection(memory?: SessionMemoryState | null): {
         : "";
       return `### 章节 ${i + 1}（${range} · ${ch.title || "剧情归档"}）\n${ch.summary.trim()}${rel}`;
     });
-    sections.push(
-      `## [LONG-TERM STORY TIMELINE — APPEND-ONLY ARCHIVE]\n以下为早期已归档剧情（增量留存，非反复覆写），请与近期对话无缝衔接：\n\n${chapterLines.join(
-        "\n\n"
-      )}`
-    );
+    staticChaptersText = `## [LONG-TERM STORY TIMELINE — APPEND-ONLY ARCHIVE]\n以下为早期已归档剧情（增量留存，非反复覆写），请与近期对话无缝衔接：\n\n${chapterLines.join(
+      "\n\n"
+    )}`;
   }
 
   if (activeAnchors.length > 0) {
@@ -164,15 +177,17 @@ export function buildMemoryPromptSection(memory?: SessionMemoryState | null): {
       });
       grouped.push(`### ${cat.badge}\n${lines.join("\n")}`);
     }
-    sections.push(
-      `## [PINNED MICRO-DETAILS & CANON FACTS — NEVER FORGET OR CONTRADICT]\n以下细节锚点均从前文逐条锁定，严禁遗忘、模糊化或自相矛盾：\n\n${grouped.join(
-        "\n\n"
-      )}`
-    );
+    dynamicAnchorsText = `## [PINNED MICRO-DETAILS & CANON FACTS — NEVER FORGET OR CONTRADICT]\n以下细节锚点均从前文逐条锁定，严禁遗忘、模糊化或自相矛盾：\n\n${grouped.join(
+      "\n\n"
+    )}`;
   }
+
+  const sections = [staticChaptersText, dynamicAnchorsText].filter(Boolean);
 
   return {
     text: sections.join("\n\n"),
+    staticChaptersText,
+    dynamicAnchorsText,
     chapterCount: chapters.length,
     activeAnchorCount: activeAnchors.length,
   };
@@ -207,9 +222,16 @@ export function cardHasCustomHiddenDirector(card?: CharacterCard | null): boolea
  */
 export function buildHiddenBlockDirectorDirective(
   mode: HiddenBlockMode,
-  cardHasCustom: boolean
+  cardHasCustom: boolean,
+  intimacyPacing?: IntimacyPacing
 ): { label: string; content: string } | null {
   if (mode === "raw") return null;
+
+  const isEscalatedPacing =
+    intimacyPacing === "direct" || intimacyPacing === "unfiltered";
+  const progressCue = isEscalatedPacing
+    ? "完整自然推进本轮动作与互动升温，绝不强行卡在半步或重复原地试探"
+    : "推进半步后留白给 {{user}}";
 
   if (mode === "smart" && cardHasCustom) {
     return {
@@ -232,7 +254,11 @@ CRITICAL TOKEN-SAVING OVERRIDE:
 - SKIP repeating static/redundant FB-era echo blocks: DO NOT output "📚 Lorebook Index", DO NOT copy-paste "🪪 Player Card", DO NOT output empty N/A "🎲 Event_Pool" placeholders, and DO NOT repeat full old "🧠 LTM/STM" or "🗂 Key Characters" tables — Atelier Tavern's native cached engine already supplies Worldbooks, Player Persona, Long-Term Chapters, and Pinned Detail Anchors automatically!
 - PRESERVE ALL 5 PROSE-ELEVATING DIRECTOR SOULS inside <!-- ... -->:
 <!--
-📍 进度：[当前回合/章节/地点/时辰 | 本步卡点：停在哪个悬念或动作前，留给 {{user}} 决策]
+📍 进度：[当前回合/章节/地点/时辰 | 本步卡点：${
+        isEscalatedPacing
+          ? "完整推进本轮动作与互动升温（切忌原地卡半步）"
+          : "停在哪个悬念或动作前，留给 {{user}} 决策"
+      }]
 🎭 角色推演：[仅列本步出场角色：目的 / 真实心理潜台词(Psychology) / 起手动作与一句核心台词(Initiative)]
 🎞 三镜头：[远景 → 近景 → 特写（具体声响、光影、伤痕或器物细节）]
 🐾 防人化：[在场兽人种族 + 毛/爪/耳/尾/肉垫/竖瞳自检，确认无违禁人化词]
@@ -252,7 +278,7 @@ After closing -->, write the visible story prose, status bar (if used by the car
     content: `[ATELIER TAVERN — GOLDEN CINEMA DIRECTOR & MICRO-DETAIL PROTOCOL]
 Before writing visible story prose, briefly plan the scene inside a hidden <!-- ... --> block (automatically hidden from the story prose, ~300-480 Chinese chars):
 <!--
-📍 进度：[当前地点与时辰 | 本步节奏卡点：推进半步后留白给 {{user}}]
+📍 进度：[当前地点与时辰 | 本步节奏卡点：${progressCue}]
 🎭 角色推演：[出场角色的真实心理潜台词(Psychology)与起手微动作(Initiative)]
 🎞 三镜头：[远景氛围 → 近景互动 → 特写细节]
 🐾 防人化：[确认在场兽人保持毛/耳/尾/爪/竖瞳等 Furry 质感]

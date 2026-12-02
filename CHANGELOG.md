@@ -7,6 +7,14 @@ Android `versionCode` maps monotonically via `major * 1000 + minor * 10 + patch`
 
 ## v2.x — Multi-Provider Architecture, Sealed Cards & Memory/Director Runtime
 
+### `v2.08.1` (`versionCode 2081`) — 0% Prompt Cache Root Fix, OpenRouter Reasoning & Grok 4.7/4.6 Presets
+- **Fixed 0% Prompt Cache Hit Rate on Claude Sonnet 5.5 / Haiku 5.5 / Opus 5.5**:
+  - Split live per-turn `+ANCHOR` micro-details out of the static cache prefix and deferred them to history tail (`depth=0`, AFTER the `history` cache breakpoint), while keeping append-only Long-Term Chapters inside the static prefix so adding new anchors never invalidates either cache breakpoint.
+  - Consolidated leading static `system` messages into a single canonical cached system block on OpenRouter + Claude.
+  - Fixed OpenRouter `reasoning` payload sending both `effort` and `max_tokens` simultaneously (which caused HTTP 400 and triggered a silent fallback that stripped `enablePromptCaching: false`); fallback retries now preserve `cache_control` (5m ephemeral) unless `cache_control` itself caused the error.
+- **OpenRouter Grok 4.7 & Grok 4.6 Quick Presets**: Added `x-ai/grok-4.7` and `x-ai/grok-4.6` directly to the OpenRouter curated model list with exact live `$2 / $0.50 / $6` per-M pricing.
+- **Director Pacing Unblocked**: Removed the "推进半步后留白" half-step brake inside built-in director blocks when intimacy pacing is set to `直球破冰` (`direct`) or `深度直写` (`unfiltered`).
+
 ### `v2.08.0` (`versionCode 2080`) — Windows Desktop (`.exe`) & Native iOS (`.ipa`) Multi-Platform Release
 - **Windows Desktop Client (Setup `.exe` & Portable `.exe`)**: Packaged as a self-contained Electron desktop app embedding the local Hono BFF server (`127.0.0.1:38471` fixed origin for rock-solid IndexedDB persistence across updates, writable `%APPDATA%\Atelier Tavern\data` cache directory, single-instance focus lock, external link routing to system browser, and automatic Windows System Proxy / Clash / VPN inheritance via Chromium `net.fetch` while keeping `localhost`/LAN Ollama direct).
 - **Native iOS Runtime & Unsigned `.ipa`**: Implemented a full native Swift `AtelierHttpPlugin` (`ios-native/CapacitorView.swift`) with 100% parity with Android (native `URLSession` HTTP, UTF-8 boundary-safe SSE streaming with live abort, and `Documents/AtelierTavern` export visible directly in iOS **Files** app via `UIFileSharingEnabled`), SwiftUI safe-area framing (`ios-native/App.swift`) for Dynamic Island / Home Indicator, `NSAllowsArbitraryLoads` for LAN Ollama/relays, and custom Atelier Tavern 1024×1024 AppIcon.

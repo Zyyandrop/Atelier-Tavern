@@ -473,12 +473,15 @@ export function assemblePrompt(input: AssembleInput): AssembledPromptPreview {
         });
       }
 
+      const effectivePacing =
+        contentRating === "12+" || contentRating === "16+" ? "slow_burn" : intimacyPacing;
       const hasCustomDirector =
         cardHasCustomHiddenDirector(card) ||
         Boolean(groupContext?.worldCards.some((w) => cardHasCustomHiddenDirector(w)));
       const directorDirective = buildHiddenBlockDirectorDirective(
         hiddenBlockMode,
-        hasCustomDirector
+        hasCustomDirector,
+        effectivePacing
       );
       if (directorDirective) {
         assembled.push({
@@ -491,7 +494,7 @@ export function assemblePrompt(input: AssembleInput): AssembledPromptPreview {
       const trailingChoicesDirective = buildTrailingActionChoicesDirective(
         enableTrailingActionChoices,
         trailingActionChoicesCount,
-        contentRating === "12+" || contentRating === "16+" ? "slow_burn" : intimacyPacing
+        effectivePacing
       );
       if (trailingChoicesDirective) {
         assembled.push({
@@ -501,11 +504,14 @@ export function assemblePrompt(input: AssembleInput): AssembledPromptPreview {
         });
       }
 
-      if (memoryBlock.text) {
+      // Only place stable append-only Long-Term Chapters BEFORE the static cache breakpoint.
+      // Per-turn live +ANCHOR updates are deferred to history tail (after the history cache breakpoint)
+      // so every new anchor NEVER invalidates the static or history prompt cache!
+      if (memoryBlock.staticChaptersText) {
         assembled.push({
           role: "system",
-          content: runStaticMacro(memoryBlock.text),
-          sourceLabel: `🧠 防吞细节记忆库（${memoryBlock.chapterCount} 章节 · ${memoryBlock.activeAnchorCount} 细节锚点${
+          content: runStaticMacro(memoryBlock.staticChaptersText),
+          sourceLabel: `🧠 长期章节归档（${memoryBlock.chapterCount} 章节${
             archivedCount > 0 ? ` · 已压缩前 ${archivedCount} 楼` : ""
           }）`,
         });
@@ -573,6 +579,17 @@ export function assemblePrompt(input: AssembleInput): AssembledPromptPreview {
           content: realText,
           redactedContent: redactedText,
           sourceLabel: `动态世界书(防缓存漂移后置 · ${deferredDynamicLore.length}条)`,
+        });
+      }
+
+      // Live +ANCHOR micro-details placed at history tail (depth=0, AFTER history cache breakpoint)
+      // so new per-turn anchors stay top-of-mind without ever invalidating static/history prompt cache!
+      if (memoryBlock.dynamicAnchorsText) {
+        depthInjections.push({
+          depth: 0,
+          role: "system",
+          content: runStaticMacro(memoryBlock.dynamicAnchorsText),
+          sourceLabel: `📌 细节锚点(防缓存击穿后置 · ${memoryBlock.activeAnchorCount}条)`,
         });
       }
 
@@ -811,24 +828,87 @@ export function buildProviderRequestBody(
     return body;
   }
 
-  const formattedMessages = messages.map((m) => {
-    if (useCaching && m.cacheBreakpoint) {
-      return {
-        role: m.role,
-        content: [
-          {
-            type: "text",
-            text: m.content,
-            cache_control: cacheControl,
-          },
-        ],
-      };
+  const formattedMessages: Array<Record<string, unknown>> = [];
+  if (useCaching && preset.protocol === "openrouter") {
+    // Consolidate all leading static system messages (up to static cacheBreakpoint) into ONE
+    // canonical system message with cache_control so Anthropic / Vertex / Bedrock cache the
+    // entire static prefix reliably in a single block.
+    const leadingSystemParts: string[] = [];
+    let idx = 0;
+    let sawStaticBreakpoint = false;
+    while (idx < messages.length && messages[idx].role === "system") {
+      const m = messages[idx];
+      if (m.content.trim()) {
+        leadingSystemParts.push(m.content);
+      }
+      if (m.cacheBreakpoint === "static") {
+        sawStaticBreakpoint = true;
+        idx++;
+        break;
+      }
+      idx++;
     }
-    return {
-      role: m.role,
-      content: m.content,
-    };
-  });
+    if (leadingSystemParts.length > 0) {
+      const mergedSystem = leadingSystemParts.join("\n\n");
+      formattedMessages.push(
+        sawStaticBreakpoint
+          ? {
+              role: "system",
+              content: [
+                {
+                  type: "text",
+                  text: mergedSystem,
+                  cache_control: cacheControl,
+                },
+              ],
+            }
+          : {
+              role: "system",
+              content: mergedSystem,
+            }
+      );
+    }
+    for (; idx < messages.length; idx++) {
+      const m = messages[idx];
+      if (m.cacheBreakpoint) {
+        formattedMessages.push({
+          role: m.role,
+          content: [
+            {
+              type: "text",
+              text: m.content,
+              cache_control: cacheControl,
+            },
+          ],
+        });
+      } else {
+        formattedMessages.push({
+          role: m.role,
+          content: m.content,
+        });
+      }
+    }
+  } else {
+    for (const m of messages) {
+      if (useCaching && m.cacheBreakpoint) {
+        formattedMessages.push({
+          role: m.role,
+          content: [
+            {
+              type: "text",
+              text: m.content,
+              cache_control: cacheControl,
+            },
+          ],
+        });
+      } else {
+        formattedMessages.push({
+          role: m.role,
+          content: m.content,
+        });
+      }
+    }
+  }
 
   const body: Record<string, unknown> = {
     model: preset.model,
@@ -888,12 +968,22 @@ export function buildProviderRequestBody(
       }
     }
     if (preset.thinkingEffort !== "off") {
-      body.reasoning = {
-        effort: preset.thinkingEffort === "max" ? "high" : preset.thinkingEffort,
-        ...(budget ? { max_tokens: budget } : {}),
-      };
+      // OpenRouter rejects requests specifying BOTH `reasoning.effort` and `reasoning.max_tokens` (HTTP 400).
+      // Use `max_tokens` for Claude models (budgeted extended thinking) and `effort` for Grok/OpenAI/DeepSeek/Gemini.
+      if (isClaudeModel && budget) {
+        body.reasoning = { max_tokens: budget };
+      } else {
+        body.reasoning = {
+          effort: preset.thinkingEffort === "max" ? "high" : preset.thinkingEffort,
+        };
+      }
     }
-  } else if (budget) {
+  } else if (
+    budget &&
+    /^(?:openai\/|x-ai\/)?(?:o[134](?:-|$)|gpt-[56]|grok-4\.[3567]|deepseek-reasoner)/i.test(
+      preset.model.trim()
+    )
+  ) {
     body.reasoning_effort =
       preset.thinkingEffort === "max" ? "high" : preset.thinkingEffort;
   }

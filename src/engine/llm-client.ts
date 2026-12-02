@@ -399,9 +399,14 @@ export async function streamChatCompletion(
     }
 
     // Automatic 1-shot compatibility fallback:
-    // 1) Strip optional cache_control / ttl / provider.only / session_id / sampling
-    // 2) Merge all system messages into one leading system block and merge consecutive same-role turns
-    //    so even the strictest Claude/Vertex/Bedrock/OpenRouter endpoint never rejects with HTTP 400/404.
+    // 1) Merge all system messages into one leading system block and merge consecutive same-role turns
+    // 2) Drop optional reasoning / provider.only / sampling that triggered HTTP 400/404
+    // 3) PRESERVE prompt caching (downgrading 1h ttl -> standard 5m ephemeral) unless the upstream error
+    //    explicitly rejected cache_control, so we NEVER silently kill caching to 0%!
+    const isCacheControlErr = /cache_control|ephemeral|prompt.?cach/i.test(errMsg);
+    const keepFallbackCaching =
+      preset.enablePromptCaching && /claude/i.test(preset.model) && !isCacheControlErr;
+
     const sysParts: string[] = [];
     const convTurns: Array<{ role: "user" | "assistant"; content: string }> = [];
     for (const m of messages) {
@@ -421,17 +426,47 @@ export async function streamChatCompletion(
     if (convTurns.length === 0 || convTurns[0].role !== "user") {
       convTurns.unshift({ role: "user", content: "(Begin the roleplay scene.)" });
     }
-    const cleanFallbackMessages: Array<{ role: "system" | "user" | "assistant"; content: string }> =
-      [];
+    const cleanFallbackMessages: Array<Record<string, unknown>> = [];
     if (sysParts.length > 0) {
-      cleanFallbackMessages.push({ role: "system", content: sysParts.join("\n\n") });
+      const sysText = sysParts.join("\n\n");
+      cleanFallbackMessages.push(
+        keepFallbackCaching
+          ? {
+              role: "system",
+              content: [
+                {
+                  type: "text",
+                  text: sysText,
+                  cache_control: { type: "ephemeral" },
+                },
+              ],
+            }
+          : { role: "system", content: sysText }
+      );
     }
-    cleanFallbackMessages.push(...convTurns);
+    convTurns.forEach((turn, idx) => {
+      const isPenultimate = keepFallbackCaching && convTurns.length >= 2 && idx === convTurns.length - 2;
+      cleanFallbackMessages.push(
+        isPenultimate
+          ? {
+              role: turn.role,
+              content: [
+                {
+                  type: "text",
+                  text: turn.content,
+                  cache_control: { type: "ephemeral" },
+                },
+              ],
+            }
+          : { role: turn.role, content: turn.content }
+      );
+    });
 
     const fallbackPreset: ApiPreset = {
       ...preset,
       openRouterPureLock: false,
-      enablePromptCaching: false,
+      enablePromptCaching: keepFallbackCaching,
+      cacheTtl: "5m",
       thinkingEffort: "off",
     };
     const fallbackBody: Record<string, unknown> = {
@@ -441,6 +476,9 @@ export async function streamChatCompletion(
       stream: true,
       usage: { include: true },
     };
+    if (options?.sessionId && options.sessionId.trim()) {
+      fallbackBody.session_id = options.sessionId.trim().slice(0, 128);
+    }
     if (!/claude/i.test(preset.model)) {
       fallbackBody.temperature = preset.temperature;
     }
@@ -453,7 +491,9 @@ export async function streamChatCompletion(
     });
 
     await streamPostSSE(url, headers, fallbackBody, fallbackParser.feed, signal, {
-      enablePromptCaching: false,
+      sessionId: options?.sessionId,
+      enablePromptCaching: keepFallbackCaching,
+      cacheTtl: "5m",
     });
     return fallbackParser.finish();
   }

@@ -1310,10 +1310,73 @@ async function testAntiDetailLossMemoryEngine() {
     sessionMemory: updatedMem,
   });
 
-  const memMsg = assembled.messages.find((m) => m.sourceLabel?.includes("防吞细节记忆库"));
-  assert.ok(memMsg, "Memory block must be injected into assembled prompt");
-  assert.equal(memMsg.cacheBreakpoint, "static", "Memory block must sit inside static prompt-cache prefix");
-  assert.ok(memMsg.content.includes("PINNED MICRO-DETAILS"), "Must include pinned micro-detail vault");
+  const chapterMsg = assembled.messages.find((m) => m.sourceLabel?.includes("长期章节归档"));
+  assert.ok(chapterMsg, "Stable append-only chapter archive must be injected into assembled prompt");
+  assert.equal(
+    chapterMsg.cacheBreakpoint,
+    "static",
+    "Long-term chapter archive must sit inside static prompt-cache prefix"
+  );
+
+  const anchorIdx = assembled.messages.findIndex((m) => m.sourceLabel?.includes("细节锚点"));
+  const histBpIdx = assembled.messages.findIndex((m) => m.cacheBreakpoint === "history");
+  assert.ok(anchorIdx > histBpIdx && histBpIdx >= 0, "Live +ANCHOR vault must sit AFTER history cache breakpoint to prevent 0% cache hit rate");
+  assert.ok(
+    assembled.messages[anchorIdx].content.includes("PINNED MICRO-DETAILS"),
+    "Deferred anchor block must include pinned micro-detail vault"
+  );
+
+  // Verify OpenRouter reasoning never sends BOTH effort and max_tokens (HTTP 400 fix)
+  const memPayload = assembled.providerPayloadPreview as Record<string, unknown>;
+  const memReasoning = memPayload.reasoning as Record<string, unknown> | undefined;
+  assert.ok(
+    !(memReasoning && "effort" in memReasoning && "max_tokens" in memReasoning),
+    "OpenRouter reasoning must NEVER send both effort and max_tokens together"
+  );
+  const memPayloadMsgs = memPayload.messages as Array<Record<string, unknown>>;
+  assert.equal(memPayloadMsgs[0].role, "system", "Leading static system blocks must consolidate into 1 canonical cached system message");
+  assert.ok(
+    Array.isArray(memPayloadMsgs[0].content) &&
+      Boolean((memPayloadMsgs[0].content as Array<Record<string, unknown>>)[0]?.cache_control),
+    "Consolidated leading system message must carry cache_control"
+  );
+
+  // Verify adding a new +ANCHOR leaves consolidated static system prefix 100% byte-identical
+  const withExtraAnchor: SessionMemoryState = {
+    ...updatedMem,
+    anchors: [
+      {
+        id: "anc_turn_extra",
+        category: "item_clue",
+        fact: "新回合新增细节：银怀表停在三点零七分",
+        sourceSeq: 17,
+        pinned: true,
+        createdAt: 2,
+      },
+      ...updatedMem.anchors,
+    ],
+  };
+  const assembledNextTurn = assemblePrompt({
+    sessionId: "s_mem",
+    card: mockCard,
+    persona,
+    promptPreset: preset,
+    apiPreset: api,
+    messages: msgs,
+    lorebooks: [],
+    regexScripts: [],
+    variables: {},
+    lorebookState: { stickyRemaining: {}, cooldownRemaining: {} },
+    allowEnglishThinkingGlobal: true,
+    sessionMemory: withExtraAnchor,
+  });
+  const nextPayloadMsgs = (assembledNextTurn.providerPayloadPreview as Record<string, unknown>)
+    .messages as Array<Record<string, unknown>>;
+  assert.deepEqual(
+    memPayloadMsgs[0],
+    nextPayloadMsgs[0],
+    "Adding a new +ANCHOR must leave static cached system prefix 100% byte-identical"
+  );
 
   // Disabling memory must losslessly restore all 18 raw messages
   const restored = selectActiveWindowMessages(msgs, { ...updatedMem, enabled: false });
