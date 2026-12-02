@@ -5,10 +5,12 @@ import type {
   MemoryAnchorCategory,
   MemoryChapterEntry,
   MemoryDetailAnchor,
+  ModelPriceEntry,
   ShortTermStepNote,
   SmallModelHelperConfig,
+  TokenUsage,
 } from "../types/models";
-import { streamChatCompletion } from "./llm-client";
+import { resolveToolUsageWithReconcile, streamChatCompletion } from "./llm-client";
 import { stripHiddenForPreview } from "./regex-pipeline";
 
 export {
@@ -123,6 +125,7 @@ export interface IncrementalArchiveResult {
   newAnchors: MemoryDetailAnchor[];
   resolvedAnchorIds: string[];
   usedOfflineFallback: boolean;
+  usage?: TokenUsage;
 }
 
 /**
@@ -216,6 +219,7 @@ export async function runIncrementalMemoryArchive(input: {
   batchMessages: ChatMessage[];
   existingAnchors: MemoryDetailAnchor[];
   shortTermSteps?: ShortTermStepNote[];
+  priceTable?: ModelPriceEntry[];
   signal?: AbortSignal;
   onProgress?: (chars: number) => void;
 }): Promise<IncrementalArchiveResult> {
@@ -227,6 +231,7 @@ export async function runIncrementalMemoryArchive(input: {
     batchMessages,
     existingAnchors,
     shortTermSteps,
+    priceTable,
     signal,
     onProgress,
   } = input;
@@ -312,7 +317,15 @@ ${transcript}`;
       },
       onThinkingDelta: () => {},
     },
-    signal
+    signal,
+    { priceTable }
+  );
+
+  const usage = await resolveToolUsageWithReconcile(
+    effectivePreset,
+    result,
+    priceTable,
+    `${systemPrompt}\n${userPrompt}`
   );
 
   const parsed = extractJsonObject(result.content || acc);
@@ -320,7 +333,10 @@ ${transcript}`;
 
   if (!parsed || typeof parsed.summary !== "string" || !parsed.summary.trim()) {
     // Graceful fallback so user never loses work
-    return buildOfflineMemoryArchive(sorted, cardName, personaName);
+    return {
+      ...buildOfflineMemoryArchive(sorted, cardName, personaName),
+      usage,
+    };
   }
 
   const chapter: MemoryChapterEntry = {
@@ -374,5 +390,6 @@ ${transcript}`;
     newAnchors,
     resolvedAnchorIds,
     usedOfflineFallback: false,
+    usage,
   };
 }

@@ -1,4 +1,11 @@
-import type { ApiPreset, CharacterCard, ContentRating } from "../types/models";
+import type {
+  ApiPreset,
+  CharacterCard,
+  ContentRating,
+  ModelPriceEntry,
+  TokenUsage,
+} from "../types/models";
+import { mergeTokenUsages } from "./billing";
 import { buildContentRatingDirective } from "./content-rating";
 import {
   buildMasterFreeModeSkeleton,
@@ -7,7 +14,7 @@ import {
   FURRYBAR_MASTER_BLUEPRINT_PROMPT,
   type SuggestedLorebookSeed,
 } from "./furrybar-blueprint";
-import { streamChatCompletion } from "./llm-client";
+import { resolveToolUsageWithReconcile, streamChatCompletion } from "./llm-client";
 import { presetNeedsApiKey } from "./provider-catalog";
 
 export type CardPolishMode = "master_blueprint" | "light_polish";
@@ -38,6 +45,8 @@ export interface CardPolishResult {
   suggestedLorebooks?: SuggestedLorebookSeed[];
   repairedAutomatically?: boolean;
   summaryNote: string;
+  usage?: TokenUsage;
+  passes?: number;
 }
 
 export const DEFAULT_CARD_POLISH_OPTIONS: CardPolishOptions = {
@@ -146,6 +155,7 @@ export async function polishCardWithAi(params: {
   card: CharacterCard;
   options: CardPolishOptions;
   contentRating: ContentRating;
+  priceTable?: ModelPriceEntry[];
   onProgress?: (chars: number) => void;
   onStatus?: (statusText: string) => void;
   signal?: AbortSignal;
@@ -157,6 +167,7 @@ export async function polishCardWithAi(params: {
     card,
     options,
     contentRating,
+    priceTable,
     onProgress,
     onStatus,
     signal,
@@ -309,8 +320,18 @@ ${JSON.stringify(sourcePayload, null, 2)}`
       },
       onThinkingDelta: () => {},
     },
-    signal
+    signal,
+    { priceTable }
   );
+
+  const usage1 = await resolveToolUsageWithReconcile(
+    runPreset,
+    res1,
+    priceTable,
+    `${sysPrompt}\n${userPrompt}`
+  );
+  const usageSnapshots: Array<TokenUsage | undefined> = [usage1];
+  let passes = 1;
 
   const rawText1 = (res1.content || acc1).trim();
   let parsed = extractJsonObject(rawText1);
@@ -359,8 +380,17 @@ ${rawText1.slice(0, 12000)}`;
           },
           onThinkingDelta: () => {},
         },
-        signal
+        signal,
+        { priceTable }
       );
+      passes = 2;
+      const usage2 = await resolveToolUsageWithReconcile(
+        runPreset,
+        res2,
+        priceTable,
+        `${sysPrompt}\n${repairPrompt}`
+      );
+      usageSnapshots.push(usage2);
       const parsed2 = extractJsonObject((res2.content || acc2).trim());
       if (parsed2) {
         parsed = parsed ? { ...parsed, ...parsed2 } : parsed2;
@@ -371,12 +401,16 @@ ${rawText1.slice(0, 12000)}`;
     }
   }
 
+  const totalUsage = mergeTokenUsages(usageSnapshots, priceTable);
+
   // Graceful Structural Fallback: even if a weak model fails JSON twice, never waste the user's click!
   if (!parsed) {
     const fallback = buildOfflineMasterBlueprintScaffold(card, options);
     return {
       ...fallback,
       repairedAutomatically: true,
+      usage: totalUsage,
+      passes,
       summaryNote:
         "所选模型连续两轮未返回标准 JSON，已自动兜底注入定制好的「大师级四段式 FurryBar 架构骨架 + 自由模式 + 世界书种子」（建议换 Claude Sonnet 5.5 / Opus 5.5 / DeepSeek V4 Pro 获得最佳文笔润色）。",
     };
@@ -427,6 +461,8 @@ ${rawText1.slice(0, 12000)}`;
         : undefined,
     suggestedLorebooks: finalLorebooks.length ? finalLorebooks : undefined,
     repairedAutomatically,
+    usage: totalUsage,
+    passes,
     summaryNote: repairedAutomatically
       ? `${baseNote}（已触发内置范本自动对齐修复）`
       : baseNote,

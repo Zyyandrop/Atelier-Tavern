@@ -38,11 +38,17 @@ import {
   selectActiveWindowMessages,
 } from "../src/engine/memory-engine";
 import { parseBulkLorebookText } from "../src/engine/lorebook-import";
-import { createSseStreamParser } from "../src/engine/llm-client";
+import {
+  createSseStreamParser,
+  resolveToolUsageWithReconcile,
+} from "../src/engine/llm-client";
 import {
   DEFAULT_CURRENCY_RATES,
   DEFAULT_MODEL_PRICE_TABLE,
   formatMoney,
+  formatUsageBriefText,
+  mergeTokenUsages,
+  normalizeTokenUsage,
   resolveProviderBillingInfo,
 } from "../src/engine/billing";
 import {
@@ -1422,11 +1428,228 @@ async function testAntiDetailLossMemoryEngine() {
   console.log("   PASS 3-Layer Anti-Detail-Loss Memory Engine + Golden Director 3-Modes + 0-Token Delta Capture verified.");
 }
 
+async function testPreviewEditTargetsAndToolBilling() {
+  console.log("7) Testing Context Preview editTarget mapping & AI Polish/Persona/Tool billing aggregation...");
+
+  // 1) Multi-pass AI usage merge (e.g., 2-pass AI card polish or multi-turn AI persona builder)
+  const u1 = normalizeTokenUsage(
+    {
+      promptTokens: 2400,
+      cachedTokens: 0,
+      cacheWriteTokens: 0,
+      completionTokens: 1600,
+      costUsd: 0.0312,
+      isEstimatedCost: false,
+      model: "anthropic/claude-sonnet-5.5",
+      providerName: "Google Vertex",
+    },
+    { model: "anthropic/claude-sonnet-5.5" }
+  );
+  const u2 = normalizeTokenUsage(
+    {
+      promptTokens: 3100,
+      cachedTokens: 2000,
+      cacheWriteTokens: 0,
+      completionTokens: 1800,
+      costUsd: 0.0248,
+      isEstimatedCost: false,
+      model: "anthropic/claude-sonnet-5.5",
+      providerName: "Google Vertex",
+    },
+    { model: "anthropic/claude-sonnet-5.5" }
+  );
+  const merged = mergeTokenUsages([u1, u2]);
+  assert.ok(merged, "Merged TokenUsage must be defined");
+  assert.equal(merged.promptTokens, 5500);
+  assert.equal(merged.cachedTokens, 2000);
+  assert.equal(merged.completionTokens, 3400);
+  assert.ok(Math.abs((merged.costUsd || 0) - 0.056) < 1e-6);
+  assert.equal(merged.isEstimatedCost, false);
+
+  const briefCny = formatUsageBriefText(merged, "CNY", DEFAULT_CURRENCY_RATES);
+  assert.ok(briefCny.includes("5,500") && briefCny.includes("3,400") && briefCny.includes("¥"));
+
+  // 2) Fallback estimation when upstream relay omits SSE usage chunk
+  const fallbackPreset: ApiPreset = {
+    id: "p_fb",
+    name: "Test",
+    protocol: "openai",
+    baseUrl: "https://api.deepseek.com/v1",
+    apiKey: "test",
+    model: "deepseek-chat",
+    temperature: 0.7,
+    topP: 0.9,
+    maxTokens: 4096,
+    openRouterPureLock: false,
+    openRouterProviders: [],
+    enablePromptCaching: false,
+    cacheTtl: "5m",
+    thinkingEffort: "off",
+    allowEnglishThinking: false,
+    updatedAt: 1,
+  };
+  const resolvedFallback = await resolveToolUsageWithReconcile(
+    fallbackPreset,
+    {
+      content: "这是一段由 AI 生成或局部改写后的银灰狼兽人角色设定文本。",
+      thinking: "",
+      usage: undefined,
+    },
+    DEFAULT_MODEL_PRICE_TABLE,
+    "原始角色设定提示词输入内容"
+  );
+  assert.ok(resolvedFallback, "Fallback tool usage must be estimated when SSE usage is absent");
+  assert.ok(resolvedFallback.promptTokens > 0);
+  assert.ok(resolvedFallback.completionTokens > 0);
+  assert.equal(resolvedFallback.isEstimatedCost, true);
+  assert.ok((resolvedFallback.costUsd || 0) > 0);
+
+  // 3) Verify assemblePrompt attaches accurate editTarget metadata to every editable preview block
+  const card: CharacterCard = {
+    id: "card_prev_edit",
+    name: "苍岚",
+    cardKind: "character",
+    species: "苍狼兽人",
+    tagline: "北境巡林官",
+    description: "银灰毛色苍狼兽人",
+    personality: "外冷内热",
+    scenario: "风雪哨塔",
+    firstMes: "开场白",
+    alternateGreetings: [],
+    mesExample: "",
+    systemPrompt: "卡片系统指令",
+    postHistoryInstructions: "尾部防遗忘后置指令",
+    responseFormat: "四段式回复格式",
+    freeModeRules: "自由模式规则",
+    storylines: [],
+    creatorNotes: "",
+    tags: [],
+    creator: "test",
+    characterVersion: "1.0",
+    spec: "chara_card_v3",
+    assets: [],
+    englishLosslessCn: false,
+    createdAt: 1,
+    updatedAt: 1,
+  };
+  const persona: Persona = {
+    id: "persona_prev_1",
+    name: "阿泽",
+    species: "雪豹兽人",
+    description: "年轻行商药师",
+    updatedAt: 1,
+  };
+  const promptPreset: PromptPreset = {
+    id: "pp_prev",
+    name: "默认",
+    enforcePersonaAndStateBoundary: true,
+    blocks: [
+      { id: "blk_sys", kind: "system", label: "主系统指令", enabled: true, content: "系统指令正文" },
+      { id: "blk_lb_b", kind: "lorebook_before", label: "角色前世界书", enabled: true },
+      { id: "blk_char", kind: "character", label: "角色设定", enabled: true },
+      { id: "blk_pers", kind: "persona", label: "玩家自设", enabled: true },
+      { id: "blk_hist", kind: "history", label: "对话历史", enabled: true },
+      { id: "blk_an", kind: "authors_note", label: "作者笔记", enabled: true, depth: 1, role: "system", content: "作者笔记正文" },
+    ],
+    updatedAt: 1,
+  };
+  const lbs: LorebookEntry[] = [
+    {
+      id: "lb_prev_const",
+      cardId: card.id,
+      title: "条目1 · 北境地理",
+      content: "北境常年风雪。",
+      mode: "constant",
+      keys: ["北境"],
+      useRegex: false,
+      caseSensitive: false,
+      scanDepth: 4,
+      order: 100,
+      position: "before_char",
+      depth: 2,
+      role: "system",
+      sticky: 0,
+      cooldown: 0,
+      enabled: true,
+      updatedAt: 1,
+    },
+  ];
+  const msgs: ChatMessage[] = [
+    {
+      id: "msg_prev_1",
+      sessionId: "s_prev",
+      role: "user",
+      seq: 0,
+      activeSwipeIndex: 0,
+      swipes: [{ id: "sw_prev_1", content: "你好，苍岚！", createdAt: 1 }],
+      createdAt: 1,
+    },
+  ];
+  const mem = createDefaultSessionMemory();
+  mem.archivedUpToSeq = -1;
+  mem.chapters = [
+    {
+      id: "ch_prev_1",
+      fromSeq: 0,
+      toSeq: 1,
+      title: "初遇哨塔",
+      summary: "阿泽在风雪夜抵达哨塔。",
+      createdAt: 1,
+    },
+  ];
+  mem.anchors = [
+    {
+      id: "anc_prev_1",
+      category: "item_clue",
+      fact: "左袖藏着青瓷药瓶",
+      pinned: true,
+      createdAt: 1,
+    },
+  ];
+
+  const preview = assemblePrompt({
+    card,
+    persona,
+    promptPreset,
+    apiPreset: fallbackPreset,
+    messages: msgs,
+    lorebooks: lbs,
+    regexScripts: [],
+    variables: {},
+    lorebookState: { stickyRemaining: {}, cooldownRemaining: {} },
+    allowEnglishThinkingGlobal: true,
+    sessionMemory: mem,
+  });
+
+  const targetKinds = new Set(
+    preview.messages.map((m) => m.editTarget?.kind).filter(Boolean)
+  );
+  for (const expectedKind of [
+    "prompt_block",
+    "lorebook",
+    "card_profile",
+    "persona",
+    "history_message",
+    "memory_chapters",
+    "memory_anchors",
+    "card_field",
+  ] as const) {
+    assert.equal(
+      targetKinds.has(expectedKind),
+      true,
+      `Expected assemblePrompt to populate editTarget kind "${expectedKind}"`
+    );
+  }
+
+  console.log("   PASS Context Preview editTarget mapping & AI tool billing aggregation verified.");
+}
+
 async function main() {
   await testPngAndCharxCodecs();
   await testEnginePipeline();
   await testLv1SealedCardProtection();
   await testAntiDetailLossMemoryEngine();
+  await testPreviewEditTargetsAndToolBilling();
   await testLiveDiscoverApi();
   await testLiveProxySseAndGenerationRoute();
   console.log("\nALL STAGE-4 BACKEND & ENGINE SELF-TESTS PASSED!");

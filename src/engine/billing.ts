@@ -689,3 +689,71 @@ export function resolveProviderBillingInfo(
   // Unknown third-party relay without custom billingUrl -> hide top-up button
   return null;
 }
+
+/**
+ * Sums multiple TokenUsage snapshots (e.g. multi-pass AI polish or multi-turn AI persona builder).
+ */
+export function mergeTokenUsages(
+  list: Array<TokenUsage | undefined | null>,
+  priceTable?: ModelPriceEntry[]
+): TokenUsage | undefined {
+  const valid = list.filter((u): u is TokenUsage => Boolean(u));
+  if (valid.length === 0) return undefined;
+
+  let promptTokens = 0;
+  let cachedTokens = 0;
+  let cacheWriteTokens = 0;
+  let completionTokens = 0;
+  let costUsd = 0;
+  let anyEstimated = false;
+  let lastModel = "";
+  let lastProvider = "";
+
+  for (const raw of valid) {
+    const u = normalizeTokenUsage(raw, { model: raw.model, priceTable });
+    promptTokens += u.promptTokens;
+    cachedTokens += u.cachedTokens;
+    cacheWriteTokens += u.cacheWriteTokens;
+    completionTokens += u.completionTokens;
+    costUsd += u.costUsd || 0;
+    if (u.isEstimatedCost) anyEstimated = true;
+    if (u.model) lastModel = u.model;
+    if (u.providerName) lastProvider = u.providerName;
+  }
+
+  return normalizeTokenUsage(
+    {
+      promptTokens,
+      cachedTokens,
+      cacheWriteTokens,
+      completionTokens,
+      costUsd,
+      isEstimatedCost: anyEstimated,
+      model: lastModel || undefined,
+      providerName: lastProvider || undefined,
+    },
+    { model: lastModel || undefined, priceTable }
+  );
+}
+
+/**
+ * Concise single-line usage & cost summary for toast notifications.
+ */
+export function formatUsageBriefText(
+  usage?: TokenUsage | null,
+  currency: DisplayCurrency = "CNY",
+  rates: CurrencyRates = DEFAULT_CURRENCY_RATES
+): string {
+  if (!usage) return "";
+  const p = usage.promptTokens || usage.inputTokens || 0;
+  const c = usage.completionTokens || usage.outputTokens || 0;
+  if (p + c <= 0 && !usage.costUsd) return "";
+  const isFree =
+    !usage.costUsd && /ollama|lmstudio|local/i.test(usage.providerName || usage.model || "");
+  const cost = isFree
+    ? "本地免费"
+    : formatMoney(usage.costUsd || 0, currency, rates, {
+        estimated: usage.isEstimatedCost,
+      });
+  return `输入 ${p.toLocaleString()} / 输出 ${c.toLocaleString()} tokens · ${cost}`;
+}

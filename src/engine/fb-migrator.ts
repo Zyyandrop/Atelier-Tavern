@@ -1,6 +1,12 @@
-import type { ApiPreset, CharacterCard, LorebookEntry } from "../types/models";
+import type {
+  ApiPreset,
+  CharacterCard,
+  LorebookEntry,
+  ModelPriceEntry,
+  TokenUsage,
+} from "../types/models";
 import { makeId } from "../db/database";
-import { streamChatCompletion } from "./llm-client";
+import { resolveToolUsageWithReconcile, streamChatCompletion } from "./llm-client";
 import { presetNeedsApiKey } from "./provider-catalog";
 import { parseBulkLorebookText } from "./lorebook-import";
 import { ATELIER_WORKSHOP_MARKER_TAG } from "./workshop-tags";
@@ -28,6 +34,7 @@ export interface FbMigrationDraft {
   lorebooks: FbMigratedLorebookSeed[];
   summaryNote: string;
   method: "ai" | "offline_rules";
+  usage?: TokenUsage;
 }
 
 function extractJsonObject(raw: string): Record<string, unknown> | null {
@@ -195,6 +202,7 @@ export async function migrateFurryBarWithAi(params: {
   apiPreset: ApiPreset;
   overrideModelId?: string;
   overrideMaxTokens?: number;
+  priceTable?: ModelPriceEntry[];
   onProgress?: (chars: number) => void;
   onStatus?: (status: string) => void;
   signal?: AbortSignal;
@@ -204,6 +212,7 @@ export async function migrateFurryBarWithAi(params: {
     apiPreset,
     overrideModelId,
     overrideMaxTokens,
+    priceTable,
     onProgress,
     onStatus,
     signal,
@@ -303,13 +312,22 @@ export async function migrateFurryBarWithAi(params: {
       },
       onThinkingDelta: () => {},
     },
-    signal
+    signal,
+    { priceTable }
+  );
+
+  const usage = await resolveToolUsageWithReconcile(
+    runPreset,
+    res,
+    priceTable,
+    `${sysPrompt}\n${aiInputText}`
   );
 
   const parsed = extractJsonObject((res.content || acc).trim());
   if (!parsed) {
     return {
       ...offlineBaseline,
+      usage,
       summaryNote:
         "所选模型未返回标准 JSON，已自动切换本地离线规则引擎完成无损拆解，你可以直接预览入库并微调！",
     };
@@ -391,6 +409,7 @@ export async function migrateFurryBarWithAi(params: {
       `已通过 ${targetModel} 完成 FB → TA 格式无损适配（保留 ${mergedLorebooks.length} 条世界书）。`
     ),
     method: "ai",
+    usage,
   };
 }
 

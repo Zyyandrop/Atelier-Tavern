@@ -1,6 +1,12 @@
-import type { ApiPreset, CharacterCard, ContentRating } from "../types/models";
+import type {
+  ApiPreset,
+  CharacterCard,
+  ContentRating,
+  ModelPriceEntry,
+  TokenUsage,
+} from "../types/models";
 import { buildContentRatingDirective } from "./content-rating";
-import { streamChatCompletion } from "./llm-client";
+import { resolveToolUsageWithReconcile, streamChatCompletion } from "./llm-client";
 import { presetNeedsApiKey } from "./provider-catalog";
 
 export type PersonaWorldMode =
@@ -126,6 +132,7 @@ export interface PersonaChatTurn {
   role: "user" | "assistant";
   content: string;
   thinking?: string;
+  usage?: TokenUsage;
 }
 
 function buildRatingDepthSpec(tier: PersonaNsfwTier): string {
@@ -336,10 +343,11 @@ export async function streamPersonaAssistantTurn(params: {
   contentRating: ContentRating;
   currentCard?: CharacterCard | null;
   history: PersonaChatTurn[];
+  priceTable?: ModelPriceEntry[];
   onDelta: (fullText: string) => void;
   onThinkingDelta?: (fullThinking: string) => void;
   signal?: AbortSignal;
-}): Promise<{ content: string; thinking: string }> {
+}): Promise<{ content: string; thinking: string; usage?: TokenUsage }> {
   const {
     apiPreset,
     overrideModelId,
@@ -349,6 +357,7 @@ export async function streamPersonaAssistantTurn(params: {
     contentRating,
     currentCard,
     history,
+    priceTable,
     onDelta,
     onThinkingDelta,
     signal,
@@ -396,11 +405,21 @@ export async function streamPersonaAssistantTurn(params: {
         onThinkingDelta?.(accThinking);
       },
     },
-    signal
+    signal,
+    { priceTable }
+  );
+
+  const fallbackPromptText = [sysPrompt, ...history.map((m) => m.content)].join("\n");
+  const usage = await resolveToolUsageWithReconcile(
+    runPreset,
+    res,
+    priceTable,
+    fallbackPromptText
   );
 
   return {
     content: (res.content || accText).trim(),
     thinking: (res.thinking || accThinking).trim(),
+    usage,
   };
 }

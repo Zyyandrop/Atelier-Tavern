@@ -5,7 +5,7 @@ import type {
   ModelPriceEntry,
   TokenUsage,
 } from "../types/models";
-import { buildProviderRequestBody } from "./prompt-assembler";
+import { buildProviderRequestBody, estimateTokensRough } from "./prompt-assembler";
 import { fetchOpenRouterGeneration, streamPostSSE } from "./platform-http";
 import { normalizeTokenUsage } from "./billing";
 import { presetNeedsApiKey } from "./provider-catalog";
@@ -556,27 +556,83 @@ export async function reconcileOpenRouterGeneration(
 }
 
 /**
- * Helper for AI literary Chinese translation (used for alternate greetings & Discover summary translation).
+ * Resolves the most accurate TokenUsage for auxiliary AI tools (polish, persona gen, migration, rewrite):
+ * uses SSE usage immediately, reconciles exact OpenRouter USD cost when generationId is available,
+ * and falls back to local token + price-table estimation if the upstream provider omitted SSE usage.
  */
-export async function translateTextToLiteraryChinese(
+export async function resolveToolUsageWithReconcile(
+  preset: ApiPreset,
+  res: StreamCompletionResult,
+  priceTable?: ModelPriceEntry[],
+  fallbackPromptText?: string
+): Promise<TokenUsage | undefined> {
+  let finalUsage = res.usage;
+  if (
+    preset.protocol === "openrouter" &&
+    res.generationId &&
+    preset.apiKey.trim()
+  ) {
+    try {
+      const exact = await reconcileOpenRouterGeneration(
+        res.generationId,
+        preset.apiKey,
+        res.usage,
+        preset.model,
+        priceTable
+      );
+      if (exact) finalUsage = exact;
+    } catch {
+      // keep SSE / estimated usage on network hiccup
+    }
+  }
+  if (!finalUsage) {
+    const estPrompt = fallbackPromptText ? estimateTokensRough(fallbackPromptText) : 0;
+    const estCompletion = estimateTokensRough(
+      `${res.content || ""}\n${res.thinking || ""}`.trim()
+    );
+    if (estPrompt > 0 || estCompletion > 0) {
+      finalUsage = normalizeTokenUsage(
+        {
+          promptTokens: estPrompt,
+          cachedTokens: 0,
+          cacheWriteTokens: 0,
+          completionTokens: estCompletion,
+          isEstimatedCost: true,
+          providerName: res.providerName,
+          generationId: res.generationId,
+          model: preset.model,
+        },
+        { model: preset.model, priceTable }
+      );
+    }
+  }
+  return finalUsage;
+}
+
+/**
+ * Helper for AI literary Chinese translation with exact usage/cost reporting.
+ */
+export async function translateTextToLiteraryChineseWithUsage(
   preset: ApiPreset,
   text: string,
   kind: "greeting" | "summary",
-  signal?: AbortSignal
-): Promise<string> {
+  signal?: AbortSignal,
+  priceTable?: ModelPriceEntry[]
+): Promise<{ content: string; usage?: TokenUsage }> {
   const systemInstruction =
     kind === "greeting"
       ? "你是顶级中文互动小说译者。将用户提供的英文角色卡开场白润色翻译为地道流畅、富有画面感与情绪张力的简体中文小说开场白。要求：1）保留所有专有名词的优雅译法以及原文本中的 XML/HTML 状态标签（如 <hidden_state>）和宏变量（如 {{user}}）；2）严禁出现欧式翻译腔与生硬直译；3）只输出译文正文，不要加任何解释或前后缀。"
       : "你是中文剧情向角色卡导览编辑。请用简洁清晰的简体中文（120-200字以内）概括下面这张英文角色卡的世界观、角色定位与核心剧情看点，方便玩家快速挑卡。不要加废话。";
 
   let output = "";
+  const runPreset: ApiPreset = {
+    ...preset,
+    thinkingEffort: "off",
+    enablePromptCaching: false,
+    maxTokens: kind === "greeting" ? Math.max(1800, preset.maxTokens) : 512,
+  };
   const result = await streamChatCompletion(
-    {
-      ...preset,
-      thinkingEffort: "off",
-      enablePromptCaching: false,
-      maxTokens: kind === "greeting" ? Math.max(1800, preset.maxTokens) : 512,
-    },
+    runPreset,
     [
       { role: "system", content: systemInstruction },
       { role: "user", content: text },
@@ -587,8 +643,88 @@ export async function translateTextToLiteraryChinese(
       },
       onThinkingDelta: () => {},
     },
-    signal
+    signal,
+    { priceTable }
   );
 
-  return (result.content || output).trim();
+  const usage = await resolveToolUsageWithReconcile(
+    runPreset,
+    result,
+    priceTable,
+    `${systemInstruction}\n${text}`
+  );
+  return { content: (result.content || output).trim(), usage };
+}
+
+/**
+ * Helper for AI literary Chinese translation (used for alternate greetings & Discover summary translation).
+ */
+export async function translateTextToLiteraryChinese(
+  preset: ApiPreset,
+  text: string,
+  kind: "greeting" | "summary",
+  signal?: AbortSignal
+): Promise<string> {
+  const res = await translateTextToLiteraryChineseWithUsage(preset, text, kind, signal);
+  return res.content;
+}
+
+/**
+ * Targeted inline AI rewrite for a single Context Preview block (card field, lorebook, persona, history turn, etc.).
+ */
+export async function rewriteContextSnippetWithAi(params: {
+  apiPreset: ApiPreset;
+  sectionLabel: string;
+  originalText: string;
+  instruction: string;
+  priceTable?: ModelPriceEntry[];
+  onDelta?: (fullText: string) => void;
+  signal?: AbortSignal;
+}): Promise<{ content: string; usage?: TokenUsage }> {
+  const { apiPreset, sectionLabel, originalText, instruction, priceTable, onDelta, signal } =
+    params;
+
+  const runPreset: ApiPreset = {
+    ...apiPreset,
+    thinkingEffort: "off",
+    enablePromptCaching: false,
+    maxTokens: Math.max(2048, Math.min(12000, apiPreset.maxTokens || 4096)),
+  };
+
+  const sysPrompt = `你是 Atelier Tavern 的上下文精修编辑助手。用户正在查看当前对话上下文中的「${sectionLabel}」并希望按其要求局部改写。
+严格要求：
+1. 严格按照用户的修改指令调整指定部分，未要求改动的核心设定、专有名词、宏变量（如 {{char}} / {{user}}）和格式标签（如 <!-- --> / <hidden_state>）尽量完整保留。
+2. 直接输出修改后的完整正文，严禁添加“好的，已为您修改如下：”等任何解释、开场白、结束语或多余 Markdown 代码块包裹。`;
+
+  const userPrompt = `【用户修改指令】
+${instruction.trim()}
+
+【当前原文（${sectionLabel}）】
+${originalText}`;
+
+  let acc = "";
+  const result = await streamChatCompletion(
+    runPreset,
+    [
+      { role: "system", content: sysPrompt },
+      { role: "user", content: userPrompt },
+    ],
+    {
+      onDelta: (d) => {
+        acc += d;
+        onDelta?.(acc);
+      },
+      onThinkingDelta: () => {},
+    },
+    signal,
+    { priceTable }
+  );
+
+  const usage = await resolveToolUsageWithReconcile(
+    runPreset,
+    result,
+    priceTable,
+    `${sysPrompt}\n${userPrompt}`
+  );
+  return { content: (result.content || acc).trim(), usage };
 }

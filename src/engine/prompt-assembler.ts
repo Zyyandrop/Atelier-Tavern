@@ -283,6 +283,7 @@ export function assemblePrompt(input: AssembleInput): AssembledPromptPreview {
         content = `[${m.speakerName}]: ${content}`;
       }
       return {
+        id: m.id,
         role: m.role,
         content,
         seq: m.seq,
@@ -361,8 +362,12 @@ export function assemblePrompt(input: AssembleInput): AssembledPromptPreview {
     redactedContent?: string;
   };
   const assembled: InternalMessage[] = [];
-  let authorsNoteBlock: { depth: number; role: "system" | "user" | "assistant"; content: string } | null =
-    null;
+  let authorsNoteBlock: {
+    blockId: string;
+    depth: number;
+    role: "system" | "user" | "assistant";
+    content: string;
+  } | null = null;
 
   for (const block of promptPreset.blocks) {
     if (!block.enabled) continue;
@@ -370,12 +375,22 @@ export function assemblePrompt(input: AssembleInput): AssembledPromptPreview {
     if (block.kind === "system") {
       const txt = runStaticMacro(block.content || "").trim();
       if (txt) {
-        assembled.push({ role: "system", content: txt, sourceLabel: block.label });
+        assembled.push({
+          role: "system",
+          content: txt,
+          sourceLabel: block.label,
+          editTarget: { kind: "prompt_block", blockId: block.id },
+        });
       }
     } else if (block.kind === "style_preset") {
       const txt = runStaticMacro(block.content || "").trim();
       if (txt) {
-        assembled.push({ role: "system", content: txt, sourceLabel: block.label });
+        assembled.push({
+          role: "system",
+          content: txt,
+          sourceLabel: block.label,
+          editTarget: { kind: "prompt_block", blockId: block.id },
+        });
       }
     } else if (block.kind === "lorebook_before") {
       if (staticBeforeLore.length) {
@@ -384,11 +399,20 @@ export function assemblePrompt(input: AssembleInput): AssembledPromptPreview {
           "World Info",
           runStaticMacro
         );
+        const editableIds = staticBeforeLore
+          .filter((h) => !isRedactingCard(h.entry.cardId))
+          .map((h) => h.entry.id);
         assembled.push({
           role: "system",
           content: realText,
           redactedContent: redactedText,
           sourceLabel: `常驻世界书(角色前 · ${staticBeforeLore.length}条)`,
+          editTarget:
+            editableIds.length === 1
+              ? { kind: "lorebook", lorebookId: editableIds[0] }
+              : editableIds.length > 1
+              ? { kind: "lorebook_group", lorebookIds: editableIds }
+              : { kind: "sealed_locked" },
         });
       }
     } else if (block.kind === "character") {
@@ -401,6 +425,9 @@ export function assemblePrompt(input: AssembleInput): AssembledPromptPreview {
           : hasRedactedCharacter
           ? `🔒 加密角色卡 · ${card.name}`
           : `角色卡 · ${card.name}`,
+        editTarget: hasRedactedCharacter
+          ? { kind: "sealed_locked" }
+          : { kind: "card_profile", cardId: card.id },
       });
     } else if (block.kind === "lorebook_after") {
       if (staticAfterLore.length) {
@@ -409,11 +436,20 @@ export function assemblePrompt(input: AssembleInput): AssembledPromptPreview {
           "World Info",
           runStaticMacro
         );
+        const editableIds = staticAfterLore
+          .filter((h) => !isRedactingCard(h.entry.cardId))
+          .map((h) => h.entry.id);
         assembled.push({
           role: "system",
           content: realText,
           redactedContent: redactedText,
           sourceLabel: `常驻世界书(角色后 · ${staticAfterLore.length}条)`,
+          editTarget:
+            editableIds.length === 1
+              ? { kind: "lorebook", lorebookId: editableIds[0] }
+              : editableIds.length > 1
+              ? { kind: "lorebook_group", lorebookIds: editableIds }
+              : { kind: "sealed_locked" },
         });
       }
     } else if (block.kind === "persona") {
@@ -421,11 +457,13 @@ export function assemblePrompt(input: AssembleInput): AssembledPromptPreview {
         role: "system",
         content: personaBlockText,
         sourceLabel: `玩家身份卡 · ${persona.name}`,
+        editTarget: { kind: "persona", personaId: persona.id },
       });
     } else if (block.kind === "authors_note") {
       const txt = runMacro(block.content || "").trim();
       if (txt) {
         authorsNoteBlock = {
+          blockId: block.id,
           depth: Math.max(0, block.depth ?? 1),
           role: block.role || "system",
           content: txt,
@@ -514,6 +552,7 @@ export function assemblePrompt(input: AssembleInput): AssembledPromptPreview {
           sourceLabel: `🧠 长期章节归档（${memoryBlock.chapterCount} 章节${
             archivedCount > 0 ? ` · 已压缩前 ${archivedCount} 楼` : ""
           }）`,
+          editTarget: { kind: "memory_chapters" },
         });
       }
 
@@ -525,6 +564,7 @@ export function assemblePrompt(input: AssembleInput): AssembledPromptPreview {
         role: h.role,
         content: h.content,
         sourceLabel: `历史 #${h.seq + 1}`,
+        editTarget: { kind: "history_message", messageId: h.id },
       }));
 
       // Mark penultimate history turn BEFORE appending per-turn dynamic tail blocks
@@ -548,6 +588,7 @@ export function assemblePrompt(input: AssembleInput): AssembledPromptPreview {
         content: string;
         redactedContent?: string;
         sourceLabel: string;
+        editTarget?: InternalMessage["editTarget"];
       }> = loreResult.atDepth.map((hit) => {
         const real = `[World Info @D${hit.entry.depth}: ${hit.entry.title}]\n${runMacro(
           hit.entry.content
@@ -563,6 +604,9 @@ export function assemblePrompt(input: AssembleInput): AssembledPromptPreview {
           sourceLabel: sealed
             ? `🔒 加密世界书 @D${hit.entry.depth}`
             : `世界书 @D${hit.entry.depth} · ${hit.entry.title}`,
+          editTarget: sealed
+            ? { kind: "sealed_locked" }
+            : { kind: "lorebook", lorebookId: hit.entry.id },
         };
       });
 
@@ -573,12 +617,21 @@ export function assemblePrompt(input: AssembleInput): AssembledPromptPreview {
           "Dynamic World Info",
           runMacro
         );
+        const editableDynIds = deferredDynamicLore
+          .filter((h) => !isRedactingCard(h.entry.cardId))
+          .map((h) => h.entry.id);
         depthInjections.push({
           depth: 0,
           role: "system",
           content: realText,
           redactedContent: redactedText,
           sourceLabel: `动态世界书(防缓存漂移后置 · ${deferredDynamicLore.length}条)`,
+          editTarget:
+            editableDynIds.length === 1
+              ? { kind: "lorebook", lorebookId: editableDynIds[0] }
+              : editableDynIds.length > 1
+              ? { kind: "lorebook_group", lorebookIds: editableDynIds }
+              : { kind: "sealed_locked" },
         });
       }
 
@@ -590,6 +643,7 @@ export function assemblePrompt(input: AssembleInput): AssembledPromptPreview {
           role: "system",
           content: runStaticMacro(memoryBlock.dynamicAnchorsText),
           sourceLabel: `📌 细节锚点(防缓存击穿后置 · ${memoryBlock.activeAnchorCount}条)`,
+          editTarget: { kind: "memory_anchors" },
         });
       }
 
@@ -606,6 +660,9 @@ export function assemblePrompt(input: AssembleInput): AssembledPromptPreview {
           sourceLabel: sealedPost
             ? "🔒 加密后置指令 (Post-History)"
             : "卡面后置指令 (Post-History)",
+          editTarget: sealedPost
+            ? { kind: "sealed_locked" }
+            : { kind: "card_field", cardId: card.id, field: "postHistoryInstructions" },
         });
       }
 
@@ -625,6 +682,7 @@ export function assemblePrompt(input: AssembleInput): AssembledPromptPreview {
           content: inj.content,
           redactedContent: inj.redactedContent,
           sourceLabel: inj.sourceLabel,
+          editTarget: inj.editTarget,
         });
       }
 
@@ -638,6 +696,7 @@ export function assemblePrompt(input: AssembleInput): AssembledPromptPreview {
       role: authorsNoteBlock.role,
       content: `[Author's Note]\n${authorsNoteBlock.content}`,
       sourceLabel: `作者笔记 @D${authorsNoteBlock.depth}`,
+      editTarget: { kind: "prompt_block", blockId: authorsNoteBlock.blockId },
     });
   }
 
@@ -648,13 +707,14 @@ export function assemblePrompt(input: AssembleInput): AssembledPromptPreview {
   );
 
   const finalMessages: AssembledPromptPreview["messages"] = assembled.map(
-    ({ redactedContent, ...rest }) => ({
-      ...rest,
-      content:
-        redactSealedCardIds && redactSealedCardIds.size > 0 && redactedContent
-          ? redactedContent
-          : rest.content,
-    })
+    ({ redactedContent, ...rest }) => {
+      const isRedacted = Boolean(redactSealedCardIds && redactSealedCardIds.size > 0 && redactedContent);
+      return {
+        ...rest,
+        content: isRedacted && redactedContent ? redactedContent : rest.content,
+        editTarget: isRedacted ? { kind: "sealed_locked" } : rest.editTarget,
+      };
+    }
   );
 
   const finalTriggeredLorebook =

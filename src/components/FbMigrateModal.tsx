@@ -14,8 +14,20 @@ import {
   Wand2,
   X,
 } from "lucide-react";
-import type { ApiPreset, CharacterCard, LorebookEntry } from "../types/models";
+import type {
+  ApiPreset,
+  CharacterCard,
+  CurrencyRates,
+  DisplayCurrency,
+  LorebookEntry,
+  ModelPriceEntry,
+} from "../types/models";
 import { makeId } from "../db/database";
+import {
+  DEFAULT_CURRENCY_RATES,
+  DEFAULT_MODEL_PRICE_TABLE,
+  formatUsageBriefText,
+} from "../engine/billing";
 import {
   buildCardAndLorebooksFromMigration,
   migrateFurryBarWithAi,
@@ -27,12 +39,16 @@ import {
   LOCAL_OPEN_SOURCE_MODELS,
   PROVIDER_TEMPLATES,
 } from "../engine/provider-catalog";
+import { AiUsageBadge } from "./AiUsageBadge";
 
 interface FbMigrateModalProps {
   open: boolean;
   apiPresets: ApiPreset[];
   activePresetId: string;
   workshopTag: string;
+  displayCurrency?: DisplayCurrency;
+  currencyRates?: CurrencyRates;
+  modelPriceTable?: ModelPriceEntry[];
   onClose: () => void;
   onSaveApiPreset: (preset: ApiPreset) => void;
   onImportMigratedCard: (
@@ -48,6 +64,9 @@ export const FbMigrateModal: React.FC<FbMigrateModalProps> = ({
   apiPresets,
   activePresetId,
   workshopTag,
+  displayCurrency = "CNY",
+  currencyRates = DEFAULT_CURRENCY_RATES,
+  modelPriceTable = DEFAULT_MODEL_PRICE_TABLE,
   onClose,
   onSaveApiPreset,
   onImportMigratedCard,
@@ -168,12 +187,14 @@ export const FbMigrateModal: React.FC<FbMigrateModalProps> = ({
         apiPreset: chosenPreset,
         overrideModelId: selectedModel || chosenPreset.model,
         overrideMaxTokens: 16384,
+        priceTable: modelPriceTable,
         onProgress: (n) => setStreamChars(n),
         onStatus: (s) => setStatusText(s),
         signal: ctrl.signal,
       });
       setDraft(res);
-      onNotify(res.summaryNote);
+      const brief = formatUsageBriefText(res.usage, displayCurrency, currencyRates);
+      onNotify(brief ? `${res.summaryNote}（${brief}）` : res.summaryNote);
     } catch (err: unknown) {
       if ((err as { name?: string })?.name !== "AbortError") {
         setErrorMsg(err instanceof Error ? err.message : String(err));
@@ -524,6 +545,15 @@ export const FbMigrateModal: React.FC<FbMigrateModalProps> = ({
               <div className="text-[11px]" style={{ color: "var(--text-2)" }}>
                 {draft.summaryNote}
               </div>
+
+              {draft.usage && (
+                <AiUsageBadge
+                  usage={draft.usage}
+                  currency={displayCurrency}
+                  rates={currencyRates}
+                  label="本次 FB 迁移 AI 消耗"
+                />
+              )}
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center font-mono text-[11px]">
                 <div className="p-2 rounded-xl border" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>

@@ -30,11 +30,21 @@ import type {
   CardExportProtectionOptions,
   CharacterCard,
   ContentRating,
+  CurrencyRates,
+  DisplayCurrency,
   LorebookEntry,
+  ModelPriceEntry,
   StorylineItem,
+  TokenUsage,
 } from "../types/models";
 import { db, makeId } from "../db/database";
+import {
+  DEFAULT_CURRENCY_RATES,
+  DEFAULT_MODEL_PRICE_TABLE,
+  formatUsageBriefText,
+} from "../engine/billing";
 import { isSealedCard } from "../engine/card-crypto";
+import { AiUsageBadge } from "./AiUsageBadge";
 import { estimateTokensRough } from "../engine/prompt-assembler";
 import { parseBulkLorebookText } from "../engine/lorebook-import";
 import { CONTENT_RATING_OPTIONS } from "../engine/content-rating";
@@ -65,6 +75,9 @@ interface CreatorStudioViewProps {
   workshopTag: string;
   activeApiPreset: ApiPreset | null;
   contentRating: ContentRating;
+  displayCurrency?: DisplayCurrency;
+  currencyRates?: CurrencyRates;
+  modelPriceTable?: ModelPriceEntry[];
   onChangeContentRating: (rating: ContentRating) => void;
   leftCollapsed: boolean;
   onExpandLeft: () => void;
@@ -149,6 +162,9 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
   workshopTag,
   activeApiPreset,
   contentRating,
+  displayCurrency = "CNY",
+  currencyRates = DEFAULT_CURRENCY_RATES,
+  modelPriceTable = DEFAULT_MODEL_PRICE_TABLE,
   onChangeContentRating,
   leftCollapsed,
   onExpandLeft,
@@ -191,6 +207,10 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
   const [polishStatus, setPolishStatus] = useState<string>("");
   const [polishError, setPolishError] = useState<string | null>(null);
   const [polishPreview, setPolishPreview] = useState<CardPolishResult | null>(null);
+  const [lastPolishUsage, setLastPolishUsage] = useState<{
+    usage: TokenUsage;
+    passes?: number;
+  } | null>(null);
   const [applySuggestedLorebooks, setApplySuggestedLorebooks] = useState(true);
   const [showBlueprintInspector, setShowBlueprintInspector] = useState(false);
   const [undoSnapshot, setUndoSnapshot] = useState<CharacterCard | null>(null);
@@ -340,13 +360,20 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
         card,
         options: polishOptions,
         contentRating,
+        priceTable: modelPriceTable,
         onProgress: (n) => setPolishChars(n),
         onStatus: (s) => setPolishStatus(s),
         signal: ctrl.signal,
       });
       setPolishPreview(res);
+      if (res.usage) {
+        setLastPolishUsage({ usage: res.usage, passes: res.passes });
+      }
       setApplySuggestedLorebooks(Boolean(res.suggestedLorebooks?.length));
-      onNotify("AI 大师架构润色完成，请预览后一键应用（仅需微调细节）！");
+      const brief = formatUsageBriefText(res.usage, displayCurrency, currencyRates);
+      onNotify(
+        `AI 大师架构润色完成${brief ? `（${brief}）` : ""}，请预览后一键应用！`
+      );
     } catch (err: unknown) {
       if ((err as { name?: string })?.name !== "AbortError") {
         setPolishError(err instanceof Error ? err.message : String(err));
@@ -961,6 +988,16 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                   </div>
                 )}
 
+                {!polishPreview && lastPolishUsage && (
+                  <AiUsageBadge
+                    usage={lastPolishUsage.usage}
+                    passes={lastPolishUsage.passes}
+                    currency={displayCurrency}
+                    rates={currencyRates}
+                    label="上次 AI 架构润色消耗"
+                  />
+                )}
+
                 {polishPreview && (
                   <div
                     data-polish-preview-box="true"
@@ -990,6 +1027,16 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                         </button>
                       </div>
                     </div>
+
+                    {polishPreview.usage && (
+                      <AiUsageBadge
+                        usage={polishPreview.usage}
+                        passes={polishPreview.passes}
+                        currency={displayCurrency}
+                        rates={currencyRates}
+                        label="本次 AI 架构润色消耗"
+                      />
+                    )}
 
                     {polishPreview.suggestedLorebooks && polishPreview.suggestedLorebooks.length > 0 && (
                       <label

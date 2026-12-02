@@ -1918,6 +1918,9 @@ export function App() {
           workshopTag={settings?.workshopTag || "atelier-furry"}
           activeApiPreset={activeApiPreset}
           contentRating={settings?.contentRating || "12+"}
+          displayCurrency={settings?.displayCurrency || "EUR"}
+          currencyRates={settings?.currencyRates || DEFAULT_CURRENCY_RATES}
+          modelPriceTable={settings?.modelPriceTable || DEFAULT_MODEL_PRICE_TABLE}
           onChangeContentRating={handleChangeContentRating}
           leftCollapsed={leftCollapsed}
           onExpandLeft={() => setLeftCollapsed(false)}
@@ -2019,6 +2022,7 @@ export function App() {
         <div className="hidden lg:block w-[372px] shrink-0 h-full">
           <InspectorDrawer
             card={activeCard}
+            allCards={cards}
             session={activeSession}
             messages={messages}
             requestedTab={inspectorRequestedTab}
@@ -2031,10 +2035,14 @@ export function App() {
             activeApiPreset={activeApiPreset}
             smallModelConfig={settings?.smallModelConfig}
             contentRating={settings?.contentRating || "12+"}
+            displayCurrency={settings?.displayCurrency || "EUR"}
+            currencyRates={settings?.currencyRates || DEFAULT_CURRENCY_RATES}
+            modelPriceTable={settings?.modelPriceTable || DEFAULT_MODEL_PRICE_TABLE}
             onChangeContentRating={handleChangeContentRating}
             contextPreview={contextPreview}
             onClose={() => setRightOpen(false)}
             onUpdateCard={handleSafeUpdateCard}
+            onEditMessage={handleEditMessage}
             onSaveLorebook={async (entry) => {
               if (entry.cardId && isSealedCard(cardMap.get(entry.cardId))) {
                 notify("作者保护卡（Lv.1）禁止编辑角色世界书。");
@@ -2136,6 +2144,7 @@ export function App() {
           <div className="w-[340px] max-w-[90vw] h-full anim-drawer-right" onClick={(e) => e.stopPropagation()}>
             <InspectorDrawer
               card={activeCard}
+              allCards={cards}
               session={activeSession}
               messages={messages}
               requestedTab={inspectorRequestedTab}
@@ -2148,10 +2157,14 @@ export function App() {
               activeApiPreset={activeApiPreset}
               smallModelConfig={settings?.smallModelConfig}
               contentRating={settings?.contentRating || "12+"}
+              displayCurrency={settings?.displayCurrency || "EUR"}
+              currencyRates={settings?.currencyRates || DEFAULT_CURRENCY_RATES}
+              modelPriceTable={settings?.modelPriceTable || DEFAULT_MODEL_PRICE_TABLE}
               onChangeContentRating={handleChangeContentRating}
               contextPreview={contextPreview}
               onClose={() => setMobileRightOpen(false)}
               onUpdateCard={handleSafeUpdateCard}
+              onEditMessage={handleEditMessage}
               onSaveLorebook={async (entry) => {
                 if (entry.cardId && isSealedCard(cardMap.get(entry.cardId))) {
                   notify("作者保护卡（Lv.1）禁止编辑角色世界书。");
@@ -2390,6 +2403,9 @@ export function App() {
         apiPresets={apiPresets}
         activePresetId={settings?.activePresetId || ""}
         workshopTag={settings?.workshopTag || "atelier-furry"}
+        displayCurrency={settings?.displayCurrency || "EUR"}
+        currencyRates={settings?.currencyRates || DEFAULT_CURRENCY_RATES}
+        modelPriceTable={settings?.modelPriceTable || DEFAULT_MODEL_PRICE_TABLE}
         onClose={() => setFbMigrateOpen(false)}
         onSaveApiPreset={async (preset) => {
           await db.apiPresets.put(preset);

@@ -16,13 +16,22 @@ import type {
   CharacterCard,
   ChatMessage,
   ChatSession,
+  CurrencyRates,
+  DisplayCurrency,
   MemoryAnchorCategory,
   MemoryDetailAnchor,
+  ModelPriceEntry,
   Persona,
   SessionMemoryState,
   SmallModelHelperConfig,
+  TokenUsage,
 } from "../types/models";
 import { makeId } from "../db/database";
+import {
+  DEFAULT_CURRENCY_RATES,
+  DEFAULT_MODEL_PRICE_TABLE,
+  formatUsageBriefText,
+} from "../engine/billing";
 import {
   MEMORY_ANCHOR_CATEGORIES,
   buildOfflineMemoryArchive,
@@ -32,6 +41,7 @@ import {
   runIncrementalMemoryArchive,
 } from "../engine/memory-engine";
 import { presetNeedsApiKey } from "../engine/provider-catalog";
+import { AiUsageBadge } from "./AiUsageBadge";
 
 interface MemoryPanelProps {
   session: ChatSession | null;
@@ -40,6 +50,9 @@ interface MemoryPanelProps {
   messages: ChatMessage[];
   activeApiPreset: ApiPreset | null;
   smallModelConfig?: SmallModelHelperConfig | null;
+  displayCurrency?: DisplayCurrency;
+  currencyRates?: CurrencyRates;
+  modelPriceTable?: ModelPriceEntry[];
   onUpdateMemory: (next: SessionMemoryState) => void;
   onNotify: (msg: string) => void;
 }
@@ -51,6 +64,9 @@ export const MemoryPanel: React.FC<MemoryPanelProps> = ({
   messages,
   activeApiPreset,
   smallModelConfig,
+  displayCurrency = "CNY",
+  currencyRates = DEFAULT_CURRENCY_RATES,
+  modelPriceTable = DEFAULT_MODEL_PRICE_TABLE,
   onUpdateMemory,
   onNotify,
 }) => {
@@ -66,6 +82,7 @@ export const MemoryPanel: React.FC<MemoryPanelProps> = ({
 
   const [archiving, setArchiving] = useState(false);
   const [archiveChars, setArchiveChars] = useState(0);
+  const [lastArchiveUsage, setLastArchiveUsage] = useState<TokenUsage | null>(null);
   const [newFact, setNewFact] = useState("");
   const [newCategory, setNewCategory] = useState<MemoryAnchorCategory>("item_clue");
   const [showResolved, setShowResolved] = useState(false);
@@ -135,11 +152,16 @@ export const MemoryPanel: React.FC<MemoryPanelProps> = ({
         batchMessages: nextBatch,
         existingAnchors: memory.anchors,
         shortTermSteps: memory.shortTermSteps,
+        priceTable: modelPriceTable,
         onProgress: (n) => setArchiveChars(n),
       });
+      if (res.usage) {
+        setLastArchiveUsage(res.usage);
+      }
       applyArchiveResult(res.chapter, res.newAnchors, res.resolvedAnchorIds);
+      const brief = formatUsageBriefText(res.usage, displayCurrency, currencyRates);
       onNotify(
-        `🧠 已增量归档第 ${res.chapter.fromSeq + 1}-${res.chapter.toSeq + 1} 楼，新增 ${res.newAnchors.length} 条细节锚点（老章节原样留存）！`
+        `🧠 已增量归档第 ${res.chapter.fromSeq + 1}-${res.chapter.toSeq + 1} 楼，新增 ${res.newAnchors.length} 条细节锚点${brief ? `（${brief}）` : ""}！`
       );
     } catch (err: unknown) {
       onNotify(
@@ -333,6 +355,15 @@ export const MemoryPanel: React.FC<MemoryPanelProps> = ({
             <Zap className="w-3 h-3" /> 0 消耗
           </button>
         </div>
+
+        {lastArchiveUsage && (
+          <AiUsageBadge
+            usage={lastArchiveUsage}
+            currency={displayCurrency}
+            rates={currencyRates}
+            label="本次 AI 记忆归档消耗"
+          />
+        )}
       </div>
 
       {/* Section 1: Pinned Micro-Detail Anchor Vault */}

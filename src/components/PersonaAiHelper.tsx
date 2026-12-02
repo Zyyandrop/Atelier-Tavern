@@ -18,9 +18,18 @@ import type {
   ApiPreset,
   CharacterCard,
   ContentRating,
+  CurrencyRates,
+  DisplayCurrency,
+  ModelPriceEntry,
   Persona,
 } from "../types/models";
 import { makeId } from "../db/database";
+import {
+  DEFAULT_CURRENCY_RATES,
+  DEFAULT_MODEL_PRICE_TABLE,
+  formatUsageBriefText,
+  mergeTokenUsages,
+} from "../engine/billing";
 import {
   getAdaptiveModelsForPreset,
   presetNeedsApiKey,
@@ -35,12 +44,16 @@ import {
   type PersonaChatTurn,
   type PersonaGenConfig,
 } from "../engine/persona-generator";
+import { AiUsageBadge } from "./AiUsageBadge";
 
 interface PersonaAiHelperProps {
   activeApiPreset: ApiPreset | null;
   activePersona: Persona | null;
   currentCard?: CharacterCard | null;
   contentRating: ContentRating;
+  displayCurrency?: DisplayCurrency;
+  currencyRates?: CurrencyRates;
+  modelPriceTable?: ModelPriceEntry[];
   onChangeContentRating: (rating: ContentRating) => void;
   onSavePersona: (persona: Persona) => void;
   onSelectPersona: (personaId: string) => void;
@@ -53,6 +66,9 @@ export const PersonaAiHelper: React.FC<PersonaAiHelperProps> = ({
   activePersona,
   currentCard,
   contentRating,
+  displayCurrency = "CNY",
+  currencyRates = DEFAULT_CURRENCY_RATES,
+  modelPriceTable = DEFAULT_MODEL_PRICE_TABLE,
   onChangeContentRating,
   onSavePersona,
   onSelectPersona,
@@ -139,6 +155,7 @@ export const PersonaAiHelper: React.FC<PersonaAiHelperProps> = ({
         contentRating: activeTierMeta.syncedRating,
         currentCard,
         history: nextHistory,
+        priceTable: modelPriceTable,
         onDelta: (full) => setLiveText(full),
         onThinkingDelta: (fullT) => setLiveThinking(fullT),
         signal: ctrl.signal,
@@ -152,6 +169,7 @@ export const PersonaAiHelper: React.FC<PersonaAiHelperProps> = ({
             role: "assistant",
             content: finalText.trim(),
             thinking: res.thinking || undefined,
+            usage: res.usage,
           },
         ]);
       } else {
@@ -181,9 +199,18 @@ export const PersonaAiHelper: React.FC<PersonaAiHelperProps> = ({
     }
   };
 
+  const assistantTurns = turns.filter((t) => t.role === "assistant");
+  const cumulativeUsage = mergeTokenUsages(
+    assistantTurns.map((t) => t.usage),
+    modelPriceTable
+  );
+
   const applyDraftToPersona = (rawContent: string, mode: "overwrite" | "create") => {
     const extracted = extractPersonaFromGeneratedText(rawContent);
     const now = Date.now();
+    const costHint = cumulativeUsage
+      ? `（消耗：${formatUsageBriefText(cumulativeUsage, displayCurrency, currencyRates)}）`
+      : "";
     if (mode === "overwrite" && activePersona) {
       const updated: Persona = {
         ...activePersona,
@@ -194,7 +221,7 @@ export const PersonaAiHelper: React.FC<PersonaAiHelperProps> = ({
       };
       onSavePersona(updated);
       onSelectPersona(updated.id);
-      onNotify?.(`已将 AI 生成档案写入当前身份「${updated.name}」！`);
+      onNotify?.(`已将 AI 生成档案写入当前身份「${updated.name}」！${costHint}`);
       onClose?.();
     } else {
       const created: Persona = {
@@ -206,7 +233,7 @@ export const PersonaAiHelper: React.FC<PersonaAiHelperProps> = ({
       };
       onSavePersona(created);
       onSelectPersona(created.id);
-      onNotify?.(`已新建并启用自设身份「${created.name}」！`);
+      onNotify?.(`已新建并启用自设身份「${created.name}」！${costHint}`);
       onClose?.();
     }
   };
@@ -511,6 +538,17 @@ export const PersonaAiHelper: React.FC<PersonaAiHelperProps> = ({
                   {t.content}
                 </div>
 
+                {!isUser && t.usage && (
+                  <div>
+                    <AiUsageBadge
+                      usage={t.usage}
+                      currency={displayCurrency}
+                      rates={currencyRates}
+                      compact
+                    />
+                  </div>
+                )}
+
                 {!isUser && (
                   <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t" style={{ borderColor: "var(--border)" }}>
                     {activePersona && (
@@ -664,6 +702,16 @@ export const PersonaAiHelper: React.FC<PersonaAiHelperProps> = ({
 
           <div ref={streamEndRef} />
         </div>
+      )}
+
+      {cumulativeUsage && (
+        <AiUsageBadge
+          usage={cumulativeUsage}
+          passes={assistantTurns.length}
+          currency={displayCurrency}
+          rates={currencyRates}
+          label="AI 自设生成累计消耗"
+        />
       )}
 
       {errorMsg && (

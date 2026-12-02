@@ -7,6 +7,13 @@ Android `versionCode` maps monotonically via `major * 1000 + minor * 10 + patch`
 
 ## v2.x — Multi-Provider Architecture, Sealed Cards & Memory/Director Runtime
 
+### `v2.09.0` (`versionCode 2090`) — Interactive Context Preview Editor (Manual + AI Partial Rewrite) & Full AI Tool Billing Badges
+- **Direct Interactive Edit & AI Partial Rewrite in Context Preview (`预览` Tab)**:
+  - Mapped every assembled prompt block and triggered lorebook hit (`card_profile`, `card_field`, `lorebook`, `lorebook_group`, `persona`, `prompt_block`, `history_message`, `memory_chapters`, `memory_anchors`) to an interactive `editTarget` while keeping Lv.1 sealed sections locked.
+  - Clicking any block in the **Context Preview** (`预览`) tab expands an inline editor supporting both **direct manual editing** (with sub-field/entry selector pills) and **streaming AI partial rewrite** (`rewriteContextSnippetWithAi` with quick instruction chips, custom instruction input, and 1-click undo), saving straight back to IndexedDB and refreshing the live context preview immediately.
+- **Full Token & Cost Breakdown for Auxiliary AI Tools (`AiUsageBadge`)**:
+  - Displayed input tokens, output tokens, cache hit tokens, and exact/estimated cost (with OpenRouter `/generation` billing reconciliation and multi-pass `mergeTokenUsages` aggregation) across **AI Card Polish & Master Blueprint Reshape**, **AI Persona / Character Builder** (per-turn + cumulative total), **Context Preview AI Partial Rewrite**, **Greeting Literary Translation**, **FB → TA AI Migration**, and **AI Incremental Memory Archiving**.
+
 ### `v2.08.1` (`versionCode 2081`) — 0% Prompt Cache Root Fix, OpenRouter Reasoning & Grok 4.7/4.6 Presets
 - **Fixed 0% Prompt Cache Hit Rate on Claude Sonnet 5.5 / Haiku 5.5 / Opus 5.5**:
   - Split live per-turn `+ANCHOR` micro-details out of the static cache prefix and deferred them to history tail (`depth=0`, AFTER the `history` cache breakpoint), while keeping append-only Long-Term Chapters inside the static prefix so adding new anchors never invalidates either cache breakpoint.

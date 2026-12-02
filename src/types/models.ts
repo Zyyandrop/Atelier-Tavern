@@ -469,12 +469,40 @@ export interface TriggeredLorebookHit {
   matchedKey?: string;
 }
 
+export type EditableCardFieldKey =
+  | "description"
+  | "personality"
+  | "scenario"
+  | "responseFormat"
+  | "freeModeRules"
+  | "systemPrompt"
+  | "postHistoryInstructions"
+  | "firstMes"
+  | "mesExample";
+
+export type ContextPreviewEditTarget =
+  | { kind: "prompt_block"; blockId: string }
+  | {
+      kind: "card_field";
+      cardId: string;
+      field: EditableCardFieldKey;
+    }
+  | { kind: "card_profile"; cardId: string }
+  | { kind: "persona"; personaId: string }
+  | { kind: "lorebook"; lorebookId: string }
+  | { kind: "lorebook_group"; lorebookIds: string[] }
+  | { kind: "history_message"; messageId: string }
+  | { kind: "memory_chapters" }
+  | { kind: "memory_anchors" }
+  | { kind: "sealed_locked" };
+
 export interface AssembledPromptPreview {
   messages: Array<{
     role: "system" | "user" | "assistant";
     content: string;
     cacheBreakpoint?: "static" | "history";
     sourceLabel?: string;
+    editTarget?: ContextPreviewEditTarget;
   }>;
   triggeredLorebook: TriggeredLorebookHit[];
   estimatedTokens: number;
