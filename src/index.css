@@ -1,0 +1,422 @@
+@import "tailwindcss";
+
+:root,
+:root[data-theme="light"] {
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --surface-2: #f1f2f6;
+  --surface-3: #e7e9f0;
+  --glass: rgba(255, 255, 255, 0.82);
+  --glass-strong: rgba(255, 255, 255, 0.92);
+  --border: rgba(15, 23, 42, 0.08);
+  --border-strong: rgba(15, 23, 42, 0.14);
+  --text: #111318;
+  --text-2: #4b5563;
+  --muted: #7c8596;
+  --accent: #5b5ce6;
+  --accent-hover: #4a4bd4;
+  --accent-soft: rgba(91, 92, 230, 0.1);
+  --accent-border: rgba(91, 92, 230, 0.28);
+  --success: #10b981;
+  --warn: #d97706;
+  --danger: #e11d48;
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-md: 0 12px 32px -12px rgba(15, 23, 42, 0.12);
+  --shadow-lg: 0 24px 60px -20px rgba(15, 23, 42, 0.18);
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --bg: #0b0c10;
+  --surface: #13151b;
+  --surface-2: #1a1d26;
+  --surface-3: #232734;
+  --glass: rgba(19, 21, 27, 0.82);
+  --glass-strong: rgba(22, 25, 33, 0.92);
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.15);
+  --text: #f3f4f8;
+  --text-2: #b4bac8;
+  --muted: #7a8194;
+  --accent: #818cf8;
+  --accent-hover: #6366f1;
+  --accent-soft: rgba(129, 140, 248, 0.14);
+  --accent-border: rgba(129, 140, 248, 0.32);
+  --success: #34d399;
+  --warn: #fbbf24;
+  --danger: #fb7185;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.28);
+  --shadow-md: 0 14px 36px -12px rgba(0, 0, 0, 0.52);
+  --shadow-lg: 0 28px 64px -18px rgba(0, 0, 0, 0.72);
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.atelier-bg {
+  background: var(--bg);
+}
+
+.atelier-surface {
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.atelier-surface-2 {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+.glass-bar {
+  background: var(--glass);
+  backdrop-filter: blur(20px) saturate(1.25);
+  -webkit-backdrop-filter: blur(20px) saturate(1.25);
+  border-color: var(--border);
+}
+
+.atelier-input {
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  color: var(--text);
+  border-radius: 10px;
+  outline: none;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.atelier-input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.atelier-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease, opacity 0.16s ease, transform 0.12s ease;
+}
+
+.atelier-btn:hover:not(:disabled) {
+  background: var(--surface-2);
+}
+
+.atelier-btn:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.atelier-btn:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+.atelier-btn-primary {
+  background: var(--accent);
+  border-color: transparent;
+  color: #ffffff;
+}
+
+.atelier-btn-primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+.novel-prose {
+  font-size: 15.5px;
+  line-height: 1.88;
+  letter-spacing: 0.012em;
+  color: var(--text);
+  word-break: break-word;
+}
+
+.novel-prose p {
+  margin: 0 0 0.9em 0;
+}
+
+.novel-prose p:last-child {
+  margin-bottom: 0;
+}
+
+.novel-prose em {
+  color: var(--text-2);
+  font-style: italic;
+}
+
+.novel-prose blockquote {
+  margin: 0.8em 0;
+  padding: 0.45em 0.95em;
+  border-left: 2.5px solid var(--accent-border);
+  color: var(--text-2);
+  background: var(--surface-2);
+  border-radius: 0 8px 8px 0;
+}
+
+/* Subtle Apple-style scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--muted);
+}
+
+/* ============================================================
+   Apple Liquid-Glass Spring Micro-Animation System (60fps GPU)
+   ============================================================ */
+:root {
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-bounce: cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+@keyframes atelierFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes atelierModalPop {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.965);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes atelierSheetUp {
+  from {
+    opacity: 0.4;
+    transform: translateY(36px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes atelierPopoverDrop {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes atelierDrawerLeft {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes atelierDrawerRight {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes atelierMsgEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes atelierCardEnter {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes atelierToastDrop {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -14px) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+
+@keyframes atelierTabIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes atelierShimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+@keyframes atelierStreamGlow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 1px var(--accent-border), 0 4px 20px -6px rgba(91, 92, 230, 0.22);
+  }
+  50% {
+    box-shadow: 0 0 0 2px var(--accent), 0 8px 28px -4px rgba(91, 92, 230, 0.36);
+  }
+}
+
+.anim-fade-in {
+  animation: atelierFadeIn 180ms var(--ease-spring) both;
+}
+
+.anim-modal-pop {
+  animation: atelierModalPop 250ms var(--ease-spring) both;
+  will-change: transform, opacity;
+}
+
+.anim-sheet-up {
+  animation: atelierSheetUp 280ms var(--ease-spring) both;
+  will-change: transform, opacity;
+}
+
+.anim-popover-drop {
+  animation: atelierPopoverDrop 200ms var(--ease-spring) both;
+  transform-origin: top center;
+  will-change: transform, opacity;
+}
+
+.anim-drawer-left {
+  animation: atelierDrawerLeft 260ms var(--ease-spring) both;
+  will-change: transform;
+}
+
+.anim-drawer-right {
+  animation: atelierDrawerRight 260ms var(--ease-spring) both;
+  will-change: transform;
+}
+
+.anim-msg-enter {
+  animation: atelierMsgEnter 280ms var(--ease-spring) both;
+}
+
+.anim-card-enter {
+  animation: atelierCardEnter 260ms var(--ease-spring) both;
+  transition: transform 200ms var(--ease-spring), box-shadow 200ms ease, border-color 180ms ease;
+}
+
+@media (hover: hover) {
+  .anim-card-enter:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+  }
+}
+
+.anim-card-enter:active {
+  transform: scale(0.985);
+}
+
+.anim-toast-drop {
+  animation: atelierToastDrop 300ms var(--ease-bounce) both;
+  will-change: transform, opacity;
+}
+
+.anim-tab-in {
+  animation: atelierTabIn 220ms var(--ease-spring) both;
+}
+
+.anim-shimmer {
+  background: linear-gradient(
+    90deg,
+    var(--surface-2) 25%,
+    var(--surface-3) 50%,
+    var(--surface-2) 75%
+  );
+  background-size: 200% 100%;
+  animation: atelierShimmer 1.4s ease-in-out infinite;
+}
+
+.anim-streaming-glow {
+  animation: atelierStreamGlow 2.2s ease-in-out infinite;
+}
+
+.anim-press {
+  transition: transform 140ms var(--ease-spring), background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+.anim-press:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-fade-in,
+  .anim-modal-pop,
+  .anim-sheet-up,
+  .anim-popover-drop,
+  .anim-drawer-left,
+  .anim-drawer-right,
+  .anim-msg-enter,
+  .anim-card-enter,
+  .anim-toast-drop,
+  .anim-tab-in,
+  .anim-shimmer,
+  .anim-streaming-glow {
+    animation: none !important;
+    transition: none !important;
+  }
+}

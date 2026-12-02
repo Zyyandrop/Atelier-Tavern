@@ -1,0 +1,41 @@
+# Dependencies & build outputs
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Local runtime cache & data
+server/data/
+scratch/
+.tmp*
+*.log
+
+# Environment & secrets
+.env
+.env.*
+*.keystore
+*.jks
+*.p12
+*.mobileprovision
+
+# Release binaries (published via GitHub Releases, not tracked in git)
+*.apk
+*.aab
+*.ipa
+
+# Android / Gradle generated artifacts
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/app/src/main/assets/public/
+android/capacitor-cordova-android-plugins/
+
+# Internal design scratchpad docs
+Claude_UI_Feedback_Playbook.md
+UI_Deep_Learning_Audit_Report.md
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

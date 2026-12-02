@@ -1,0 +1,200 @@
+import fs from "node:fs";
+import path from "node:path";
+import crypto from "node:crypto";
+import type { DiscoverFilterConfig, UnifiedCardItem } from "../adapters/types";
+
+export const DATA_DIR = path.resolve(process.cwd(), "server", "data");
+export const MEDIA_CACHE_DIR = path.join(DATA_DIR, "media-cache");
+export const SESSIONS_DIR = path.join(DATA_DIR, "sessions");
+const INDEX_CACHE_FILE = path.join(DATA_DIR, "index-cache.json");
+const FILTER_CONFIG_FILE = path.join(DATA_DIR, "filter-config.json");
+
+export const DEFAULT_BLACKLIST: string[] = [
+  "nsfw",
+  "nsfl",
+  "smut",
+  "erp",
+  "lewd",
+  "horny",
+  "hentai",
+  "porn",
+  "fetish",
+  "bdsm",
+  "ntr",
+  "netorare",
+  "harem",
+  "slave",
+  "breeding",
+  "succubus",
+  "non-con",
+  "dub-con",
+  "step-mom",
+  "step-sis",
+  "肉文",
+  "色情",
+  "涩涩",
+  "瑟瑟",
+  "调教",
+  "催眠",
+  "后宫",
+  "魅魔",
+  "榨干",
+  "恶堕",
+  "肉便器",
+  "发情",
+  "产卵",
+  "双修",
+  "奴隶",
+];
+
+export const DEFAULT_FILTER_CONFIG: DiscoverFilterConfig = {
+  minTokens: 400,
+  minFirstMesLength: 60,
+  requireLorebookDefault: false,
+  requireFurryOnly: true,
+  blockNsfw: true,
+  blacklist: DEFAULT_BLACKLIST,
+};
+
+function ensureDirs(): void {
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+  fs.mkdirSync(MEDIA_CACHE_DIR, { recursive: true });
+  fs.mkdirSync(SESSIONS_DIR, { recursive: true });
+}
+
+interface CacheBucket {
+  ts: number;
+  items: UnifiedCardItem[];
+}
+
+const CACHE_TTL_MS = 1000 * 60 * 15; // 15 min local index cache
+
+export function readFilterConfig(): DiscoverFilterConfig {
+  ensureDirs();
+  try {
+    if (fs.existsSync(FILTER_CONFIG_FILE)) {
+      const parsed = JSON.parse(fs.readFileSync(FILTER_CONFIG_FILE, "utf-8")) as Partial<DiscoverFilterConfig>;
+      return {
+        minTokens:
+          typeof parsed.minTokens === "number" && parsed.minTokens >= 0
+            ? parsed.minTokens
+            : DEFAULT_FILTER_CONFIG.minTokens,
+        minFirstMesLength:
+          typeof parsed.minFirstMesLength === "number" && parsed.minFirstMesLength >= 0
+            ? parsed.minFirstMesLength
+            : DEFAULT_FILTER_CONFIG.minFirstMesLength,
+        requireLorebookDefault:
+          typeof parsed.requireLorebookDefault === "boolean"
+            ? parsed.requireLorebookDefault
+            : DEFAULT_FILTER_CONFIG.requireLorebookDefault,
+        requireFurryOnly:
+          typeof parsed.requireFurryOnly === "boolean"
+            ? parsed.requireFurryOnly
+            : DEFAULT_FILTER_CONFIG.requireFurryOnly,
+        blockNsfw:
+          typeof parsed.blockNsfw === "boolean"
+            ? parsed.blockNsfw
+            : DEFAULT_FILTER_CONFIG.blockNsfw,
+        blacklist: Array.isArray(parsed.blacklist)
+          ? parsed.blacklist.map((w) => String(w).trim()).filter(Boolean)
+          : DEFAULT_BLACKLIST,
+      };
+    }
+  } catch {
+    // fallback to default
+  }
+  return { ...DEFAULT_FILTER_CONFIG, blacklist: [...DEFAULT_BLACKLIST] };
+}
+
+export function writeFilterConfig(next: Partial<DiscoverFilterConfig>): DiscoverFilterConfig {
+  ensureDirs();
+  const current = readFilterConfig();
+  const merged: DiscoverFilterConfig = {
+    minTokens:
+      typeof next.minTokens === "number" && Number.isFinite(next.minTokens)
+        ? Math.max(0, Math.round(next.minTokens))
+        : current.minTokens,
+    minFirstMesLength:
+      typeof next.minFirstMesLength === "number" && Number.isFinite(next.minFirstMesLength)
+        ? Math.max(0, Math.round(next.minFirstMesLength))
+        : current.minFirstMesLength,
+    requireLorebookDefault:
+      typeof next.requireLorebookDefault === "boolean"
+        ? next.requireLorebookDefault
+        : current.requireLorebookDefault,
+    requireFurryOnly:
+      typeof next.requireFurryOnly === "boolean"
+        ? next.requireFurryOnly
+        : current.requireFurryOnly,
+    blockNsfw:
+      typeof next.blockNsfw === "boolean" ? next.blockNsfw : current.blockNsfw,
+    blacklist: Array.isArray(next.blacklist)
+      ? Array.from(new Set(next.blacklist.map((w) => String(w).trim()).filter(Boolean)))
+      : current.blacklist,
+  };
+  fs.writeFileSync(FILTER_CONFIG_FILE, JSON.stringify(merged, null, 2), "utf-8");
+  return merged;
+}
+
+function loadIndexCache(): Record<string, CacheBucket> {
+  ensureDirs();
+  try {
+    if (fs.existsSync(INDEX_CACHE_FILE)) {
+      return JSON.parse(fs.readFileSync(INDEX_CACHE_FILE, "utf-8")) as Record<string, CacheBucket>;
+    }
+  } catch {
+    // ignore corrupt cache
+  }
+  return {};
+}
+
+function saveIndexCache(map: Record<string, CacheBucket>): void {
+  ensureDirs();
+  // Keep at most 40 recent search buckets
+  const entries = Object.entries(map)
+    .sort((a, b) => b[1].ts - a[1].ts)
+    .slice(0, 40);
+  fs.writeFileSync(
+    INDEX_CACHE_FILE,
+    JSON.stringify(Object.fromEntries(entries), null, 2),
+    "utf-8"
+  );
+}
+
+export function getCachedSourceItems(cacheKey: string): UnifiedCardItem[] | null {
+  const map = loadIndexCache();
+  const bucket = map[cacheKey];
+  if (!bucket) return null;
+  if (Date.now() - bucket.ts > CACHE_TTL_MS) return null;
+  return bucket.items;
+}
+
+export function setCachedSourceItems(cacheKey: string, items: UnifiedCardItem[]): void {
+  const map = loadIndexCache();
+  map[cacheKey] = { ts: Date.now(), items };
+  saveIndexCache(map);
+}
+
+export function mediaCachePath(url: string): { metaPath: string; binPath: string } {
+  ensureDirs();
+  const hash = crypto.createHash("sha256").update(url).digest("hex").slice(0, 32);
+  return {
+    metaPath: path.join(MEDIA_CACHE_DIR, `${hash}.json`),
+    binPath: path.join(MEDIA_CACHE_DIR, `${hash}.bin`),
+  };
+}
+
+export function loadPlaywrightCookieHeader(siteName: string): string | null {
+  ensureDirs();
+  const sessionFile = path.join(SESSIONS_DIR, `${siteName}.json`);
+  if (!fs.existsSync(sessionFile)) return null;
+  try {
+    const raw = JSON.parse(fs.readFileSync(sessionFile, "utf-8")) as {
+      cookies?: Array<{ name: string; value: string }>;
+    };
+    if (!Array.isArray(raw.cookies) || !raw.cookies.length) return null;
+    return raw.cookies.map((c) => `${c.name}=${c.value}`).join("; ");
+  } catch {
+    return null;
+  }
+}

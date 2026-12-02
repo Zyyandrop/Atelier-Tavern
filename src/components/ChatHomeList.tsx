@@ -1,0 +1,569 @@
+import React, { useMemo, useRef, useState } from "react";
+import {
+  ArrowRightLeft,
+  Compass,
+  Globe2,
+  Lock,
+  Menu,
+  MessageSquarePlus,
+  PenTool,
+  Plus,
+  Search,
+  Settings,
+  Sparkles,
+  Trash2,
+  Upload,
+  Users,
+} from "lucide-react";
+import type { CharacterCard, ChatSession } from "../types/models";
+import { useAssetUrl } from "../hooks/useAssetUrl";
+import { stripHiddenForPreview } from "../engine/regex-pipeline";
+import { isSealedCard } from "../engine/card-crypto";
+
+interface ChatHomeListProps {
+  cards: CharacterCard[];
+  sessions: ChatSession[];
+  activeSessionId: string | null;
+  onOpenSession: (sessionId: string) => void;
+  onStartNewSession: (cardId: string) => void;
+  onDeleteSession: (sessionId: string) => void;
+  onOpenGroupModal: () => void;
+  onOpenFbMigrate: () => void;
+  onGoDiscover: () => void;
+  onGoStudio: () => void;
+  onOpenSettings: () => void;
+  onOpenMobileSidebar: () => void;
+  onImportFiles: (files: FileList) => void;
+}
+
+function formatRelativeTimeZh(ts: number): string {
+  if (!ts) return "";
+  const now = new Date();
+  const d = new Date(ts);
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const startOfYesterday = startOfToday - 86400_000;
+  const startOfWeek = startOfToday - 6 * 86400_000;
+
+  if (ts >= startOfToday) {
+    return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  }
+  if (ts >= startOfYesterday) return "昨天";
+  if (ts >= startOfWeek) {
+    const weekdays = ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"];
+    return weekdays[d.getDay()];
+  }
+  return `${d.getMonth() + 1}/${d.getDate()}`;
+}
+
+const CircleAvatar: React.FC<{
+  assetId?: string;
+  name: string;
+  isGroup?: boolean;
+  isWorld?: boolean;
+}> = ({ assetId, name, isGroup, isWorld }) => {
+  const url = useAssetUrl(assetId);
+  if (isGroup) {
+    return (
+      <div
+        className="w-12 h-12 rounded-full flex items-center justify-center shrink-0 border"
+        style={{
+          background: "var(--accent-soft)",
+          borderColor: "var(--accent-border)",
+          color: "var(--accent)",
+        }}
+      >
+        <Users className="w-5 h-5" />
+      </div>
+    );
+  }
+  if (url) {
+    return (
+      <img
+        src={url}
+        alt={name}
+        className="w-12 h-12 rounded-full object-cover shrink-0 border"
+        style={{ borderColor: "var(--border-strong)" }}
+      />
+    );
+  }
+  return (
+    <div
+      className="w-12 h-12 rounded-full flex items-center justify-center text-base font-bold shrink-0 border"
+      style={{
+        background: "var(--accent-soft)",
+        borderColor: "var(--accent-border)",
+        color: "var(--accent)",
+      }}
+    >
+      {isWorld ? <Globe2 className="w-5 h-5" /> : (name || "?").slice(0, 1)}
+    </div>
+  );
+};
+
+export const ChatHomeList: React.FC<ChatHomeListProps> = ({
+  cards,
+  sessions,
+  activeSessionId,
+  onOpenSession,
+  onStartNewSession,
+  onDeleteSession,
+  onOpenGroupModal,
+  onOpenFbMigrate,
+  onGoDiscover,
+  onGoStudio,
+  onOpenSettings,
+  onOpenMobileSidebar,
+  onImportFiles,
+}) => {
+  const [homeTab, setHomeTab] = useState<"chats" | "cards">("chats");
+  const [search, setSearch] = useState("");
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const cardMap = useMemo(() => new Map(cards.map((c) => [c.id, c])), [cards]);
+
+  const filteredSessions = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    const list = sessions.slice().sort((a, b) => b.updatedAt - a.updatedAt);
+    if (!q) return list;
+    return list.filter((s) => {
+      const c = cardMap.get(s.cardId);
+      return (
+        s.title.toLowerCase().includes(q) ||
+        (s.lastMessagePreview || "").toLowerCase().includes(q) ||
+        (c?.name || "").toLowerCase().includes(q)
+      );
+    });
+  }, [sessions, search, cardMap]);
+
+  const filteredCards = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    const list = cards.slice().sort((a, b) => b.updatedAt - a.updatedAt);
+    if (!q) return list;
+    return list.filter(
+      (c) =>
+        c.name.toLowerCase().includes(q) ||
+        (c.species || "").toLowerCase().includes(q) ||
+        (c.tagline || "").toLowerCase().includes(q)
+    );
+  }, [cards, search]);
+
+  return (
+    <div
+      data-chat-home-list="true"
+      className="flex-1 min-w-0 h-full flex flex-col relative overflow-hidden anim-tab-in"
+      style={{ background: "var(--bg)" }}
+    >
+      {/* Top FurryBar/WeChat-Inspired Header */}
+      <header className="glass-bar border-b px-4 sm:px-6 pt-3 pb-2.5 shrink-0 z-10 space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-4 min-w-0">
+            <button
+              type="button"
+              onClick={onOpenMobileSidebar}
+              className="lg:hidden p-1.5 -ml-1.5 rounded-lg hover:bg-black/5 cursor-pointer shrink-0"
+              style={{ color: "var(--text-2)" }}
+              title="打开侧边菜单"
+            >
+              <Menu className="w-4 h-4" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setHomeTab("chats")}
+              className="relative pb-1 cursor-pointer transition-colors"
+            >
+              <span
+                className={
+                  homeTab === "chats"
+                    ? "text-lg font-bold tracking-tight"
+                    : "text-sm font-medium"
+                }
+                style={{
+                  color: homeTab === "chats" ? "var(--text)" : "var(--muted)",
+                }}
+              >
+                AI 聊天
+              </span>
+              {homeTab === "chats" && (
+                <span
+                  className="absolute left-0 right-0 -bottom-0.5 h-[3px] rounded-full"
+                  style={{ background: "var(--accent)" }}
+                />
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setHomeTab("cards")}
+              className="relative pb-1 cursor-pointer transition-colors"
+            >
+              <span
+                className={
+                  homeTab === "cards"
+                    ? "text-lg font-bold tracking-tight"
+                    : "text-sm font-medium"
+                }
+                style={{
+                  color: homeTab === "cards" ? "var(--text)" : "var(--muted)",
+                }}
+              >
+                本地卡库{cards.length > 0 ? ` (${cards.length})` : ""}
+              </span>
+              {homeTab === "cards" && (
+                <span
+                  className="absolute left-0 right-0 -bottom-0.5 h-[3px] rounded-full"
+                  style={{ background: "var(--accent)" }}
+                />
+              )}
+            </button>
+          </div>
+
+          {/* Right Quick Actions */}
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={onOpenFbMigrate}
+              className="p-2 rounded-xl border cursor-pointer anim-press"
+              style={{
+                background: "var(--surface)",
+                borderColor: "var(--border)",
+                color: "var(--accent)",
+              }}
+              title="FB → TA 快速迁移角色卡"
+            >
+              <ArrowRightLeft className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={onOpenGroupModal}
+              className="p-2 rounded-xl border cursor-pointer anim-press"
+              style={{
+                background: "var(--surface)",
+                borderColor: "var(--border)",
+                color: "var(--text-2)",
+              }}
+              title="发起多角色群聊"
+            >
+              <Users className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={onOpenSettings}
+              className="p-2 rounded-xl border cursor-pointer anim-press"
+              style={{
+                background: "var(--surface)",
+                borderColor: "var(--border)",
+                color: "var(--text-2)",
+              }}
+              title="API 与全局设置"
+            >
+              <Settings className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+
+        {/* Search Input when there are multiple items */}
+        {(sessions.length > 2 || cards.length > 2) && (
+          <div className="relative">
+            <Search
+              className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+              style={{ color: "var(--muted)" }}
+            />
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder={
+                homeTab === "chats"
+                  ? "搜索对话标题或最近剧情…"
+                  : "搜索本地角色卡名称、种族或简介…"
+              }
+              className="atelier-input w-full pl-8 pr-3 py-1.5 text-xs"
+            />
+          </div>
+        )}
+      </header>
+
+      {/* Main Scrollable List */}
+      <div className="flex-1 overflow-y-auto px-3 sm:px-5 py-3 pb-24">
+        <div className="max-w-[760px] mx-auto space-y-2.5">
+          {homeTab === "chats" ? (
+            filteredSessions.length === 0 ? (
+              /* Clean Empty Welcome Card */
+              <div className="py-10 px-4 text-center space-y-5">
+                <div className="space-y-1.5">
+                  <div className="text-base font-semibold">
+                    {search.trim() ? "没有找到匹配的对话" : "当前暂无进行中的 AI 聊天"}
+                  </div>
+                  <p className="text-xs leading-relaxed max-w-sm mx-auto" style={{ color: "var(--muted)" }}>
+                    零内置预设 · 数据仅存本机。去 Furry 广场挑卡、从 FB 一键迁移、导入本地卡，或从零创作新角色。
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 max-w-lg mx-auto">
+                  <button
+                    type="button"
+                    onClick={onGoDiscover}
+                    className="atelier-btn atelier-btn-primary py-2.5 px-3 text-xs justify-center"
+                  >
+                    <Compass className="w-3.5 h-3.5" /> 去 Furry 广场
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onOpenFbMigrate}
+                    className="atelier-btn py-2.5 px-3 text-xs justify-center"
+                    style={{ borderColor: "var(--accent-border)", color: "var(--accent)" }}
+                  >
+                    <ArrowRightLeft className="w-3.5 h-3.5" /> FB → TA 迁移
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="atelier-btn py-2.5 px-3 text-xs justify-center"
+                  >
+                    <Upload className="w-3.5 h-3.5" /> 导入本地卡
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onGoStudio}
+                    className="atelier-btn py-2.5 px-3 text-xs justify-center"
+                  >
+                    <PenTool className="w-3.5 h-3.5" /> 从零创作卡
+                  </button>
+                </div>
+              </div>
+            ) : (
+              /* FurryBar-Style Conversation Row Cards */
+              filteredSessions.map((sess, idx) => {
+                const card = cardMap.get(sess.cardId);
+                const isActive = sess.id === activeSessionId;
+                const cleanPreview =
+                  stripHiddenForPreview(sess.lastMessagePreview || "") ||
+                  card?.tagline ||
+                  "点击继续剧情…";
+                const isConfirmDel = confirmDeleteId === sess.id;
+
+                return (
+                  <div
+                    key={sess.id}
+                    data-chat-list-item="true"
+                    onClick={() => {
+                      if (isConfirmDel) return;
+                      onOpenSession(sess.id);
+                    }}
+                    className="group relative flex items-center gap-3 px-3.5 py-3 rounded-2xl border cursor-pointer anim-card-enter"
+                    style={{
+                      background: isActive ? "var(--accent-soft)" : "var(--surface)",
+                      borderColor: isActive ? "var(--accent-border)" : "var(--border)",
+                      animationDelay: `${Math.min(idx * 22, 220)}ms`,
+                    }}
+                  >
+                    <CircleAvatar
+                      assetId={card?.avatarAssetId}
+                      name={sess.title || card?.name || "AI"}
+                      isGroup={sess.isGroup}
+                      isWorld={card?.cardKind === "world"}
+                    />
+
+                    <div className="flex-1 min-w-0 space-y-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <span
+                            className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[10px] font-bold shrink-0"
+                            style={{
+                              background: sess.isGroup
+                                ? "rgba(16,185,129,0.14)"
+                                : "var(--accent-soft)",
+                              color: sess.isGroup ? "var(--success)" : "var(--accent)",
+                            }}
+                          >
+                            <Sparkles className="w-2.5 h-2.5" />
+                            {sess.isGroup ? "群聊" : "AI"}
+                          </span>
+                          <span className="text-[14px] font-semibold truncate">
+                            {sess.title}
+                          </span>
+                        </div>
+                        <span
+                          className="text-[11px] font-mono tabular-nums shrink-0"
+                          style={{ color: "var(--muted)" }}
+                        >
+                          {formatRelativeTimeZh(sess.updatedAt)}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2">
+                        <p
+                          className="text-xs truncate flex-1"
+                          style={{ color: "var(--muted)" }}
+                        >
+                          {cleanPreview}
+                        </p>
+                        {(sess.checkpoints?.length || 0) > 0 && (
+                          <span
+                            className="text-[10px] px-1.5 py-0.5 rounded-full shrink-0"
+                            style={{
+                              background: "var(--surface-2)",
+                              color: "var(--text-2)",
+                            }}
+                          >
+                            {sess.checkpoints?.length} 存档
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Discrete Delete Action */}
+                    <div
+                      className="shrink-0"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      {isConfirmDel ? (
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setConfirmDeleteId(null);
+                              onDeleteSession(sess.id);
+                            }}
+                            className="px-2 py-1 rounded-lg text-[10.5px] font-semibold cursor-pointer"
+                            style={{ background: "var(--danger)", color: "#fff" }}
+                          >
+                            删
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteId(null)}
+                            className="px-1.5 py-1 rounded-lg text-[10.5px] cursor-pointer"
+                            style={{ background: "var(--surface-2)", color: "var(--text-2)" }}
+                          >
+                            取消
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteId(sess.id)}
+                          className="p-1.5 rounded-lg opacity-40 group-hover:opacity-100 hover:bg-rose-500/10 cursor-pointer transition-opacity"
+                          style={{ color: "var(--muted)" }}
+                          title="删除该对话"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })
+            )
+          ) : (
+            /* Local Cards Tab (1-Tap Start New Chat) */
+            <>
+              <div className="flex flex-wrap items-center justify-between gap-2 px-1 pb-1">
+                <span className="text-xs" style={{ color: "var(--muted)" }}>
+                  点击任意角色卡即可新开一局 AI 聊天
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="atelier-btn px-2.5 py-1 text-xs"
+                  >
+                    <Upload className="w-3 h-3" /> 导入卡
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onGoStudio}
+                    className="atelier-btn atelier-btn-primary px-2.5 py-1 text-xs"
+                  >
+                    <Plus className="w-3 h-3" /> 新建卡
+                  </button>
+                </div>
+              </div>
+
+              {filteredCards.length === 0 ? (
+                <div
+                  className="py-10 px-4 text-center rounded-2xl border text-xs space-y-2"
+                  style={{ background: "var(--surface)", borderColor: "var(--border)", color: "var(--muted)" }}
+                >
+                  <div>本地卡库还是空的，去 Furry 广场挑卡或从 FB 快速迁移吧！</div>
+                </div>
+              ) : (
+                filteredCards.map((c, idx) => (
+                  <div
+                    key={c.id}
+                    onClick={() => onStartNewSession(c.id)}
+                    className="flex items-center gap-3 px-3.5 py-3 rounded-2xl border cursor-pointer anim-card-enter"
+                    style={{
+                      background: "var(--surface)",
+                      borderColor: "var(--border)",
+                      animationDelay: `${Math.min(idx * 20, 200)}ms`,
+                    }}
+                  >
+                    <CircleAvatar
+                      assetId={c.avatarAssetId}
+                      name={c.name}
+                      isWorld={c.cardKind === "world"}
+                    />
+                    <div className="flex-1 min-w-0 space-y-0.5">
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-sm font-semibold truncate">{c.name}</span>
+                        {isSealedCard(c) && (
+                          <span
+                            className="inline-flex items-center gap-0.5 text-[10px] px-1.5 py-0.5 rounded-full shrink-0"
+                            style={{
+                              background: "var(--accent-soft)",
+                              color: "var(--accent)",
+                              border: "1px solid var(--accent-border)",
+                            }}
+                          >
+                            <Lock className="w-2.5 h-2.5" /> 保护卡
+                          </span>
+                        )}
+                        {c.species && (
+                          <span
+                            className="text-[10px] px-1.5 py-0.5 rounded-full shrink-0"
+                            style={{ background: "var(--surface-2)", color: "var(--text-2)" }}
+                          >
+                            {c.species}
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs truncate" style={{ color: "var(--muted)" }}>
+                        {c.tagline ||
+                          (isSealedCard(c)
+                            ? "🔒 Lv.1 作者保护卡（点击直接开启对话）"
+                            : c.description) ||
+                          "点击开启新对话…"}
+                      </p>
+                    </div>
+                    <span
+                      className="atelier-btn px-2.5 py-1 text-[11px] shrink-0"
+                      style={{ borderColor: "var(--accent-border)", color: "var(--accent)" }}
+                    >
+                      <MessageSquarePlus className="w-3 h-3" /> 开聊
+                    </span>
+                  </div>
+                ))
+              )}
+            </>
+          )}
+        </div>
+      </div>
+
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept=".png,.json,.charx"
+        multiple
+        className="hidden"
+        onChange={(e) => {
+          if (e.target.files?.length) {
+            onImportFiles(e.target.files);
+            e.target.value = "";
+          }
+        }}
+      />
+    </div>
+  );
+};

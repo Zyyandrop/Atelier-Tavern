@@ -1,0 +1,490 @@
+import type {
+  ApiPreset,
+  ApiProtocol,
+  AssembledPromptPreview,
+  ModelPriceEntry,
+  TokenUsage,
+} from "../types/models";
+import { buildProviderRequestBody } from "./prompt-assembler";
+import { fetchOpenRouterGeneration, streamPostSSE } from "./platform-http";
+import { normalizeTokenUsage } from "./billing";
+import { presetNeedsApiKey } from "./provider-catalog";
+
+export interface StreamCallbacks {
+  onDelta: (textDelta: string) => void;
+  onThinkingDelta: (thinkingDelta: string) => void;
+  onUsage?: (usage: TokenUsage) => void;
+}
+
+export interface StreamCompletionOptions {
+  sessionId?: string;
+  priceTable?: ModelPriceEntry[];
+}
+
+export interface StreamCompletionResult {
+  content: string;
+  thinking: string;
+  usage?: TokenUsage;
+  generationId?: string;
+  providerName?: string;
+}
+
+function resolveEndpoint(preset: ApiPreset): { url: string; headers: Record<string, string> } {
+  const cleanBase = preset.baseUrl.trim().replace(/\/+$/, "");
+  const cleanKey = preset.apiKey.replace(/[\r\n]+/g, "").trim();
+  if (preset.protocol === "anthropic") {
+    const url = cleanBase.endsWith("/messages") ? cleanBase : `${cleanBase}/messages`;
+    const headers: Record<string, string> = {
+      "Content-Type": "application/json",
+      "x-api-key": cleanKey,
+      "anthropic-version": "2023-06-01",
+    };
+    const betas: string[] = [];
+    if (preset.enablePromptCaching) {
+      betas.push(
+        preset.cacheTtl === "1h" ? "extended-cache-ttl-2025-04-11" : "prompt-caching-2024-07-31"
+      );
+    }
+    if (betas.length) headers["anthropic-beta"] = betas.join(",");
+    return { url, headers };
+  }
+
+  const url = cleanBase.endsWith("/chat/completions")
+    ? cleanBase
+    : `${cleanBase}/chat/completions`;
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+  };
+  if (cleanKey) {
+    headers.Authorization = `Bearer ${cleanKey}`;
+  }
+  if (preset.protocol === "openrouter") {
+    headers["HTTP-Referer"] = "https://atelier-tavern.local";
+    headers["X-Title"] = "Atelier Tavern";
+  }
+  return { url, headers };
+}
+
+/**
+ * Reusable SSE stream accumulator tested directly by self-test & used by streamChatCompletion.
+ * Handles OpenRouter's trailing usage-only chunk (`choices: []`, `usage: { cost, ... }`),
+ * multi-chunk line splits, and non-newline-terminated final buffers without dropping characters.
+ */
+export function createSseStreamParser(opts: {
+  protocol: ApiProtocol;
+  model: string;
+  priceTable?: ModelPriceEntry[];
+  callbacks: StreamCallbacks;
+}) {
+  let buffer = "";
+  let fullContent = "";
+  let fullThinking = "";
+  let generationId: string | undefined;
+  let providerName: string | undefined;
+  let hasUsage = false;
+
+  // Raw token accumulators
+  let rawUncachedInput = 0;
+  let promptTokens = 0;
+  let cachedTokens = 0;
+  let cacheWriteTokens = 0;
+  let completionTokens = 0;
+  let realCostUsd: number | undefined;
+
+  const buildCurrentUsage = (): TokenUsage => {
+    const computedPrompt =
+      opts.protocol === "anthropic"
+        ? Math.max(promptTokens, rawUncachedInput + cachedTokens + cacheWriteTokens)
+        : Math.max(promptTokens, cachedTokens);
+
+    return normalizeTokenUsage(
+      {
+        promptTokens: computedPrompt,
+        cachedTokens,
+        cacheWriteTokens,
+        completionTokens,
+        costUsd: realCostUsd,
+        isEstimatedCost: realCostUsd === undefined,
+        providerName:
+          providerName ||
+          (opts.protocol === "anthropic" ? "Anthropic" : undefined),
+        generationId,
+        model: opts.model,
+      },
+      { model: opts.model, priceTable: opts.priceTable }
+    );
+  };
+
+  const parseUsageObj = (u: Record<string, unknown> | undefined) => {
+    if (!u || typeof u !== "object") return;
+    hasUsage = true;
+
+    if (typeof u.input_tokens === "number") {
+      if (opts.protocol === "anthropic") {
+        rawUncachedInput = u.input_tokens;
+      } else {
+        promptTokens = u.input_tokens;
+      }
+    }
+    if (typeof u.prompt_tokens === "number") {
+      promptTokens = u.prompt_tokens;
+    }
+    if (typeof u.native_tokens_prompt === "number") {
+      promptTokens = u.native_tokens_prompt;
+    }
+    if (typeof u.output_tokens === "number") {
+      completionTokens = u.output_tokens;
+    }
+    if (typeof u.completion_tokens === "number") {
+      completionTokens = u.completion_tokens;
+    }
+    if (typeof u.native_tokens_completion === "number") {
+      completionTokens = u.native_tokens_completion;
+    }
+    if (typeof u.cache_creation_input_tokens === "number") {
+      cacheWriteTokens = u.cache_creation_input_tokens;
+    }
+    if (typeof u.cache_read_input_tokens === "number") {
+      cachedTokens = u.cache_read_input_tokens;
+    }
+    if (typeof u.native_tokens_cached === "number") {
+      cachedTokens = u.native_tokens_cached;
+    }
+
+    const details = u.prompt_tokens_details as Record<string, unknown> | undefined;
+    if (details && typeof details === "object") {
+      if (typeof details.cached_tokens === "number") {
+        cachedTokens = details.cached_tokens;
+      }
+      if (typeof details.cache_write_tokens === "number") {
+        cacheWriteTokens = details.cache_write_tokens;
+      }
+    }
+
+    // OpenRouter returns real USD cost directly inside usage.cost (or usage.total_cost)
+    if (typeof u.cost === "number" && Number.isFinite(u.cost)) {
+      realCostUsd = u.cost;
+    } else if (typeof u.total_cost === "number" && Number.isFinite(u.total_cost)) {
+      realCostUsd = u.total_cost;
+    }
+
+    opts.callbacks.onUsage?.(buildCurrentUsage());
+  };
+
+  const handleSseLine = (rawLine: string) => {
+    const line = rawLine.trim();
+    if (!line || line.startsWith(":")) return;
+    if (!line.startsWith("data:")) return;
+    const dataStr = line.slice(5).trim();
+    if (!dataStr || dataStr === "[DONE]") return;
+
+    let parsed: Record<string, unknown>;
+    try {
+      parsed = JSON.parse(dataStr) as Record<string, unknown>;
+    } catch {
+      return;
+    }
+
+    if (typeof parsed.id === "string" && parsed.id.trim() && !generationId) {
+      generationId = parsed.id.trim();
+    }
+    if (typeof parsed.provider === "string" && parsed.provider.trim()) {
+      providerName = parsed.provider.trim();
+    }
+
+    if (opts.protocol === "anthropic") {
+      const evtType = String(parsed.type || "");
+      if (evtType === "message_start") {
+        const msg = parsed.message as Record<string, unknown> | undefined;
+        if (typeof msg?.id === "string" && !generationId) generationId = msg.id;
+        parseUsageObj(msg?.usage as Record<string, unknown> | undefined);
+      } else if (evtType === "content_block_delta") {
+        const delta = parsed.delta as Record<string, unknown> | undefined;
+        if (delta?.type === "text_delta" && typeof delta.text === "string") {
+          fullContent += delta.text;
+          opts.callbacks.onDelta(delta.text);
+        } else if (
+          delta?.type === "thinking_delta" &&
+          typeof delta.thinking === "string"
+        ) {
+          fullThinking += delta.thinking;
+          opts.callbacks.onThinkingDelta(delta.thinking);
+        }
+      } else if (evtType === "message_delta") {
+        parseUsageObj(parsed.usage as Record<string, unknown> | undefined);
+      } else if (evtType === "error") {
+        const err = parsed.error as Record<string, unknown> | undefined;
+        throw new Error(String(err?.message || "Anthropic stream error"));
+      }
+      return;
+    }
+
+    // OpenRouter / OpenAI-compatible SSE
+    if (parsed.error) {
+      const errObj = parsed.error as Record<string, unknown>;
+      throw new Error(String(errObj.message || JSON.stringify(errObj)));
+    }
+
+    // Always inspect usage FIRST — OpenRouter's final usage-only chunk often has choices: []
+    if (parsed.usage && typeof parsed.usage === "object") {
+      parseUsageObj(parsed.usage as Record<string, unknown>);
+    }
+
+    const choices = Array.isArray(parsed.choices)
+      ? (parsed.choices as Array<Record<string, unknown>>)
+      : undefined;
+    const firstChoice = choices?.[0];
+    const delta =
+      firstChoice && typeof firstChoice.delta === "object"
+        ? (firstChoice.delta as Record<string, unknown>)
+        : undefined;
+
+    if (delta) {
+      const reasoning =
+        typeof delta.reasoning_content === "string"
+          ? delta.reasoning_content
+          : typeof delta.reasoning === "string"
+          ? delta.reasoning
+          : "";
+      if (reasoning) {
+        fullThinking += reasoning;
+        opts.callbacks.onThinkingDelta(reasoning);
+      }
+      if (typeof delta.content === "string" && delta.content.length > 0) {
+        fullContent += delta.content;
+        opts.callbacks.onDelta(delta.content);
+      }
+    }
+  };
+
+  const feed = (chunkText: string) => {
+    if (!chunkText) return;
+    buffer += chunkText;
+    const lines = buffer.split(/\r?\n/);
+    buffer = lines.pop() || "";
+    for (const line of lines) {
+      handleSseLine(line);
+    }
+  };
+
+  const finish = (): StreamCompletionResult => {
+    if (buffer.trim()) {
+      handleSseLine(buffer);
+      buffer = "";
+    }
+
+    let finalContent = fullContent;
+    let finalThinking = fullThinking;
+
+    // Extract inline <thinking>...</thinking> if a provider embedded thinking tags in text
+    const inlineThinkMatch = finalContent.match(/^\s*<thinking>([\s\S]*?)<\/thinking>\s*/i);
+    if (inlineThinkMatch) {
+      finalThinking = [finalThinking, inlineThinkMatch[1].trim()].filter(Boolean).join("\n\n");
+      finalContent = finalContent.slice(inlineThinkMatch[0].length);
+    }
+
+    return {
+      content: finalContent,
+      thinking: finalThinking,
+      usage: hasUsage ? buildCurrentUsage() : undefined,
+      generationId,
+      providerName,
+    };
+  };
+
+  return { feed, finish };
+}
+
+export async function streamChatCompletion(
+  preset: ApiPreset,
+  messages: AssembledPromptPreview["messages"],
+  callbacks: StreamCallbacks,
+  signal?: AbortSignal,
+  options?: StreamCompletionOptions
+): Promise<StreamCompletionResult> {
+  if (presetNeedsApiKey(preset) && !preset.apiKey.trim()) {
+    throw new Error("请先在右上角「设置 → API 与计费」中填入有效的 API Key（本地 Ollama 节点可留空）。");
+  }
+
+  const { url, headers } = resolveEndpoint(preset);
+  const body = buildProviderRequestBody(preset, messages, true, options?.sessionId);
+
+  const parser = createSseStreamParser({
+    protocol: preset.protocol,
+    model: preset.model,
+    priceTable: options?.priceTable,
+    callbacks,
+  });
+
+  try {
+    await streamPostSSE(url, headers, body, parser.feed, signal, {
+      sessionId: options?.sessionId,
+      enablePromptCaching: preset.enablePromptCaching,
+      cacheTtl: preset.cacheTtl,
+    });
+    return parser.finish();
+  } catch (err: unknown) {
+    const errMsg = err instanceof Error ? err.message : String(err);
+    const isRecoverableCompatError =
+      preset.protocol === "openrouter" &&
+      !signal?.aborted &&
+      /\bHTTP\s*(?:400|404)\b/i.test(errMsg);
+
+    if (!isRecoverableCompatError) {
+      throw err;
+    }
+
+    // Automatic 1-shot compatibility fallback:
+    // 1) Strip optional cache_control / ttl / provider.only / session_id / sampling
+    // 2) Merge all system messages into one leading system block and merge consecutive same-role turns
+    //    so even the strictest Claude/Vertex/Bedrock/OpenRouter endpoint never rejects with HTTP 400/404.
+    const sysParts: string[] = [];
+    const convTurns: Array<{ role: "user" | "assistant"; content: string }> = [];
+    for (const m of messages) {
+      const txt = m.content.trim();
+      if (!txt) continue;
+      if (m.role === "system") {
+        sysParts.push(txt);
+      } else {
+        const prev = convTurns[convTurns.length - 1];
+        if (prev && prev.role === m.role) {
+          prev.content += `\n\n${txt}`;
+        } else {
+          convTurns.push({ role: m.role, content: txt });
+        }
+      }
+    }
+    if (convTurns.length === 0 || convTurns[0].role !== "user") {
+      convTurns.unshift({ role: "user", content: "(Begin the roleplay scene.)" });
+    }
+    const cleanFallbackMessages: Array<{ role: "system" | "user" | "assistant"; content: string }> =
+      [];
+    if (sysParts.length > 0) {
+      cleanFallbackMessages.push({ role: "system", content: sysParts.join("\n\n") });
+    }
+    cleanFallbackMessages.push(...convTurns);
+
+    const fallbackPreset: ApiPreset = {
+      ...preset,
+      openRouterPureLock: false,
+      enablePromptCaching: false,
+      thinkingEffort: "off",
+    };
+    const fallbackBody: Record<string, unknown> = {
+      model: preset.model.trim(),
+      messages: cleanFallbackMessages,
+      max_tokens: preset.maxTokens,
+      stream: true,
+      usage: { include: true },
+    };
+    if (!/claude/i.test(preset.model)) {
+      fallbackBody.temperature = preset.temperature;
+    }
+
+    const fallbackParser = createSseStreamParser({
+      protocol: fallbackPreset.protocol,
+      model: fallbackPreset.model,
+      priceTable: options?.priceTable,
+      callbacks,
+    });
+
+    await streamPostSSE(url, headers, fallbackBody, fallbackParser.feed, signal, {
+      enablePromptCaching: false,
+    });
+    return fallbackParser.finish();
+  }
+}
+
+/**
+ * Silent post-stream exact billing & provider reconciliation via /api/openrouter/generation/:id.
+ */
+export async function reconcileOpenRouterGeneration(
+  generationId: string,
+  apiKey: string,
+  existingUsage: TokenUsage | undefined,
+  model: string,
+  priceTable?: ModelPriceEntry[]
+): Promise<TokenUsage | null> {
+  const gen = await fetchOpenRouterGeneration(generationId, apiKey);
+  if (!gen) return null;
+
+  const hasAnyUsefulData =
+    gen.totalCostUsd !== undefined ||
+    gen.nativeTokensPrompt !== undefined ||
+    gen.nativeTokensCompletion !== undefined ||
+    gen.nativeTokensCached !== undefined ||
+    Boolean(gen.providerName);
+
+  if (!hasAnyUsefulData) return null;
+
+  return normalizeTokenUsage(
+    {
+      promptTokens:
+        gen.nativeTokensPrompt ??
+        existingUsage?.promptTokens ??
+        existingUsage?.inputTokens ??
+        0,
+      cachedTokens:
+        gen.nativeTokensCached ??
+        existingUsage?.cachedTokens ??
+        existingUsage?.cacheReadTokens ??
+        0,
+      cacheWriteTokens:
+        gen.nativeTokensCacheWrite ??
+        existingUsage?.cacheWriteTokens ??
+        existingUsage?.cacheCreationTokens ??
+        0,
+      completionTokens:
+        gen.nativeTokensCompletion ??
+        existingUsage?.completionTokens ??
+        existingUsage?.outputTokens ??
+        0,
+      costUsd:
+        gen.totalCostUsd !== undefined ? gen.totalCostUsd : existingUsage?.costUsd,
+      isEstimatedCost:
+        gen.totalCostUsd !== undefined ? false : existingUsage?.isEstimatedCost,
+      providerName: gen.providerName || existingUsage?.providerName,
+      generationId: gen.id || generationId,
+      model: gen.model || existingUsage?.model || model,
+    },
+    { model: gen.model || model, priceTable }
+  );
+}
+
+/**
+ * Helper for AI literary Chinese translation (used for alternate greetings & Discover summary translation).
+ */
+export async function translateTextToLiteraryChinese(
+  preset: ApiPreset,
+  text: string,
+  kind: "greeting" | "summary",
+  signal?: AbortSignal
+): Promise<string> {
+  const systemInstruction =
+    kind === "greeting"
+      ? "你是顶级中文互动小说译者。将用户提供的英文角色卡开场白润色翻译为地道流畅、富有画面感与情绪张力的简体中文小说开场白。要求：1）保留所有专有名词的优雅译法以及原文本中的 XML/HTML 状态标签（如 <hidden_state>）和宏变量（如 {{user}}）；2）严禁出现欧式翻译腔与生硬直译；3）只输出译文正文，不要加任何解释或前后缀。"
+      : "你是中文剧情向角色卡导览编辑。请用简洁清晰的简体中文（120-200字以内）概括下面这张英文角色卡的世界观、角色定位与核心剧情看点，方便玩家快速挑卡。不要加废话。";
+
+  let output = "";
+  const result = await streamChatCompletion(
+    {
+      ...preset,
+      thinkingEffort: "off",
+      enablePromptCaching: false,
+      maxTokens: kind === "greeting" ? Math.max(1800, preset.maxTokens) : 512,
+    },
+    [
+      { role: "system", content: systemInstruction },
+      { role: "user", content: text },
+    ],
+    {
+      onDelta: (d) => {
+        output += d;
+      },
+      onThinkingDelta: () => {},
+    },
+    signal
+  );
+
+  return (result.content || output).trim();
+}

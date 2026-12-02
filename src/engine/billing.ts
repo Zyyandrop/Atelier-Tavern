@@ -1,0 +1,569 @@
+import type {
+  ApiPreset,
+  ChatMessage,
+  CurrencyRates,
+  DisplayCurrency,
+  ModelPriceEntry,
+  TokenUsage,
+} from "../types/models";
+
+export interface CuratedOpenRouterModel {
+  id: string;
+  shortLabel: string;
+  tag: string;
+  desc: string;
+  supportsClaudeLock: boolean;
+  logic: number;
+  speed: number;
+  freedom: number;
+  prose: number;
+  costHint: string;
+}
+
+/** Live-verified latest OpenRouter RP / long-form narrative models (share 1 OpenRouter API Key) */
+export const OPENROUTER_RP_MODELS: CuratedOpenRouterModel[] = [
+  {
+    id: "anthropic/claude-fable-5.2",
+    shortLabel: "Fable 5.2",
+    tag: "最新长篇叙事",
+    desc: "2026-11 最新 Claude 叙事专精模型，长篇文笔与人物张力极强，支持 Vertex/Bedrock 纯净锁",
+    supportsClaudeLock: true,
+    logic: 5,
+    speed: 4,
+    freedom: 4,
+    prose: 5,
+    costHint: "中高",
+  },
+  {
+    id: "anthropic/claude-opus-5.5",
+    shortLabel: "Opus 5.5",
+    tag: "最新 Opus 旗舰",
+    desc: "Claude Opus 5.5 旗舰，顶级逻辑与长线伏笔掌控，适合复杂大世界与多线剧情",
+    supportsClaudeLock: true,
+    logic: 5,
+    speed: 3,
+    freedom: 4,
+    prose: 5,
+    costHint: "旗舰",
+  },
+  {
+    id: "anthropic/claude-sonnet-5.5",
+    shortLabel: "Sonnet 5.5",
+    tag: "高性价比主力",
+    desc: "Claude Sonnet 5.5，速度快、文笔稳、费用亲民，日常长聊主力",
+    supportsClaudeLock: true,
+    logic: 4,
+    speed: 4,
+    freedom: 4,
+    prose: 5,
+    costHint: "亲民",
+  },
+  {
+    id: "anthropic/claude-opus-5",
+    shortLabel: "Opus 5",
+    tag: "旗舰长文",
+    desc: "Claude Opus 5，稳定细腻的电影感长篇叙事",
+    supportsClaudeLock: true,
+    logic: 5,
+    speed: 3,
+    freedom: 4,
+    prose: 5,
+    costHint: "旗舰",
+  },
+  {
+    id: "anthropic/claude-opus-4.6",
+    shortLabel: "Opus 4.6",
+    tag: "经典口碑版",
+    desc: "经典高口碑 Claude Opus 4.6，支持 Vertex/Bedrock 纯净节点锁与缓存",
+    supportsClaudeLock: true,
+    logic: 5,
+    speed: 3,
+    freedom: 4,
+    prose: 5,
+    costHint: "高档",
+  },
+  {
+    id: "deepseek/deepseek-v4-pro-0813",
+    shortLabel: "DS V4 Pro",
+    tag: "高文笔宽松",
+    desc: "DeepSeek V4 Pro，中文文笔极佳、审查宽松、费用远低于 Claude",
+    supportsClaudeLock: false,
+    logic: 4,
+    speed: 4,
+    freedom: 5,
+    prose: 5,
+    costHint: "实惠",
+  },
+  {
+    id: "deepseek/deepseek-v4.1-flash-1017",
+    shortLabel: "DS V4.1 F",
+    tag: "极速白菜价",
+    desc: "DeepSeek V4.1 Flash，极低单价（输入 $0.02/M），日常畅聊与群聊利器",
+    supportsClaudeLock: false,
+    logic: 3,
+    speed: 5,
+    freedom: 5,
+    prose: 4,
+    costHint: "白菜价",
+  },
+  {
+    id: "google/gemini-4-neon",
+    shortLabel: "Gemini 4 N",
+    tag: "最新 Gemini 4",
+    desc: "Google Gemini 4 Neon，超大上下文大世界与多角色群聊稳健",
+    supportsClaudeLock: false,
+    logic: 5,
+    speed: 4,
+    freedom: 4,
+    prose: 4,
+    costHint: "中档",
+  },
+  {
+    id: "google/gemini-4-hydrogen",
+    shortLabel: "Gemini 4 H",
+    tag: "轻量高性价比",
+    desc: "Google Gemini 4 Hydrogen，速度快、长上下文性价比极高",
+    supportsClaudeLock: false,
+    logic: 4,
+    speed: 5,
+    freedom: 4,
+    prose: 4,
+    costHint: "实惠",
+  },
+];
+
+export const DEFAULT_CURRENCY_RATES: CurrencyRates = {
+  USD: 1,
+  EUR: 0.92,
+  CNY: 7.25,
+};
+
+export const DEFAULT_MODEL_PRICE_TABLE: ModelPriceEntry[] = [
+  {
+    id: "price_claude_opus_46",
+    pattern: "claude-opus-4.6",
+    label: "Claude Opus 4.6 / 4.5",
+    inputPerM: 5,
+    cacheReadPerM: 0.5,
+    cacheWritePerM: 6.25,
+    outputPerM: 25,
+  },
+  {
+    id: "price_claude_opus_4",
+    pattern: "claude-opus-4",
+    label: "Claude Opus 4",
+    inputPerM: 15,
+    cacheReadPerM: 1.5,
+    cacheWritePerM: 18.75,
+    outputPerM: 75,
+  },
+  {
+    id: "price_claude_sonnet_4",
+    pattern: "claude-sonnet",
+    label: "Claude Sonnet 4 / 3.7",
+    inputPerM: 3,
+    cacheReadPerM: 0.3,
+    cacheWritePerM: 3.75,
+    outputPerM: 15,
+  },
+  {
+    id: "price_claude_haiku",
+    pattern: "claude-3.5-haiku",
+    label: "Claude Haiku",
+    inputPerM: 0.8,
+    cacheReadPerM: 0.08,
+    cacheWritePerM: 1.0,
+    outputPerM: 4,
+  },
+  {
+    id: "price_deepseek_reasoner",
+    pattern: "deepseek-reasoner",
+    label: "DeepSeek Reasoner (R1)",
+    inputPerM: 0.55,
+    cacheReadPerM: 0.14,
+    cacheWritePerM: 0.55,
+    outputPerM: 2.19,
+  },
+  {
+    id: "price_deepseek_chat",
+    pattern: "deepseek",
+    label: "DeepSeek Chat (V3)",
+    inputPerM: 0.27,
+    cacheReadPerM: 0.07,
+    cacheWritePerM: 0.27,
+    outputPerM: 1.1,
+  },
+  {
+    id: "price_gpt4o",
+    pattern: "gpt-4o",
+    label: "OpenAI GPT-4o",
+    inputPerM: 2.5,
+    cacheReadPerM: 1.25,
+    cacheWritePerM: 2.5,
+    outputPerM: 10,
+  },
+];
+
+export function currencySymbol(currency: DisplayCurrency): string {
+  switch (currency) {
+    case "EUR":
+      return "€";
+    case "CNY":
+      return "¥";
+    default:
+      return "$";
+  }
+}
+
+export function formatTokenCount(tokens: number): string {
+  const n = Math.max(0, Math.round(tokens || 0));
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(2)}M`;
+  if (n >= 10_000) return `${(n / 1000).toFixed(1)}k`;
+  if (n >= 1_000) return `${(n / 1000).toFixed(1)}k`;
+  return String(n);
+}
+
+export function shortProviderName(providerName?: string): string {
+  if (!providerName) return "";
+  const raw = providerName.trim();
+  if (/google\s*vertex/i.test(raw)) return "Vertex";
+  if (/amazon\s*bedrock/i.test(raw)) return "Bedrock";
+  if (/anthropic/i.test(raw)) return "Anthropic";
+  if (/azure/i.test(raw)) return "Azure";
+  if (/deepseek/i.test(raw)) return "DeepSeek";
+  if (/openai/i.test(raw)) return "OpenAI";
+  return raw.length > 14 ? raw.slice(0, 14) : raw;
+}
+
+export function computeEstimatedSavedPct(
+  promptTokens: number,
+  cachedTokens: number,
+  cacheWriteTokens = 0
+): number {
+  if (!promptTokens || promptTokens <= 0 || !cachedTokens || cachedTokens <= 0) return 0;
+  // Standard Anthropic/Vertex cache read is 0.1x (90% off), cache write is 1.25x (+25% surcharge)
+  const effectiveCached = Math.min(promptTokens, Math.max(0, cachedTokens));
+  const effectiveWrite = Math.min(
+    Math.max(0, promptTokens - effectiveCached),
+    Math.max(0, cacheWriteTokens)
+  );
+  const netSavedRatio = (effectiveCached * 0.9 - effectiveWrite * 0.25) / promptTokens;
+  return Math.max(0, Math.min(90, Math.round(netSavedRatio * 100)));
+}
+
+export function matchModelPrice(
+  model: string | undefined,
+  priceTable: ModelPriceEntry[] = DEFAULT_MODEL_PRICE_TABLE
+): ModelPriceEntry {
+  const m = (model || "").toLowerCase();
+  const table = priceTable.length ? priceTable : DEFAULT_MODEL_PRICE_TABLE;
+  // Prefer more specific (longer) pattern match first
+  const sorted = [...table].sort((a, b) => b.pattern.length - a.pattern.length);
+  for (const row of sorted) {
+    const p = row.pattern.trim().toLowerCase();
+    if (p && m.includes(p)) return row;
+  }
+  // Fallback to Sonnet-class baseline
+  return (
+    table.find((r) => r.pattern.toLowerCase().includes("sonnet")) || {
+      id: "fallback",
+      pattern: "*",
+      label: "默认估算单价",
+      inputPerM: 3,
+      cacheReadPerM: 0.3,
+      cacheWritePerM: 3.75,
+      outputPerM: 15,
+    }
+  );
+}
+
+export function estimateCostUsd(
+  tokens: {
+    promptTokens: number;
+    cachedTokens: number;
+    cacheWriteTokens: number;
+    completionTokens: number;
+  },
+  model?: string,
+  priceTable?: ModelPriceEntry[]
+): number {
+  const row = matchModelPrice(model, priceTable);
+  const prompt = Math.max(0, tokens.promptTokens || 0);
+  const cached = Math.min(prompt, Math.max(0, tokens.cachedTokens || 0));
+  const cacheWrite = Math.min(Math.max(0, prompt - cached), Math.max(0, tokens.cacheWriteTokens || 0));
+  const uncached = Math.max(0, prompt - cached - cacheWrite);
+  const completion = Math.max(0, tokens.completionTokens || 0);
+
+  const usd =
+    (uncached * row.inputPerM +
+      cached * row.cacheReadPerM +
+      cacheWrite * row.cacheWritePerM +
+      completion * row.outputPerM) /
+    1_000_000;
+  return Math.max(0, usd);
+}
+
+/**
+ * Normalizes legacy or partial TokenUsage into a complete canonical TokenUsage object
+ * with both canonical fields (promptTokens/cachedTokens/...) and legacy aliases in sync.
+ */
+export function normalizeTokenUsage(
+  raw: Partial<TokenUsage>,
+  opts?: {
+    model?: string;
+    priceTable?: ModelPriceEntry[];
+  }
+): TokenUsage {
+  const cachedTokens = Math.max(0, Math.round(raw.cachedTokens ?? raw.cacheReadTokens ?? 0));
+  const cacheWriteTokens = Math.max(
+    0,
+    Math.round(raw.cacheWriteTokens ?? raw.cacheCreationTokens ?? 0)
+  );
+  const rawPrompt = Math.max(0, Math.round(raw.promptTokens ?? raw.inputTokens ?? 0));
+  const promptTokens = Math.max(rawPrompt, cachedTokens);
+  const completionTokens = Math.max(
+    0,
+    Math.round(raw.completionTokens ?? raw.outputTokens ?? 0)
+  );
+  const model = raw.model || opts?.model;
+
+  let costUsd = typeof raw.costUsd === "number" && Number.isFinite(raw.costUsd)
+    ? Math.max(0, raw.costUsd)
+    : undefined;
+  let isEstimatedCost = Boolean(raw.isEstimatedCost);
+
+  if (costUsd === undefined && (promptTokens > 0 || completionTokens > 0)) {
+    costUsd = estimateCostUsd(
+      { promptTokens, cachedTokens, cacheWriteTokens, completionTokens },
+      model,
+      opts?.priceTable
+    );
+    isEstimatedCost = true;
+  }
+
+  const estimatedSavedPct =
+    typeof raw.estimatedSavedPct === "number"
+      ? raw.estimatedSavedPct
+      : computeEstimatedSavedPct(promptTokens, cachedTokens, cacheWriteTokens);
+
+  return {
+    promptTokens,
+    cachedTokens,
+    cacheWriteTokens,
+    completionTokens,
+    costUsd,
+    isEstimatedCost,
+    providerName: raw.providerName,
+    generationId: raw.generationId,
+    estimatedSavedPct,
+    model,
+    // Keep legacy aliases synchronized
+    inputTokens: promptTokens,
+    cacheReadTokens: cachedTokens,
+    cacheCreationTokens: cacheWriteTokens,
+    outputTokens: completionTokens,
+  };
+}
+
+export function convertUsd(
+  usd: number,
+  currency: DisplayCurrency,
+  rates: CurrencyRates = DEFAULT_CURRENCY_RATES
+): number {
+  const rate =
+    currency === "EUR"
+      ? Number(rates.EUR) || DEFAULT_CURRENCY_RATES.EUR
+      : currency === "CNY"
+      ? Number(rates.CNY) || DEFAULT_CURRENCY_RATES.CNY
+      : 1;
+  return Math.max(0, usd) * rate;
+}
+
+export function formatMoney(
+  usd: number | undefined,
+  currency: DisplayCurrency,
+  rates: CurrencyRates = DEFAULT_CURRENCY_RATES,
+  opts?: { estimated?: boolean; compact?: boolean }
+): string {
+  const sym = currencySymbol(currency);
+  const prefix = opts?.estimated ? "~" : "";
+  const val = convertUsd(usd || 0, currency, rates);
+  if (val === 0) return `${prefix}${sym}0.00`;
+  if (opts?.compact) {
+    if (val < 0.01) return `${prefix}${sym}${val.toFixed(4)}`;
+    return `${prefix}${sym}${val.toFixed(2)}`;
+  }
+  if (val < 0.001) return `${prefix}${sym}${val.toFixed(5)}`;
+  if (val < 0.1) return `${prefix}${sym}${val.toFixed(4)}`;
+  return `${prefix}${sym}${val.toFixed(2)}`;
+}
+
+export interface SessionBillingSummary {
+  turns: number;
+  totalPromptTokens: number;
+  totalCachedTokens: number;
+  totalCacheWriteTokens: number;
+  totalCompletionTokens: number;
+  totalCostUsd: number;
+  hasEstimated: boolean;
+  allEstimated: boolean;
+  cacheHitRatePct: number;
+  estimatedSavedPct: number;
+  providerCounts: Record<string, number>;
+}
+
+export function computeSessionBillingSummary(
+  messages: ChatMessage[],
+  priceTable?: ModelPriceEntry[]
+): SessionBillingSummary {
+  let turns = 0;
+  let totalPromptTokens = 0;
+  let totalCachedTokens = 0;
+  let totalCacheWriteTokens = 0;
+  let totalCompletionTokens = 0;
+  let totalCostUsd = 0;
+  let estimatedTurns = 0;
+  const providerCounts: Record<string, number> = {};
+
+  for (const msg of messages) {
+    if (msg.role !== "assistant") continue;
+    const swipe = msg.swipes[msg.activeSwipeIndex] || msg.swipes[0];
+    if (!swipe?.usage) continue;
+    const u = normalizeTokenUsage(swipe.usage, { priceTable });
+    turns++;
+    totalPromptTokens += u.promptTokens;
+    totalCachedTokens += u.cachedTokens;
+    totalCacheWriteTokens += u.cacheWriteTokens;
+    totalCompletionTokens += u.completionTokens;
+    totalCostUsd += u.costUsd || 0;
+    if (u.isEstimatedCost) estimatedTurns++;
+    if (u.providerName) {
+      providerCounts[u.providerName] = (providerCounts[u.providerName] || 0) + 1;
+    }
+  }
+
+  const cacheHitRatePct =
+    totalPromptTokens > 0
+      ? Math.min(100, Math.round((totalCachedTokens / totalPromptTokens) * 100))
+      : 0;
+
+  return {
+    turns,
+    totalPromptTokens,
+    totalCachedTokens,
+    totalCacheWriteTokens,
+    totalCompletionTokens,
+    totalCostUsd,
+    hasEstimated: estimatedTurns > 0,
+    allEstimated: turns > 0 && estimatedTurns === turns,
+    cacheHitRatePct,
+    estimatedSavedPct: computeEstimatedSavedPct(
+      totalPromptTokens,
+      totalCachedTokens,
+      totalCacheWriteTokens
+    ),
+    providerCounts,
+  };
+}
+
+export interface ProviderBillingInfo {
+  providerLabel: string;
+  url: string;
+  isCustom: boolean;
+  isOpenRouter: boolean;
+}
+
+export function isOpenRouterPreset(preset: ApiPreset | null | undefined): boolean {
+  if (!preset) return false;
+  const base = (preset.baseUrl || "").toLowerCase();
+  return preset.protocol === "openrouter" || base.includes("openrouter.ai");
+}
+
+/**
+ * Automatically maps the active API preset's provider / Base URL to its official
+ * billing & top-up URL, or uses the user's optional custom `billingUrl`.
+ * Returns `null` for unknown third-party relays without a custom `billingUrl`
+ * so the UI hides the top-up button cleanly.
+ */
+export function resolveProviderBillingInfo(
+  preset: ApiPreset | null | undefined
+): ProviderBillingInfo | null {
+  if (!preset) return null;
+
+  const isOR = isOpenRouterPreset(preset);
+  const custom = (preset.billingUrl || "").trim();
+  if (custom && /^https?:\/\//i.test(custom)) {
+    return {
+      providerLabel: isOR ? "OpenRouter" : "自定义节点",
+      url: custom,
+      isCustom: true,
+      isOpenRouter: isOR,
+    };
+  }
+
+  const base = (preset.baseUrl || "").toLowerCase();
+
+  if (base.includes("openrouter.ai")) {
+    return {
+      providerLabel: "OpenRouter",
+      url: "https://openrouter.ai/settings/credits",
+      isCustom: false,
+      isOpenRouter: true,
+    };
+  }
+  if (base.includes("anthropic.com")) {
+    return {
+      providerLabel: "Anthropic",
+      url: "https://console.anthropic.com/settings/billing",
+      isCustom: false,
+      isOpenRouter: false,
+    };
+  }
+  if (base.includes("deepseek.com")) {
+    return {
+      providerLabel: "DeepSeek",
+      url: "https://platform.deepseek.com/top_up",
+      isCustom: false,
+      isOpenRouter: false,
+    };
+  }
+  if (base.includes("openai.com")) {
+    return {
+      providerLabel: "OpenAI",
+      url: "https://platform.openai.com/settings/organization/billing/overview",
+      isCustom: false,
+      isOpenRouter: false,
+    };
+  }
+  if (base.includes("generativelanguage.googleapis.com")) {
+    return {
+      providerLabel: "Google AI Studio",
+      url: "https://aistudio.google.com/app/plan_information",
+      isCustom: false,
+      isOpenRouter: false,
+    };
+  }
+
+  // Fallback by explicit official protocol ONLY when baseUrl is empty
+  if (!base.trim()) {
+    if (preset.protocol === "openrouter") {
+      return {
+        providerLabel: "OpenRouter",
+        url: "https://openrouter.ai/settings/credits",
+        isCustom: false,
+        isOpenRouter: true,
+      };
+    }
+    if (preset.protocol === "anthropic") {
+      return {
+        providerLabel: "Anthropic",
+        url: "https://console.anthropic.com/settings/billing",
+        isCustom: false,
+        isOpenRouter: false,
+      };
+    }
+  }
+
+  // Unknown third-party relay without custom billingUrl -> hide top-up button
+  return null;
+}
