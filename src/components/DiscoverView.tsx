@@ -141,6 +141,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
   const [sort, setSort] = useState<"depth" | "popular" | "latest" | "random">("depth");
   const [requireLorebook, setRequireLorebook] = useState(false);
   const [requireFurryOnly, setRequireFurryOnly] = useState(true);
+  const [onlyNsfw, setOnlyNsfw] = useState(false);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [tagInput, setTagInput] = useState(workshopTag || "atelier-furry");
   const [page, setPage] = useState(1);
@@ -198,6 +199,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
           styleStandard: smallModelConfig.styleStandard || "asian_kemono",
           minCraftTier: useWorkshopFilter ? "all" : smallModelConfig.minCraftTier || "A",
           contentRating,
+          onlyNsfw: (contentRating === "18+" || contentRating === "18+_intense") && onlyNsfw,
           sort,
           page: p,
           limit: 24,
@@ -227,6 +229,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
       smallModelConfig.styleStandard,
       smallModelConfig.minCraftTier,
       contentRating,
+      onlyNsfw,
       sort,
       page,
       requireLorebook,
@@ -727,6 +730,26 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                   );
                 })}
               </div>
+
+              {(contentRating === "18+" || contentRating === "18+_intense") && (
+                <button
+                  type="button"
+                  data-only-nsfw-pill="true"
+                  onClick={() => {
+                    setPage(1);
+                    setOnlyNsfw((v) => !v);
+                  }}
+                  className="px-2 py-0.5 rounded-full border font-semibold cursor-pointer transition-colors shrink-0 anim-press"
+                  style={{
+                    background: onlyNsfw ? "rgba(225,29,72,0.14)" : "var(--surface)",
+                    borderColor: onlyNsfw ? "rgba(225,29,72,0.42)" : "var(--border-strong)",
+                    color: onlyNsfw ? "var(--danger)" : "var(--text-2)",
+                  }}
+                  title="仅展示带 18+ / 亲密成人标记的兽人角色卡（隐藏清水卡）"
+                >
+                  🔥 仅看 18+
+                </button>
+              )}
 
               <span className="hidden sm:inline" style={{ color: "var(--border-strong)" }}>|</span>
 

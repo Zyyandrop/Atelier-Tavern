@@ -2,6 +2,7 @@ import type {
   CharacterCard,
   ChatMessage,
   HiddenBlockMode,
+  IntimacyPacing,
   MemoryAnchorCategory,
   MemoryDetailAnchor,
   SessionMemoryState,
@@ -291,24 +292,42 @@ const SLOT_MYSTERY = {
   tag: "暗线选项",
   spec: "暗线/探索选项 - 主动追查隐秘细节、环境线索或试探角色隐藏的秘密",
 };
-const SLOT_INTIMATE = {
-  tag: "亲密选项",
-  spec: "亲密选项 - 导向浪漫、暧昧或带有性意味的互动，可能发展为进一步亲密接触或性行为（遵循当前内容分级档位）",
+const SLOT_INTIMATE_BY_PACING: Record<IntimacyPacing, { tag: string; spec: string }> = {
+  slow_burn: {
+    tag: "亲密选项",
+    spec: "亲密选项 - 含蓄试探与暧昧拉扯（贴近距离、眼神交汇、轻触耳尾或低声撩拨）",
+  },
+  natural: {
+    tag: "亲密选项",
+    spec: "亲密选项 - 导向浪漫、暧昧或带有性意味的互动，顺势推进彼此亲密关系",
+  },
+  direct: {
+    tag: "亲密破冰",
+    spec: "亲密破冰 - 主动打破暧昧僵局，直接跨过临界点的亲密接触、热吻或明确邀约，拒绝原地试探与退缩",
+  },
+  unfiltered: {
+    tag: "高热直推",
+    spec: "高热直推 - 直接进入深度亲密互动或实质性行为推进（随当前阶段逐层升温，明确踩线不回避、不拉灯）",
+  },
 };
 
 /**
  * Returns the differentiated slot sequence for 2..6 trailing action choices:
  * - 2 options: Normal + Surprise
- * - 3..6 options: Last option is ALWAYS fixed to Intimate (亲密选项)
+ * - 3..6 options: Last option is ALWAYS fixed to Intimate (adapted to intimacyPacing)
  */
-export function getTrailingActionChoiceSlots(count = 5): TrailingChoiceSlot[] {
+export function getTrailingActionChoiceSlots(
+  count = 5,
+  intimacyPacing: IntimacyPacing = "direct"
+): TrailingChoiceSlot[] {
   const clamped = Math.max(2, Math.min(6, Math.round(count || 5)));
+  const intimateSlot = SLOT_INTIMATE_BY_PACING[intimacyPacing] || SLOT_INTIMATE_BY_PACING.direct;
   const rawByCount: Record<number, Array<{ tag: string; spec: string }>> = {
     2: [SLOT_NORMAL_1, SLOT_SURPRISE],
-    3: [SLOT_NORMAL_1, SLOT_SURPRISE, SLOT_INTIMATE],
-    4: [SLOT_NORMAL_1, SLOT_SURPRISE, SLOT_SUBVERT, SLOT_INTIMATE],
-    5: [SLOT_NORMAL_1, SLOT_NORMAL_2, SLOT_SURPRISE, SLOT_SUBVERT, SLOT_INTIMATE],
-    6: [SLOT_NORMAL_1, SLOT_NORMAL_2, SLOT_SURPRISE, SLOT_SUBVERT, SLOT_MYSTERY, SLOT_INTIMATE],
+    3: [SLOT_NORMAL_1, SLOT_SURPRISE, intimateSlot],
+    4: [SLOT_NORMAL_1, SLOT_SURPRISE, SLOT_SUBVERT, intimateSlot],
+    5: [SLOT_NORMAL_1, SLOT_NORMAL_2, SLOT_SURPRISE, SLOT_SUBVERT, intimateSlot],
+    6: [SLOT_NORMAL_1, SLOT_NORMAL_2, SLOT_SURPRISE, SLOT_SUBVERT, SLOT_MYSTERY, intimateSlot],
   };
   return (rawByCount[clamped] || rawByCount[5]).map((item, i) => ({
     idx: i + 1,
@@ -324,14 +343,20 @@ export function getTrailingActionChoiceSlots(count = 5): TrailingChoiceSlot[] {
  */
 export function buildTrailingActionChoicesDirective(
   enabled: boolean,
-  count = 5
+  count = 5,
+  intimacyPacing: IntimacyPacing = "direct"
 ): { label: string; content: string } | null {
   if (!enabled) return null;
-  const activeSlots = getTrailingActionChoiceSlots(count);
+  const activeSlots = getTrailingActionChoiceSlots(count, intimacyPacing);
   const clamped = activeSlots.length;
   const templateLines = activeSlots
     .map((s) => `**选项 ${s.idx}**：[${s.spec}]`)
     .join("\n");
+
+  const escalationRule =
+    clamped >= 3 && (intimacyPacing === "direct" || intimacyPacing === "unfiltered")
+      ? `\n- For **选项 ${clamped}** (${activeSlots[clamped - 1].tag}): escalate smoothly relative to what has already happened in recent turns (atmosphere -> physical closeness -> decisive crossing of the line -> deeper sensual progression); never recycle timid "barely brushing fingers" loops once intimacy has started.`
+      : "";
 
   return {
     label: `🎯 内置输出格式 · 尾部行动选项（${clamped} 个差异化分支）`,
@@ -341,7 +366,7 @@ ${templateLines}
 
 Rules:
 - Strictly differentiate each option's tone and narrative direction according to its bracketed archetype above; never repeat similar actions.
-- Keep each option concise (15–55 Chinese chars), concrete, and directly usable as {{user}}'s next action or dialogue.
+- Keep each option concise (15–55 Chinese chars), concrete, and directly usable as {{user}}'s next action or dialogue.${escalationRule}
 - Do NOT add extra commentary or closing remarks after **选项 ${clamped}**.`,
   };
 }

@@ -7,6 +7,12 @@ Android `versionCode` maps monotonically via `major * 1000 + minor * 10 + patch`
 
 ## v2.x — Multi-Provider Architecture, Sealed Cards & Memory/Director Runtime
 
+### `v2.07.0` (`versionCode 2070`) — 18+ Intimacy Pacing Engine, Anti-Gross Avoid List with ZH Tag Hints & Only-18+ Filter
+- **4-Tier Intimacy Progression Pacing (`ModelPickerSheet`)**: Added `慢热拉扯 / 自然顺推 / 直球破冰 / 深度直写 (No Fade-to-Black)` controls for `18+` / `18+ 慎选` sessions, removed refusal-priming wording from adult rating prompts, and dynamically escalated the final trailing Intimate action choice (`亲密破冰` / `高热直推`).
+- **Dedicated 18+ Anti-Gross Avoid List (`nsfwAvoidList`)**: Separated extreme-kink filtering (`gore / guro / scat / vore / non-con / ntr / 血腥 / 猎奇 / 排泄 / 吞食 / 肉便器 / 恶堕 / 产卵`) from `12+/16+` SFW blacklists so `18+` allows clean adult Furry cards while blocking gross extremes.
+- **Instant Chinese Parenthetical Tag Hints**: Every English word in both the 18+ Avoid List and 12+/16+ Blacklist automatically displays its Chinese meaning in parentheses (e.g. `gore (血腥/肢解)`, `vore (吞食/生吞)`).
+- **Discover Plaza `🔥 仅看 18+` Filter & Live Chub Key Verification**: Added one-tap `🔥 仅看 18+` filtering in adult modes and a `测试并保存 Key` live verifier for Chub.ai `CH-...` tokens.
+
 ### `v2.06.1` (`versionCode 2061`) — Trailing Choice Archetype Gradient Polish
 - Refined 2–6 trailing action choice slot rules: **2 options** = `常规 + 意外`; **3–6 options** ALWAYS pin the final option to **亲密选项** (`3`: 常规/意外/亲密, `4`: 常规/意外/颠覆/亲密, `5`: 常规/常规/意外/颠覆/亲密, `6`: 常规/常规/意外/颠覆/暗线/亲密).
 

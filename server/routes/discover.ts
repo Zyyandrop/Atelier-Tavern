@@ -34,6 +34,57 @@ discoverRoute.put("/filter-config", async (c) => {
   return c.json(saved);
 });
 
+discoverRoute.post("/verify-chub", async (c) => {
+  let body: { apiKey?: string } = {};
+  try {
+    body = await c.req.json();
+  } catch {
+    // ignore
+  }
+  const key = String(body.apiKey || "").trim();
+  if (!key) {
+    return c.json({ ok: false, unlockedNsfwCount: 0, totalReturned: 0, message: "请先粘贴 Chub.ai API Key（CH-...）" });
+  }
+  try {
+    const url = "https://api.chub.ai/search?topics=Furry&nsfw=true&nsfl=false&first=12&page=1&namespace=characters&sort=star_count";
+    const res = await fetch(url, {
+      headers: {
+        Accept: "application/json",
+        Referer: "https://chub.ai/",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36",
+        "CH-API-KEY": key,
+        Authorization: `Bearer ${key}`,
+      },
+      signal: AbortSignal.timeout(9000),
+    });
+    if (!res.ok) {
+      return c.json({ ok: false, unlockedNsfwCount: 0, totalReturned: 0, message: `Chub 返回 HTTP ${res.status}，请核对 Key 是否正确` });
+    }
+    const j = (await res.json()) as { data?: { nodes?: Array<Record<string, unknown>> }; nodes?: Array<Record<string, unknown>> };
+    const nodes = j.data?.nodes || j.nodes || [];
+    const nsfwCount = nodes.filter((n) => {
+      const topics = Array.isArray(n.topics) ? n.topics.map(String) : [];
+      return Boolean(n.nsfw) || topics.some((t) => /^(?:nsfw|smut|erotica|lewd|bdsm|bara|explicit|18\+)$/i.test(t.trim()));
+    }).length;
+    return c.json({
+      ok: true,
+      unlockedNsfwCount: nsfwCount,
+      totalReturned: nodes.length,
+      message:
+        nsfwCount > 0
+          ? `已成功解锁 Chub 18+ 成人兽人库！（实测首批 12 张命中 ${nsfwCount} 张 18+ 卡）`
+          : `已连通 Chub 接口（返回 ${nodes.length} 张），请确认你的 Chub 网页账号设置中已开启「Show NSFW」开关。`,
+    });
+  } catch (err: unknown) {
+    return c.json({
+      ok: false,
+      unlockedNsfwCount: 0,
+      totalReturned: 0,
+      message: `连接 Chub 失败：${err instanceof Error ? err.message : String(err)}`,
+    });
+  }
+});
+
 discoverRoute.get("/search", async (c) => {
   const config = readFilterConfig();
   const query = (c.req.query("q") || c.req.query("query") || "").trim();
@@ -52,6 +103,8 @@ discoverRoute.get("/search", async (c) => {
   const allowNsfw =
     ratingRaw === "18+" || ratingRaw === "18+_intense" || !config.blockNsfw;
   const allowNsfl = ratingRaw === "18+_intense";
+  const onlyNsfw =
+    allowNsfw && (c.req.query("onlyNsfw") === "1" || c.req.query("onlyNsfw") === "true");
   const sortRaw = (c.req.query("sort") || "depth").trim();
   const sort: DiscoverSearchParams["sort"] =
     sortRaw === "popular" || sortRaw === "latest" || sortRaw === "random"
@@ -84,6 +137,8 @@ discoverRoute.get("/search", async (c) => {
     ratingRaw,
     allowNsfw,
     allowNsfl,
+    onlyNsfw,
+    avoidHash: (config.nsfwAvoidList || []).join(","),
     minTokens: config.minTokens,
     hasChubKey: Boolean(config.chubApiKey),
     sort,
@@ -182,7 +237,7 @@ discoverRoute.get("/search", async (c) => {
         ...config,
         minTokens: effectiveMinTokens,
         blockNsfw: false,
-        blacklist: allowNsfl ? [] : ["nsfl", "gore"],
+        blacklist: allowNsfl ? [] : config.nsfwAvoidList || ["nsfl", "gore"],
       }
     : { ...config, minTokens: effectiveMinTokens };
   // In 18+ mode, relax default A-tier gate to B-tier so popular 600-1400 token adult Furry cards are kept
@@ -201,6 +256,7 @@ discoverRoute.get("/search", async (c) => {
       styleStandard,
       minCraftTier: effectiveCraftTier,
       preferNsfw: allowNsfw,
+      onlyNsfw,
       genre,
       species,
       gender,

@@ -71,5 +71,6 @@ export interface DiscoverFilterConfig {
   requireFurryOnly: boolean;
   blockNsfw: boolean;
   blacklist: string[];
+  nsfwAvoidList?: string[];
   chubApiKey?: string;
 }

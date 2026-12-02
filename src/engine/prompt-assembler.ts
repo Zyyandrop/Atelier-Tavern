@@ -5,6 +5,7 @@ import type {
   ChatMessage,
   ContentRating,
   HiddenBlockMode,
+  IntimacyPacing,
   LorebookEntry,
   LorebookRuntimeState,
   Persona,
@@ -62,6 +63,8 @@ export interface AssembleInput {
   enableTrailingActionChoices?: boolean;
   /** Number of trailing action choices (2-6, default 5) */
   trailingActionChoicesCount?: number;
+  /** Intimacy progression pacing in 18+ / 18+_intense modes */
+  intimacyPacing?: IntimacyPacing;
 }
 
 const HARD_BOUNDARY_RULE = `[STRICT NARRATIVE & BOUNDARY DIRECTIVE]
@@ -230,6 +233,7 @@ export function assemblePrompt(input: AssembleInput): AssembledPromptPreview {
     hiddenBlockMode = "smart",
     enableTrailingActionChoices = true,
     trailingActionChoicesCount = 5,
+    intimacyPacing = "direct",
   } = input;
 
   const isRedactingCard = (cardId?: string | null): boolean =>
@@ -464,7 +468,7 @@ export function assemblePrompt(input: AssembleInput): AssembledPromptPreview {
       if (contentRating) {
         assembled.push({
           role: "system",
-          content: buildContentRatingDirective(contentRating),
+          content: buildContentRatingDirective(contentRating, intimacyPacing),
           sourceLabel: `内容分级档位 · ${contentRating === "18+_intense" ? "18+ 慎选" : contentRating}`,
         });
       }
@@ -486,7 +490,8 @@ export function assemblePrompt(input: AssembleInput): AssembledPromptPreview {
 
       const trailingChoicesDirective = buildTrailingActionChoicesDirective(
         enableTrailingActionChoices,
-        trailingActionChoicesCount
+        trailingActionChoicesCount,
+        contentRating === "12+" || contentRating === "16+" ? "slow_burn" : intimacyPacing
       );
       if (trailingChoicesDirective) {
         assembled.push({

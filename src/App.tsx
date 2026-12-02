@@ -487,6 +487,7 @@ export function App() {
           hiddenBlockMode: settings?.hiddenBlockMode || "smart",
           enableTrailingActionChoices: settings?.enableTrailingActionChoices ?? true,
           trailingActionChoicesCount: settings?.trailingActionChoicesCount ?? 5,
+          intimacyPacing: settings?.intimacyPacing || "direct",
         });
 
         setSealedContextPreview(redactedPreview);
@@ -521,6 +522,7 @@ export function App() {
     settings?.hiddenBlockMode,
     settings?.enableTrailingActionChoices,
     settings?.trailingActionChoicesCount,
+    settings?.intimacyPacing,
   ]);
 
   const openContextPreview = useMemo(() => {
@@ -557,6 +559,7 @@ export function App() {
       hiddenBlockMode: settings?.hiddenBlockMode || "smart",
       enableTrailingActionChoices: settings?.enableTrailingActionChoices ?? true,
       trailingActionChoicesCount: settings?.trailingActionChoicesCount ?? 5,
+      intimacyPacing: settings?.intimacyPacing || "direct",
     });
   }, [
     activeSessionHasSealed,
@@ -575,6 +578,7 @@ export function App() {
     settings?.hiddenBlockMode,
     settings?.enableTrailingActionChoices,
     settings?.trailingActionChoicesCount,
+    settings?.intimacyPacing,
   ]);
 
   const contextPreview = activeSessionHasSealed ? sealedContextPreview : openContextPreview;
@@ -833,6 +837,7 @@ export function App() {
       hiddenBlockMode: settings?.hiddenBlockMode || "smart",
       enableTrailingActionChoices: settings?.enableTrailingActionChoices ?? true,
       trailingActionChoicesCount: settings?.trailingActionChoicesCount ?? 5,
+      intimacyPacing: settings?.intimacyPacing || "direct",
     });
 
     const controller = new AbortController();
@@ -2300,6 +2305,18 @@ export function App() {
         memoryAutoArchiveSteps={settings?.memoryAutoArchiveSteps ?? 10}
         enableTrailingActionChoices={settings?.enableTrailingActionChoices ?? true}
         trailingActionChoicesCount={settings?.trailingActionChoicesCount ?? 5}
+        contentRating={settings?.contentRating || "12+"}
+        intimacyPacing={settings?.intimacyPacing || "direct"}
+        onChangeIntimacyPacing={(pacing) => {
+          updateSettings({ intimacyPacing: pacing });
+          const labelMap: Record<string, string> = {
+            slow_burn: "🕯️ 慢热拉扯",
+            natural: "🌊 自然顺推",
+            direct: "🔥 直球破冰（敢踩线）",
+            unfiltered: "🔞 深度直写（禁拉灯）",
+          };
+          notify(`18+ 亲密推进节奏已切为：${labelMap[pacing] || pacing}`);
+        }}
         onChangeTrailingActionChoices={(enabled, count) => {
           updateSettings({
             enableTrailingActionChoices: enabled,

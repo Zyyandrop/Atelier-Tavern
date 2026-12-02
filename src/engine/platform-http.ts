@@ -11,6 +11,7 @@ import {
   gradeCardCraft,
   isWesternCartoonOrKemonomimi,
 } from "./craft-grader";
+import { DEFAULT_LOCAL_NSFW_AVOID_LIST } from "./content-rating";
 
 export interface AtelierHttpPlugin {
   requestText(options: {
@@ -129,7 +130,15 @@ export function clearNativeDiscoverCache(): void {
 export function readLocalNativeFilterConfig(): DiscoverFilterConfig {
   try {
     const raw = localStorage.getItem(NATIVE_FILTER_STORAGE_KEY);
-    if (raw) return JSON.parse(raw) as DiscoverFilterConfig;
+    if (raw) {
+      const parsed = JSON.parse(raw) as DiscoverFilterConfig;
+      return {
+        ...parsed,
+        nsfwAvoidList: Array.isArray(parsed.nsfwAvoidList)
+          ? parsed.nsfwAvoidList
+          : [...DEFAULT_LOCAL_NSFW_AVOID_LIST],
+      };
+    }
   } catch {
     // ignore
   }
@@ -140,6 +149,7 @@ export function readLocalNativeFilterConfig(): DiscoverFilterConfig {
     requireFurryOnly: true,
     blockNsfw: true,
     blacklist: DEFAULT_LOCAL_BLACKLIST,
+    nsfwAvoidList: [...DEFAULT_LOCAL_NSFW_AVOID_LIST],
     chubApiKey: "",
   };
 }
@@ -172,6 +182,96 @@ export async function saveFilterConfig(
   });
   if (!res.ok) throw new Error(`保存过滤配置失败 HTTP ${res.status}`);
   return (await res.json()) as DiscoverFilterConfig;
+}
+
+export async function verifyChubApiKey(apiKey: string): Promise<{
+  ok: boolean;
+  unlockedNsfwCount: number;
+  totalReturned: number;
+  message: string;
+}> {
+  const cleanKey = (apiKey || "").trim();
+  if (!cleanKey) {
+    return {
+      ok: false,
+      unlockedNsfwCount: 0,
+      totalReturned: 0,
+      message: "请先粘贴 Chub.ai API Key（CH-...）",
+    };
+  }
+  if (!isNativeAndroid()) {
+    try {
+      const res = await fetch("/api/discover/verify-chub", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ apiKey: cleanKey }),
+      });
+      return (await res.json()) as {
+        ok: boolean;
+        unlockedNsfwCount: number;
+        totalReturned: number;
+        message: string;
+      };
+    } catch (err: unknown) {
+      return {
+        ok: false,
+        unlockedNsfwCount: 0,
+        totalReturned: 0,
+        message: `验证失败：${err instanceof Error ? err.message : String(err)}`,
+      };
+    }
+  }
+  try {
+    const resp = await AtelierHttp.requestText({
+      url: "https://api.chub.ai/search?topics=Furry&nsfw=true&nsfl=false&first=12&page=1&namespace=characters&sort=star_count",
+      method: "GET",
+      headers: {
+        Accept: "application/json",
+        Referer: "https://chub.ai/",
+        "User-Agent": "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131.0.0.0 Mobile Safari/537.36",
+        "CH-API-KEY": cleanKey,
+        Authorization: `Bearer ${cleanKey}`,
+      },
+    });
+    if (resp.status >= 400) {
+      return {
+        ok: false,
+        unlockedNsfwCount: 0,
+        totalReturned: 0,
+        message: `Chub 返回 HTTP ${resp.status}，请核对 Key 是否正确`,
+      };
+    }
+    const j = JSON.parse(resp.body) as {
+      data?: { nodes?: Array<Record<string, unknown>> };
+      nodes?: Array<Record<string, unknown>>;
+    };
+    const nodes = j.data?.nodes || j.nodes || [];
+    const nsfwCount = nodes.filter((n) => {
+      const topics = Array.isArray(n.topics) ? n.topics.map(String) : [];
+      return (
+        Boolean(n.nsfw) ||
+        topics.some((t) =>
+          /^(?:nsfw|smut|erotica|lewd|bdsm|bara|explicit|18\+)$/i.test(t.trim())
+        )
+      );
+    }).length;
+    return {
+      ok: true,
+      unlockedNsfwCount: nsfwCount,
+      totalReturned: nodes.length,
+      message:
+        nsfwCount > 0
+          ? `已成功解锁 Chub 18+ 成人兽人库！（实测首批 12 张命中 ${nsfwCount} 张 18+ 卡）`
+          : `已连通 Chub 接口（返回 ${nodes.length} 张），请确认你的 Chub 网页账号设置中已开启「Show NSFW」开关。`,
+    };
+  } catch (err: unknown) {
+    return {
+      ok: false,
+      unlockedNsfwCount: 0,
+      totalReturned: 0,
+      message: `连接 Chub 失败：${err instanceof Error ? err.message : String(err)}`,
+    };
+  }
 }
 
 export interface ProxyStreamMeta {
@@ -358,6 +458,7 @@ function filterNativeItems(
     styleStandard?: "asian_kemono" | "all_furry";
     minCraftTier?: "all" | "S" | "A" | "B";
     preferNsfw?: boolean;
+    onlyNsfw?: boolean;
     genre?: string;
     species?: string;
     gender?: string;
@@ -492,6 +593,10 @@ function filterNativeItems(
       filteredOut++;
       continue;
     }
+    if (opts.onlyNsfw && !adultSignal) {
+      filteredOut++;
+      continue;
+    }
 
     out.push({
       ...item,
@@ -550,6 +655,7 @@ export async function searchDiscoverUnified(params: {
   styleStandard?: "asian_kemono" | "all_furry";
   minCraftTier?: "all" | "S" | "A" | "B";
   contentRating?: "12+" | "16+" | "18+" | "18+_intense";
+  onlyNsfw?: boolean;
   sort: "depth" | "popular" | "latest" | "random";
   page: number;
   limit: number;
@@ -568,6 +674,7 @@ export async function searchDiscoverUnified(params: {
     if (params.styleStandard) url.searchParams.set("styleStandard", params.styleStandard);
     if (params.minCraftTier) url.searchParams.set("minCraftTier", params.minCraftTier);
     if (params.contentRating) url.searchParams.set("contentRating", params.contentRating);
+    if (params.onlyNsfw) url.searchParams.set("onlyNsfw", "1");
     url.searchParams.set("sort", params.sort);
     url.searchParams.set("page", String(params.page));
     url.searchParams.set("limit", String(params.limit));
@@ -589,6 +696,7 @@ export async function searchDiscoverUnified(params: {
   const allowNsfw =
     contentRating === "18+" || contentRating === "18+_intense" || !cfg.blockNsfw;
   const allowNsfl = contentRating === "18+_intense";
+  const onlyNsfw = Boolean(allowNsfw && params.onlyNsfw);
 
   const poolKey = JSON.stringify({
     q: translatedQ.toLowerCase(),
@@ -602,9 +710,11 @@ export async function searchDiscoverUnified(params: {
     contentRating,
     allowNsfw,
     allowNsfl,
+    onlyNsfw,
     minTokens: cfg.minTokens,
     minFirstMesLength: cfg.minFirstMesLength,
     blacklistHash: cfg.blacklist.join(","),
+    avoidHash: (cfg.nsfwAvoidList || []).join(","),
     hasChubKey: Boolean(cfg.chubApiKey),
     sort: params.sort,
     requireLorebook: params.requireLorebook,
@@ -1137,7 +1247,9 @@ export async function searchDiscoverUnified(params: {
     ? {
         ...cfg,
         blockNsfw: false,
-        blacklist: allowNsfl ? [] : ["nsfl", "gore"],
+        blacklist: allowNsfl
+          ? []
+          : cfg.nsfwAvoidList || [...DEFAULT_LOCAL_NSFW_AVOID_LIST],
       }
     : cfg;
 
@@ -1154,6 +1266,7 @@ export async function searchDiscoverUnified(params: {
     styleStandard,
     minCraftTier: effectiveCraftTier,
     preferNsfw: allowNsfw,
+    onlyNsfw,
     genre: params.genre,
     species: params.species,
     gender: params.gender,

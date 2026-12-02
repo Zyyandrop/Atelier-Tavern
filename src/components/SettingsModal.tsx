@@ -38,9 +38,14 @@ import {
   fetchProviderModels,
   saveFileOnDevice,
   saveFilterConfig,
+  verifyChubApiKey,
   type OpenRouterCreditsInfo,
   type RemoteOpenRouterModel,
 } from "../engine/platform-http";
+import {
+  DEFAULT_LOCAL_NSFW_AVOID_LIST,
+  formatFilterTagWithZh,
+} from "../engine/content-rating";
 import {
   detectProviderTemplate,
   getAdaptiveModelsForPreset,
@@ -135,6 +140,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [submittingApi, setSubmittingApi] = useState(false);
   const [filterCfg, setFilterCfg] = useState<DiscoverFilterConfig | null>(null);
   const [newBanWord, setNewBanWord] = useState("");
+  const [newAvoidWord, setNewAvoidWord] = useState("");
+  const [verifyingChub, setVerifyingChub] = useState(false);
+  const [chubVerifyMsg, setChubVerifyMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [savingFilter, setSavingFilter] = useState(false);
   const backupInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -1942,7 +1950,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
               {/* Optional Chub.ai Personal API Key to unlock gated 18+/NSFL catalog */}
               <div
-                className="p-3 rounded-xl border space-y-1.5 text-xs"
+                className="p-3 rounded-xl border space-y-2 text-xs"
                 style={{ background: "var(--surface-2)", borderColor: "var(--border)" }}
               >
                 <div className="flex flex-wrap items-center justify-between gap-1">
@@ -1954,29 +1962,142 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   </span>
                 </div>
                 <p className="text-[11px] leading-relaxed" style={{ color: "var(--muted)" }}>
-                  Chub.ai 与 WyvernChat 对匿名访客会默认隐藏部分高尺度显式 18+ 卡；不填也能通过 Pygmalion 成人池与 Bara/高张力词拉卡，填入你的免费 Chub 账号 Key（CH-xxx）后可解锁 Chub 全量 18+ / NSFL 成人兽人库。
+                  Chub.ai 与 WyvernChat 对匿名访客会默认隐藏部分显式 18+ 卡；不填也能用 Pygmalion 成人池与 Bara 检索，填入免费 Chub 账号的 Key（CH-xxx）后可解锁 Chub 完整 18+ 成人兽人库。
                 </p>
-                <input
-                  type="password"
-                  value={filterCfg.chubApiKey || ""}
-                  onChange={(e) =>
-                    setFilterCfg({ ...filterCfg, chubApiKey: e.target.value })
-                  }
-                  placeholder="可选：粘贴 Chub.ai 账号 API Key（CH-...），留空则使用匿名模式"
-                  className="atelier-input w-full px-3 py-1.5 text-xs font-mono"
-                />
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                  <input
+                    type="password"
+                    value={filterCfg.chubApiKey || ""}
+                    onChange={(e) => {
+                      setChubVerifyMsg(null);
+                      setFilterCfg({ ...filterCfg, chubApiKey: e.target.value });
+                    }}
+                    placeholder="可选：粘贴 Chub.ai 账号 API Key（CH-...），留空则走匿名模式"
+                    className="atelier-input flex-1 min-w-0 px-3 py-1.5 text-xs font-mono"
+                  />
+                  <button
+                    type="button"
+                    disabled={verifyingChub}
+                    onClick={async () => {
+                      setVerifyingChub(true);
+                      setChubVerifyMsg(null);
+                      try {
+                        const res = await verifyChubApiKey(filterCfg.chubApiKey || "");
+                        setChubVerifyMsg({ ok: res.ok && res.unlockedNsfwCount > 0, text: res.message });
+                        if (res.ok) {
+                          await handleSaveFilter(filterCfg);
+                        }
+                      } finally {
+                        setVerifyingChub(false);
+                      }
+                    }}
+                    className="atelier-btn px-3 py-1.5 text-xs shrink-0"
+                  >
+                    {verifyingChub ? "正在验证…" : "测试并保存 Key"}
+                  </button>
+                </div>
+                {chubVerifyMsg && (
+                  <div
+                    className="text-[11px] leading-snug"
+                    style={{ color: chubVerifyMsg.ok ? "var(--success)" : "var(--warn)" }}
+                  >
+                    {chubVerifyMsg.text}
+                  </div>
+                )}
               </div>
+
+              {/* 18+ Anti-Gross / Extreme-Kink Avoid List (applied in 18+ mode only) */}
+              {(() => {
+                const avoidList = filterCfg.nsfwAvoidList ?? DEFAULT_LOCAL_NSFW_AVOID_LIST;
+                return (
+                  <div className="space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-1">
+                      <span className="text-xs font-semibold">
+                        18+ 防踩雷（避雷重口）清单（{avoidList.length} 个词条 · 18+ 生效，放行正常肉卡）
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setFilterCfg({
+                            ...filterCfg,
+                            nsfwAvoidList: [...DEFAULT_LOCAL_NSFW_AVOID_LIST],
+                          })
+                        }
+                        className="text-[10.5px] cursor-pointer hover:underline"
+                        style={{ color: "var(--accent)" }}
+                      >
+                        恢复默认避雷词
+                      </button>
+                    </div>
+                    <p className="text-[11px]" style={{ color: "var(--muted)" }}>
+                      切到 18+ 时放行所有正常亲密/肉向卡，仅屏蔽下方重口雷点；英文词条已自动附中文括号注释，觉得可以接受的直接点 × 去掉即可（切到 18+ 慎选则全放开）。
+                    </p>
+                    <div className="flex items-center gap-2">
+                      <input
+                        value={newAvoidWord}
+                        onChange={(e) => setNewAvoidWord(e.target.value)}
+                        placeholder="添加 18+ 避雷词（中文或英文，如 vore / 产卵）…"
+                        className="atelier-input flex-1 min-w-0 px-3 py-1.5 text-xs"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const w = newAvoidWord.trim();
+                          if (!w) return;
+                          if (!avoidList.includes(w)) {
+                            setFilterCfg({
+                              ...filterCfg,
+                              nsfwAvoidList: [...avoidList, w],
+                            });
+                          }
+                          setNewAvoidWord("");
+                        }}
+                        className="atelier-btn px-3 py-1.5 text-xs shrink-0"
+                      >
+                        添加避雷词
+                      </button>
+                    </div>
+                    <div
+                      className="p-3 rounded-xl border flex flex-wrap gap-1.5 max-h-48 overflow-y-auto"
+                      style={{ background: "var(--surface-2)", borderColor: "var(--border)" }}
+                    >
+                      {avoidList.map((w) => (
+                        <span
+                          key={w}
+                          className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full border"
+                          style={{ background: "var(--surface)", borderColor: "var(--border)" }}
+                        >
+                          {formatFilterTagWithZh(w)}
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setFilterCfg({
+                                ...filterCfg,
+                                nsfwAvoidList: avoidList.filter((x) => x !== w),
+                              })
+                            }
+                            className="hover:text-rose-500 cursor-pointer"
+                            title={`移除避雷词：${w}`}
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })()}
 
               <div className="space-y-2">
                 <div className="text-xs font-semibold">
-                  净网模式语义黑名单（{filterCfg.blacklist.length} 个词条 · 仅 12+/16+ 生效，18+ 自动放行）
+                  12+/16+ 净网模式黑名单（{filterCfg.blacklist.length} 个词条 · 仅全年龄档生效，英文词已附中文解释）
                 </div>
                 <div className="flex items-center gap-2">
                   <input
                     value={newBanWord}
                     onChange={(e) => setNewBanWord(e.target.value)}
                     placeholder="添加屏蔽词（中文或英文）…"
-                    className="atelier-input flex-1 px-3 py-1.5 text-xs"
+                    className="atelier-input flex-1 min-w-0 px-3 py-1.5 text-xs"
                   />
                   <button
                     type="button"
@@ -1991,7 +2112,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       }
                       setNewBanWord("");
                     }}
-                    className="atelier-btn px-3 py-1.5 text-xs"
+                    className="atelier-btn px-3 py-1.5 text-xs shrink-0"
                   >
                     添加词条
                   </button>
@@ -2006,7 +2127,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full border"
                       style={{ background: "var(--surface)", borderColor: "var(--border)" }}
                     >
-                      {w}
+                      {formatFilterTagWithZh(w)}
                       <button
                         type="button"
                         onClick={() =>

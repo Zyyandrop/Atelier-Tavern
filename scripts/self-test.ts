@@ -17,6 +17,10 @@ import { evaluateLorebooks } from "../src/engine/lorebook";
 import { transformMessageForDisplay, stripHiddenForPreview } from "../src/engine/regex-pipeline";
 import { assemblePrompt } from "../src/engine/prompt-assembler";
 import {
+  buildContentRatingDirective,
+  formatFilterTagWithZh,
+} from "../src/engine/content-rating";
+import {
   isSealedCard,
   resolveRuntimeCardBundle,
   unsealCardPayload,
@@ -441,10 +445,18 @@ async function testEnginePipeline() {
     "2 choices must be Normal + Surprise"
   );
   for (const cnt of [3, 4, 5, 6]) {
-    const slots = getTrailingActionChoiceSlots(cnt);
+    const slots = getTrailingActionChoiceSlots(cnt, "direct");
     assert.equal(slots.length, cnt);
-    assert.equal(slots[slots.length - 1].tag, "亲密选项", `Count ${cnt} must fix last option to Intimate`);
+    assert.equal(slots[slots.length - 1].tag, "亲密破冰", `Count ${cnt} (direct) must pin final option to 亲密破冰`);
+    const slotsUnf = getTrailingActionChoiceSlots(cnt, "unfiltered");
+    assert.equal(slotsUnf[slotsUnf.length - 1].tag, "高热直推", `Count ${cnt} (unfiltered) must pin final option to 高热直推`);
   }
+  assert.equal(formatFilterTagWithZh("gore"), "gore (血腥/肢解)");
+  assert.equal(formatFilterTagWithZh("non-con"), "non-con (非自愿/强迫)");
+  assert.equal(formatFilterTagWithZh("血腥"), "血腥");
+  const unfDir = buildContentRatingDirective("18+_intense", "unfiltered");
+  assert.match(unfDir, /NO FADE-TO-BLACK/);
+  assert.equal(/safety boundaries/i.test(unfDir), false, "18+ directive must not prime model refusal with safety-boundary wording");
 
   // Google Gemini native protocol must build systemInstruction + BLOCK_NONE safetySettings & parse SSE thought/text/usage
   const geminiAssembled = assemblePrompt({

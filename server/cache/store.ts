@@ -47,6 +47,29 @@ export const DEFAULT_BLACKLIST: string[] = [
   "奴隶",
 ];
 
+export const DEFAULT_NSFW_AVOID_LIST: string[] = [
+  "nsfl",
+  "gore",
+  "guro",
+  "scat",
+  "watersports",
+  "vore",
+  "snuff",
+  "non-con",
+  "ryona",
+  "mindbreak",
+  "ntr",
+  "netorare",
+  "inflation",
+  "血腥",
+  "猎奇",
+  "排泄",
+  "吞食",
+  "肉便器",
+  "恶堕",
+  "产卵",
+];
+
 export const DEFAULT_FILTER_CONFIG: DiscoverFilterConfig = {
   minTokens: 400,
   minFirstMesLength: 60,
@@ -54,6 +77,7 @@ export const DEFAULT_FILTER_CONFIG: DiscoverFilterConfig = {
   requireFurryOnly: true,
   blockNsfw: true,
   blacklist: DEFAULT_BLACKLIST,
+  nsfwAvoidList: DEFAULT_NSFW_AVOID_LIST,
 };
 
 function ensureDirs(): void {
@@ -98,6 +122,9 @@ export function readFilterConfig(): DiscoverFilterConfig {
         blacklist: Array.isArray(parsed.blacklist)
           ? parsed.blacklist.map((w) => String(w).trim()).filter(Boolean)
           : DEFAULT_BLACKLIST,
+        nsfwAvoidList: Array.isArray(parsed.nsfwAvoidList)
+          ? parsed.nsfwAvoidList.map((w) => String(w).trim()).filter(Boolean)
+          : [...DEFAULT_NSFW_AVOID_LIST],
         chubApiKey:
           typeof parsed.chubApiKey === "string" ? parsed.chubApiKey.trim() : "",
       };
@@ -105,7 +132,11 @@ export function readFilterConfig(): DiscoverFilterConfig {
   } catch {
     // fallback to default
   }
-  return { ...DEFAULT_FILTER_CONFIG, blacklist: [...DEFAULT_BLACKLIST] };
+  return {
+    ...DEFAULT_FILTER_CONFIG,
+    blacklist: [...DEFAULT_BLACKLIST],
+    nsfwAvoidList: [...DEFAULT_NSFW_AVOID_LIST],
+  };
 }
 
 export function writeFilterConfig(next: Partial<DiscoverFilterConfig>): DiscoverFilterConfig {
@@ -133,6 +164,9 @@ export function writeFilterConfig(next: Partial<DiscoverFilterConfig>): Discover
     blacklist: Array.isArray(next.blacklist)
       ? Array.from(new Set(next.blacklist.map((w) => String(w).trim()).filter(Boolean)))
       : current.blacklist,
+    nsfwAvoidList: Array.isArray(next.nsfwAvoidList)
+      ? Array.from(new Set(next.nsfwAvoidList.map((w) => String(w).trim()).filter(Boolean)))
+      : current.nsfwAvoidList || [...DEFAULT_NSFW_AVOID_LIST],
     chubApiKey:
       typeof next.chubApiKey === "string"
         ? next.chubApiKey.trim()

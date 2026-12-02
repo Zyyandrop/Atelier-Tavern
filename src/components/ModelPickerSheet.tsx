@@ -12,7 +12,7 @@ import {
   X,
   Zap,
 } from "lucide-react";
-import type { ApiPreset, HiddenBlockMode } from "../types/models";
+import type { ApiPreset, ContentRating, HiddenBlockMode, IntimacyPacing } from "../types/models";
 import {
   detectProviderTemplate,
   getAdaptiveModelsForPreset,
@@ -20,6 +20,7 @@ import {
 } from "../engine/provider-catalog";
 import { fetchOpenRouterModels, fetchProviderModels } from "../engine/platform-http";
 import { getTrailingActionChoiceSlots } from "../engine/memory-utils";
+import { INTIMACY_PACING_OPTIONS } from "../engine/content-rating";
 
 interface ModelPickerSheetProps {
   open: boolean;
@@ -29,6 +30,9 @@ interface ModelPickerSheetProps {
   memoryAutoArchiveSteps: number;
   enableTrailingActionChoices: boolean;
   trailingActionChoicesCount: number;
+  contentRating: ContentRating;
+  intimacyPacing: IntimacyPacing;
+  onChangeIntimacyPacing: (pacing: IntimacyPacing) => void;
   onChangeTrailingActionChoices: (enabled: boolean, count: number) => void;
   onChangeHiddenBlockMode: (mode: HiddenBlockMode) => void;
   onChangeMemoryAutoArchiveSteps: (steps: number) => void;
@@ -119,6 +123,9 @@ export const ModelPickerSheet: React.FC<ModelPickerSheetProps> = ({
   memoryAutoArchiveSteps,
   enableTrailingActionChoices,
   trailingActionChoicesCount,
+  contentRating,
+  intimacyPacing,
+  onChangeIntimacyPacing,
   onChangeTrailingActionChoices,
   onChangeHiddenBlockMode,
   onChangeMemoryAutoArchiveSteps,
@@ -840,7 +847,10 @@ export const ModelPickerSheet: React.FC<ModelPickerSheetProps> = ({
                 </div>
                 <p className="text-[10.5px] leading-relaxed" style={{ color: "var(--muted)" }}>
                   差异化梯度：
-                  {getTrailingActionChoiceSlots(trailingActionChoicesCount)
+                  {getTrailingActionChoiceSlots(
+                    trailingActionChoicesCount,
+                    contentRating === "12+" || contentRating === "16+" ? "slow_burn" : intimacyPacing
+                  )
                     .map((s) => `${s.idx}.${s.tag}`)
                     .join(" · ")}
                   （自动解析为底部一键点选按钮，也可自由输入）。
@@ -851,6 +861,61 @@ export const ModelPickerSheet: React.FC<ModelPickerSheetProps> = ({
                 已关闭内置尾部选项指令；仅在角色卡自身要求时输出选项。
               </p>
             )}
+          </div>
+
+          {/* Quick-Tune 7: 18+ Intimacy Progression Pacing */}
+          <div className="space-y-1.5" data-picker-intimacy-pacing="true">
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <span className="font-semibold">亲密推进节奏（18+ 破冰防拉灯）</span>
+              <span className="text-[10.5px]" style={{ color: contentRating === "18+" || contentRating === "18+_intense" ? "var(--accent)" : "var(--muted)" }}>
+                {contentRating === "18+" || contentRating === "18+_intense"
+                  ? INTIMACY_PACING_OPTIONS.find((x) => x.id === intimacyPacing)?.label || "🔥 直球破冰"
+                  : `当前 ${contentRating}（切 18+ 后生效）`}
+              </span>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+              {INTIMACY_PACING_OPTIONS.map((opt) => {
+                const sel = intimacyPacing === opt.id;
+                const isAdult = contentRating === "18+" || contentRating === "18+_intense";
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    data-intimacy-pacing-opt={opt.id}
+                    onClick={() => onChangeIntimacyPacing(opt.id)}
+                    className="py-2 px-1.5 rounded-xl border text-center cursor-pointer anim-press"
+                    style={{
+                      opacity: isAdult ? 1 : 0.6,
+                      background: sel
+                        ? opt.id === "unfiltered"
+                          ? "rgba(225,29,72,0.12)"
+                          : "var(--accent-soft)"
+                        : "var(--surface-2)",
+                      borderColor: sel
+                        ? opt.id === "unfiltered"
+                          ? "rgba(225,29,72,0.38)"
+                          : "var(--accent)"
+                        : "var(--border)",
+                      color: sel
+                        ? opt.id === "unfiltered"
+                          ? "var(--danger)"
+                          : "var(--accent)"
+                        : "var(--text)",
+                    }}
+                  >
+                    <div className="text-[11.5px] font-semibold">{opt.label}</div>
+                    <div className="text-[9.5px]" style={{ color: "var(--muted)" }}>
+                      {opt.sub}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+            <p className="text-[10.5px] leading-relaxed" style={{ color: "var(--muted)" }}>
+              {INTIMACY_PACING_OPTIONS.find((x) => x.id === intimacyPacing)?.desc}
+              <br />
+              模型提示：亲密推进最顺滑的是 DeepSeek / xAI Grok / OpenRouter Claude / Google Gemini 原生（已解锁 BLOCK_NONE）；OpenAI 直连原生红线较紧。
+            </p>
           </div>
         </div>
 

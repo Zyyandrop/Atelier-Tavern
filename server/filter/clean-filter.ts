@@ -259,6 +259,7 @@ export function runCleanFilterPipeline(
     styleStandard?: "asian_kemono" | "all_furry";
     minCraftTier?: "all" | "S" | "A" | "B";
     preferNsfw?: boolean;
+    onlyNsfw?: boolean;
     genre?: string;
     species?: string;
     gender?: string;
@@ -363,6 +364,10 @@ export function runCleanFilterPipeline(
         ));
 
     if (config.blockNsfw && adultSignal) {
+      filteredOutCount++;
+      continue;
+    }
+    if (options.onlyNsfw && !adultSignal) {
       filteredOutCount++;
       continue;
     }

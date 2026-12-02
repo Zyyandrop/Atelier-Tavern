@@ -219,6 +219,7 @@ export interface ApiPreset {
 
 export type DisplayCurrency = "EUR" | "USD" | "CNY";
 export type ContentRating = "12+" | "16+" | "18+" | "18+_intense";
+export type IntimacyPacing = "slow_burn" | "natural" | "direct" | "unfiltered";
 
 export interface CurrencyRates {
   USD: number;
@@ -456,6 +457,8 @@ export interface AppSettings {
   enableTrailingActionChoices?: boolean;
   /** Number of trailing action choices to generate (2 to 6, default 5) */
   trailingActionChoicesCount?: number;
+  /** Intimacy progression pacing in 18+ / 18+_intense modes */
+  intimacyPacing?: IntimacyPacing;
   /** Migration marker confirming zero-preset clean slate upgrade ran */
   cleanSlateV1?: boolean;
 }
@@ -512,6 +515,8 @@ export interface DiscoverFilterConfig {
   requireFurryOnly: boolean;
   blockNsfw: boolean;
   blacklist: string[];
+  /** Dedicated anti-gross / extreme-kink avoid list applied in 18+ mode (allows normal adult cards) */
+  nsfwAvoidList?: string[];
   /** Optional Chub.ai personal API key (CH-API-KEY) to unlock full gated 18+/NSFL catalog */
   chubApiKey?: string;
 }
