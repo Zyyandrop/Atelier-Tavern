@@ -156,6 +156,19 @@ function extractTrailingActionChoices(narrative: string): {
     const line = lines[i].trim();
     if (!line) {
       if (collected.length > 0) {
+        // Peek upward past blank lines: keep collecting if the next non-empty line is also a choice or header
+        let prevIdx = i - 1;
+        while (prevIdx >= 0 && !lines[prevIdx].trim()) prevIdx--;
+        const prevLine = prevIdx >= 0 ? lines[prevIdx].trim() : "";
+        const isPrevChoice = Boolean(prevLine && choiceRegex.test(prevLine));
+        const isPrevHeader =
+          collected.length >= 2 &&
+          /^(?:\*{0,2}|#{1,3}\s*)(?:\[\s*)?(?:行动选项|可选行动|接下来|你可以选择|Choices?)(?:\s*\])?[：:\s*]*$/i.test(
+            prevLine
+          );
+        if (isPrevChoice || isPrevHeader) {
+          continue;
+        }
         cutIndex = i;
         break;
       }

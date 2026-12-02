@@ -406,23 +406,34 @@ async function testEnginePipeline() {
   const dsPayload = dsAssembled.providerPayloadPreview as Record<string, unknown>;
   assert.equal("provider" in dsPayload, false, "Non-Claude models must not inherit Claude enterprise provider.only lock");
 
-  // OpenAI GPT-5 / o4-mini must use max_completion_tokens
-  const gpt5Assembled = assemblePrompt({
-    sessionId: "sess_gpt5",
+  // OpenAI GPT-6.2 / o4-mini must use max_completion_tokens
+  const gpt6Assembled = assemblePrompt({
+    sessionId: "sess_gpt6",
     card,
     persona,
     promptPreset,
-    apiPreset: { ...apiPreset, protocol: "openai", baseUrl: "https://api.openai.com/v1", model: "gpt-5.2" },
+    apiPreset: { ...apiPreset, protocol: "openai", baseUrl: "https://api.openai.com/v1", model: "gpt-6.2-astra" },
     messages: msgs,
     lorebooks: entries,
     regexScripts: scripts,
     variables: {},
     lorebookState: { stickyRemaining: {}, cooldownRemaining: {} },
     allowEnglishThinkingGlobal: true,
+    enableTrailingActionChoices: true,
+    trailingActionChoicesCount: 5,
   });
-  const gpt5Payload = gpt5Assembled.providerPayloadPreview as Record<string, unknown>;
-  assert.equal(gpt5Payload.max_completion_tokens, apiPreset.maxTokens, "GPT-5 must use max_completion_tokens");
-  assert.equal("max_tokens" in gpt5Payload, false, "GPT-5 must omit legacy max_tokens");
+  const gpt6Payload = gpt6Assembled.providerPayloadPreview as Record<string, unknown>;
+  assert.equal(gpt6Payload.max_completion_tokens, apiPreset.maxTokens, "GPT-6.2 must use max_completion_tokens");
+  assert.equal("max_tokens" in gpt6Payload, false, "GPT-6.2 must omit legacy max_tokens");
+  const gpt6SysText = gpt6Assembled.messages.map((m) => m.content).join("\n");
+  assert.match(gpt6SysText, /\*\*选项 5\*\*/, "Trailing action choices directive must include all 5 differentiated options");
+
+  // Blank-line separated **选项 1** .. **选项 5** must all parse cleanly into clickable actionChoices
+  const parsedFiveChoices = transformMessageForDisplay(
+    "月光洒在屋檐上，白狼微微侧过耳尖。\n\n**选项 1**：顺着他的话接下去，稳住眼前局面\n\n**选项 2**：先环顾四周，确认有没有暗哨\n\n**选项 3**：故意把茶盏推倒制造声响试探他\n\n**选项 4**：直接转身翻窗离开，彻底改写走向\n\n**选项 5**：靠近半步，轻轻碰了碰他发烫的耳尖",
+    []
+  );
+  assert.equal(parsedFiveChoices.actionChoices.length, 5, "Must extract all 5 blank-line separated **选项 N** items");
 
   // Google Gemini native protocol must build systemInstruction + BLOCK_NONE safetySettings & parse SSE thought/text/usage
   const geminiAssembled = assemblePrompt({

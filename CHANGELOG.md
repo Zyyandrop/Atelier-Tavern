@@ -7,6 +7,12 @@ Android `versionCode` maps monotonically via `major * 1000 + minor * 10 + patch`
 
 ## v2.x — Multi-Provider Architecture, Sealed Cards & Memory/Director Runtime
 
+### `v2.06.0` (`versionCode 2060`) — Anthropic Native, 2026-12 Live Models, 2–6 Trailing Action Choices & Mobile UI/IME Fixes
+- **Anthropic Official API + 2026-12 Live Model Presets**: Added 1-click **Anthropic Official** (`/v1/messages` with Prompt Caching), updated OpenAI (`gpt-6.2-astra` / `gpt-6.2-astra-pro` / `gpt-6.2-sol`), Google Gemini (`gemini-4-neon` / `gemini-4-hydrogen` / `gemini-4-carbon`), and xAI Grok (`grok-4.7` / `grok-4.6`) presets to real Dec 2026 IDs, and extended `max_completion_tokens` guards to GPT-6.x.
+- **Built-in Trailing Action Choices (2–6 Differentiated Options)**: Added toggle + 2–6 option count selector (default 5: 常规×2 / 意外 / 颠覆 / 亲密 / 暗线) right inside the Model Picker Sheet, and fixed blank-line separation parsing for `**选项 1**：...` lists in `regex-pipeline.ts`.
+- **Android Soft-Keyboard White-Band Fix**: Set `WindowCompat.setDecorFitsSystemWindows(getWindow(), false)` + `adjustResize` so IME height is never double-counted as a giant blank white area above the keyboard.
+- **Custom Apple-Style Selector (`AtelierSelect`) & Overflow Fixes**: Replaced ugly native Android dark `<select>` radio dialogs with frosted glass modal sheets, fixed Filter tab horizontal overflow on mobile, and added auto scroll-to-top when paging in Discover Plaza.
+
 ### `v2.05.0` (`versionCode 2050`) — OpenAI / Google Gemini Native / xAI Grok & 18+ Furry Discovery Overhaul
 - **Native Google Gemini Protocol (`protocol: "gemini"`)**: Direct AI Studio integration (`x-goog-api-key`, `systemInstruction`, `thinkingConfig`, native SSE thought/text/usage parsing, `/v1beta/models` live discovery, and full 5-category `BLOCK_NONE` safety thresholds to prevent false roleplay refusals).
 - **OpenAI, xAI Grok & Custom Relay Quick-Connect**: Added 1-click presets for **OpenAI Official** (auto `max_completion_tokens` & sampling guards for `gpt-5` / `o3` / `o4`), **Google Gemini**, **xAI Grok**, and **Custom OpenAI Relays (OneAPI / NewAPI)**, with live connection + model verification on Save.

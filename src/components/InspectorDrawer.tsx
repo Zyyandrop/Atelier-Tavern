@@ -247,7 +247,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
       </div>
 
       {/* Tab Body */}
-      <div className="flex-1 overflow-y-auto p-3.5 space-y-4">
+      <div className="flex-1 min-h-0 overflow-y-auto p-3.5 space-y-4">
         {/* MEMORY TAB (Anti-Detail-Loss 3-Layer Memory Engine) */}
         {tab === "memory" && (
           <MemoryPanel

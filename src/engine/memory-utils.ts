@@ -265,6 +265,72 @@ Keep hidden planning strictly inside <!-- ... --> and never mention it in the st
   };
 }
 
+export const TRAILING_ACTION_CHOICE_SLOTS: Array<{
+  idx: number;
+  tag: string;
+  spec: string;
+}> = [
+  {
+    idx: 1,
+    tag: "常规选项",
+    spec: "常规选项 - 最符合角色性格与当前情境的正常反应",
+  },
+  {
+    idx: 2,
+    tag: "常规选项",
+    spec: "常规选项 - 另一个合理但侧重点不同的正常行动",
+  },
+  {
+    idx: 3,
+    tag: "意外选项",
+    spec: "意外选项 - 略显出格但仍在情理之中，可能引发小波澜或开启支线",
+  },
+  {
+    idx: 4,
+    tag: "颠覆选项",
+    spec: "颠覆选项 - 完全出乎意料，将故事引向截然不同的方向",
+  },
+  {
+    idx: 5,
+    tag: "亲密选项",
+    spec: "亲密选项 - 导向浪漫、暧昧或带有性意味的互动，可能发展为更亲密的接触（遵循当前内容分级档位）",
+  },
+  {
+    idx: 6,
+    tag: "暗线选项",
+    spec: "暗线/探索选项 - 主动追查隐秘细节、环境线索或试探角色隐藏的秘密",
+  },
+];
+
+/**
+ * Builds the built-in trailing action choices output-format directive.
+ * Matches `extractTrailingActionChoices` in `regex-pipeline.ts` so every reply ends with
+ * 2-6 differentiated clickable one-tap progression options (default 5).
+ */
+export function buildTrailingActionChoicesDirective(
+  enabled: boolean,
+  count = 5
+): { label: string; content: string } | null {
+  if (!enabled) return null;
+  const clamped = Math.max(2, Math.min(6, Math.round(count || 5)));
+  const activeSlots = TRAILING_ACTION_CHOICE_SLOTS.slice(0, clamped);
+  const templateLines = activeSlots
+    .map((s) => `**选项 ${s.idx}**：[${s.spec}]`)
+    .join("\n");
+
+  return {
+    label: `🎯 内置输出格式 · 尾部行动选项（${clamped} 个差异化分支）`,
+    content: `[ATELIER TAVERN — OUTPUT FORMAT: TRAILING ACTION CHOICES (${clamped} OPTIONS)]
+At the VERY END of your visible reply (after the story prose and after any status bar, never inside <!-- ... -->), output EXACTLY ${clamped} distinct, mutually different next-step choices for {{user}} using this exact format (skip duplicating if this card already mandates its own numbered choices):
+${templateLines}
+
+Rules:
+- Strictly differentiate each option's tone and narrative direction according to its bracketed archetype above; never repeat similar actions.
+- Keep each option concise (15–55 Chinese chars), concrete, and directly usable as {{user}}'s next action or dialogue.
+- Do NOT add extra commentary or closing remarks after **选项 ${clamped}**.`,
+  };
+}
+
 export interface ExtractedReplyMemoryDeltas {
   shortTermBeat?: string;
   newAnchors: Array<{

@@ -485,6 +485,8 @@ export function App() {
           redactSealedCardIds: pool.sealedCardIds,
           sessionMemory: activeSession.memory,
           hiddenBlockMode: settings?.hiddenBlockMode || "smart",
+          enableTrailingActionChoices: settings?.enableTrailingActionChoices ?? true,
+          trailingActionChoicesCount: settings?.trailingActionChoicesCount ?? 5,
         });
 
         setSealedContextPreview(redactedPreview);
@@ -517,6 +519,8 @@ export function App() {
     settings?.allowEnglishThinkingGlobal,
     settings?.contentRating,
     settings?.hiddenBlockMode,
+    settings?.enableTrailingActionChoices,
+    settings?.trailingActionChoicesCount,
   ]);
 
   const openContextPreview = useMemo(() => {
@@ -551,6 +555,8 @@ export function App() {
       contentRating: settings?.contentRating || "12+",
       sessionMemory: activeSession.memory,
       hiddenBlockMode: settings?.hiddenBlockMode || "smart",
+      enableTrailingActionChoices: settings?.enableTrailingActionChoices ?? true,
+      trailingActionChoicesCount: settings?.trailingActionChoicesCount ?? 5,
     });
   }, [
     activeSessionHasSealed,
@@ -567,6 +573,8 @@ export function App() {
     settings?.allowEnglishThinkingGlobal,
     settings?.contentRating,
     settings?.hiddenBlockMode,
+    settings?.enableTrailingActionChoices,
+    settings?.trailingActionChoicesCount,
   ]);
 
   const contextPreview = activeSessionHasSealed ? sealedContextPreview : openContextPreview;
@@ -823,6 +831,8 @@ export function App() {
       antiLeakGuard,
       sessionMemory: sess.memory,
       hiddenBlockMode: settings?.hiddenBlockMode || "smart",
+      enableTrailingActionChoices: settings?.enableTrailingActionChoices ?? true,
+      trailingActionChoicesCount: settings?.trailingActionChoicesCount ?? 5,
     });
 
     const controller = new AbortController();
@@ -2288,6 +2298,19 @@ export function App() {
         activePresetId={settings?.activePresetId || ""}
         hiddenBlockMode={settings?.hiddenBlockMode || "smart"}
         memoryAutoArchiveSteps={settings?.memoryAutoArchiveSteps ?? 10}
+        enableTrailingActionChoices={settings?.enableTrailingActionChoices ?? true}
+        trailingActionChoicesCount={settings?.trailingActionChoicesCount ?? 5}
+        onChangeTrailingActionChoices={(enabled, count) => {
+          updateSettings({
+            enableTrailingActionChoices: enabled,
+            trailingActionChoicesCount: count,
+          });
+          notify(
+            enabled
+              ? `已开启回复尾部行动选项（每回合输出 ${count} 个差异化一键点选分支）`
+              : "已关闭回复尾部行动选项（仅输出纯正文与状态栏）"
+          );
+        }}
         onChangeHiddenBlockMode={(mode) => {
           updateSettings({ hiddenBlockMode: mode });
           const label =

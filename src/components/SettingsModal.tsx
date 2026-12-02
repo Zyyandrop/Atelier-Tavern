@@ -29,6 +29,7 @@ import type {
 } from "../types/models";
 import { makeId } from "../db/database";
 import { APP_VERSION } from "../version";
+import { AtelierSelect } from "./AtelierSelect";
 import { exportFullBackup, importFullBackup, type FullBackupPayload } from "../db/backup";
 import {
   fetchFilterConfig,
@@ -307,7 +308,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       maxTokens: 8192,
       openRouterPureLock: false,
       openRouterProviders: tpl.id === "openrouter" ? ["Google", "Amazon Bedrock", "Anthropic"] : [],
-      enablePromptCaching: tpl.id === "openrouter",
+      enablePromptCaching: tpl.id === "openrouter" || tpl.id === "anthropic_official",
       cacheTtl: "5m",
       thinkingEffort: "off",
       allowEnglishThinking: false,
@@ -430,7 +431,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-[780px] max-h-[88vh] flex flex-col rounded-2xl border shadow-2xl overflow-hidden anim-modal-pop"
+        className="w-full max-w-[780px] max-h-[88dvh] flex flex-col rounded-2xl border shadow-2xl overflow-hidden anim-modal-pop"
         style={{ background: "var(--surface)", borderColor: "var(--border)" }}
       >
         {/* Header */}
@@ -519,10 +520,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               >
                 <div className="flex flex-wrap items-center justify-between gap-1">
                   <span className="text-xs font-semibold">
-                    一键快速接入（OpenAI / Google Gemini / 国内直连 & 本地模型）
+                    一键快速接入（OpenAI / Anthropic / Google Gemini / 国内直连 & 本地模型）
                   </span>
-                  <span className="text-[10.5px]" style={{ color: "var(--muted)" }}>
-                    点一下自动填好接口地址、协议与默认模型，只需粘贴 Key
+                  <span className="text-[10.5px] leading-snug" style={{ color: "var(--muted)" }}>
+                    内置仅为快捷模型 ID 菜单（需填对应平台 API Key 或连本地 Ollama 才能调用）；填完点「保存并验证连接」可实时拉取账号最新全部模型
                   </span>
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
@@ -651,19 +652,24 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       <span className="text-[11px]" style={{ color: "var(--muted)" }}>
                         接口协议
                       </span>
-                      <select
+                      <AtelierSelect<ApiProtocol>
+                        title="选择接口协议"
+                        dataTestId="protocol"
                         value={currentPreset.protocol}
-                        onChange={(e) => {
-                          const proto = e.target.value as ApiProtocol;
+                        onChange={(proto) => {
                           const defaultUrl =
                             proto === "openrouter"
                               ? "https://openrouter.ai/api/v1"
+                              : proto === "anthropic"
+                              ? "https://api.anthropic.com/v1"
                               : proto === "gemini"
                               ? "https://generativelanguage.googleapis.com/v1beta"
                               : "https://api.openai.com/v1";
                           const defaultModel =
                             proto === "gemini"
-                              ? "gemini-2.5-pro"
+                              ? "gemini-4-neon"
+                              : proto === "anthropic"
+                              ? "claude-fable-5.2"
                               : proto === "openrouter"
                               ? "anthropic/claude-sonnet-5.5"
                               : currentPreset.model;
@@ -672,15 +678,37 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             protocol: proto,
                             baseUrl: defaultUrl,
                             model: defaultModel,
+                            enablePromptCaching: proto === "openrouter" || proto === "anthropic",
                             updatedAt: Date.now(),
                           });
                         }}
-                        className="atelier-input w-full px-2.5 py-1.5 text-xs"
-                      >
-                        <option value="openrouter">OpenRouter（国际聚合 · 缓存与账单）</option>
-                        <option value="openai">OpenAI 兼容（OpenAI / DeepSeek / Grok / 中转站）</option>
-                        <option value="gemini">Google Gemini 原生（AI Studio · 自动 BLOCK_NONE）</option>
-                      </select>
+                        options={[
+                          {
+                            value: "openrouter",
+                            label: "OpenRouter（国际聚合）",
+                            badge: "推荐",
+                            desc: "支持纯净节点锁、5m/1h 缓存省钱与真实账单余额回溯",
+                          },
+                          {
+                            value: "openai",
+                            label: "OpenAI 兼容接口",
+                            badge: "通用",
+                            desc: "适配 OpenAI GPT-6.2 / DeepSeek / Grok / 国内 Coding Plan / OneAPI 中转 / Ollama",
+                          },
+                          {
+                            value: "anthropic",
+                            label: "Anthropic 原生接口（/v1/messages）",
+                            badge: "Claude",
+                            desc: "直连 Anthropic 官方 API，支持原生 Prompt Caching 与深度思考",
+                          },
+                          {
+                            value: "gemini",
+                            label: "Google Gemini 原生（AI Studio）",
+                            badge: "防误杀",
+                            desc: "原生 v1beta 协议，自动开启全 5 项 BLOCK_NONE 安全阈值与思维链",
+                          },
+                        ]}
+                      />
                     </label>
                     <label className="space-y-1">
                       <span className="text-[11px]" style={{ color: "var(--muted)" }}>
@@ -1213,22 +1241,25 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             <code className="font-mono">usage.include</code>，静态前缀防破坏
                           </div>
                         </div>
-                      <div className="flex items-center gap-2">
-                        <select
-                          disabled={!currentPreset.enablePromptCaching}
-                          value={currentPreset.cacheTtl}
-                          onChange={(e) =>
-                            onSaveApiPreset({
-                              ...currentPreset,
-                              cacheTtl: e.target.value as CacheTtl,
-                              updatedAt: Date.now(),
-                            })
-                          }
-                          className="atelier-input px-2 py-1 text-xs"
-                        >
-                          <option value="5m">TTL 5 分钟</option>
-                          <option value="1h">TTL 1 小时</option>
-                        </select>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <div className="w-28">
+                          <AtelierSelect<CacheTtl>
+                            title="Prompt Caching 缓存时长"
+                            disabled={!currentPreset.enablePromptCaching}
+                            value={currentPreset.cacheTtl}
+                            onChange={(val) =>
+                              onSaveApiPreset({
+                                ...currentPreset,
+                                cacheTtl: val,
+                                updatedAt: Date.now(),
+                              })
+                            }
+                            options={[
+                              { value: "5m", label: "TTL 5 分钟", badge: "推荐", desc: "最省钱且兼容所有路由节点" },
+                              { value: "1h", label: "TTL 1 小时", desc: "适合长间隙慢聊，仅 Anthropic/部分节点支持" },
+                            ]}
+                          />
+                        </div>
                         <input
                           type="checkbox"
                           checked={currentPreset.enablePromptCaching}
@@ -1245,29 +1276,32 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     </div>
 
                     <div className="flex items-center justify-between gap-2 pt-2 border-t" style={{ borderColor: "var(--border)" }}>
-                      <div>
+                      <div className="min-w-0 flex-1">
                         <div className="text-xs font-semibold">思考深度（Thinking Effort）</div>
                         <div className="text-[11px]" style={{ color: "var(--muted)" }}>
                           模型返回的 thinking / reasoning_content 自动折叠在回复顶部
                         </div>
                       </div>
-                      <select
-                        value={currentPreset.thinkingEffort}
-                        onChange={(e) =>
-                          onSaveApiPreset({
-                            ...currentPreset,
-                            thinkingEffort: e.target.value as ThinkingEffort,
-                            updatedAt: Date.now(),
-                          })
-                        }
-                        className="atelier-input px-2.5 py-1 text-xs"
-                      >
-                        <option value="off">关闭</option>
-                        <option value="low">Low (1024)</option>
-                        <option value="medium">Medium (4096)</option>
-                        <option value="high">High (10240)</option>
-                        <option value="max">Max (20480)</option>
-                      </select>
+                      <div className="w-32 shrink-0">
+                        <AtelierSelect<ThinkingEffort>
+                          title="思考深度（Thinking Effort）"
+                          value={currentPreset.thinkingEffort}
+                          onChange={(val) =>
+                            onSaveApiPreset({
+                              ...currentPreset,
+                              thinkingEffort: val,
+                              updatedAt: Date.now(),
+                            })
+                          }
+                          options={[
+                            { value: "off", label: "关闭", desc: "直出正文，响应最快、输出费最低" },
+                            { value: "low", label: "Low (1024)", desc: "轻量推演，适合日常流畅剧情" },
+                            { value: "medium", label: "Medium (4096)", badge: "推荐", desc: "长篇剧情与伏笔逻辑均衡" },
+                            { value: "high", label: "High (10240)", desc: "深度悬疑推演与复杂大世界" },
+                            { value: "max", label: "Max (20480)", desc: "极限推理预算，耗时与开销较高" },
+                          ]}
+                        />
+                      </div>
                     </div>
 
                     <label className="flex items-center justify-between gap-2 pt-2 border-t cursor-pointer" style={{ borderColor: "var(--border)" }}>
@@ -1674,101 +1708,118 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             <div className="space-y-4">
               {/* Small Model Translator + Anti-Fake-Furry Semantic Auditor Card */}
               <div
-                className="p-3.5 rounded-xl border space-y-3"
+                className="p-3.5 rounded-xl border space-y-3 overflow-x-hidden"
                 style={{ background: "var(--surface-2)", borderColor: "var(--border)" }}
               >
-                <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="space-y-2 min-w-0">
                   <div>
                     <div className="text-xs font-semibold">
                       自动中文翻译层 · 防套皮鉴兽小模型 & 分词器
                     </div>
-                    <div className="text-[11px]" style={{ color: "var(--muted)" }}>
+                    <div className="text-[11px] leading-snug" style={{ color: "var(--muted)" }}>
                       自动将英文卡翻译为简体中文，并语义识别拦截人类猫耳/魔法少女等套皮卡
                     </div>
                   </div>
-                  <select
+                  <AtelierSelect<SmallModelMode>
+                    title="选择鉴兽与翻译小模型引擎"
                     value={smallModelConfig.mode}
-                    onChange={(e) =>
-                      onUpdateSmallModelConfig({
-                        mode: e.target.value as SmallModelMode,
-                      })
-                    }
-                    className="atelier-input px-2.5 py-1 text-xs"
-                  >
-                    <option value="auto">智能自动（有 Key 用轻模型，无 Key 免费兜底）</option>
-                    <option value="openrouter_small">OpenRouter 超便宜小模型（Qwen 7B / Flash Lite）</option>
-                    <option value="local_ollama">本机 Ollama 轻量小模型（完全免费离线）</option>
-                    <option value="free_builtin">零 Key 内置反套皮规则 + 免费翻译</option>
-                  </select>
+                    onChange={(val) => onUpdateSmallModelConfig({ mode: val })}
+                    options={[
+                      {
+                        value: "auto",
+                        label: "智能自动（有 Key 用轻模型，无 Key 免费兜底）",
+                        badge: "推荐",
+                        desc: "优先调用已配轻模型，未配 Key 时自动走零费用内置翻译与规则",
+                      },
+                      {
+                        value: "openrouter_small",
+                        label: "OpenRouter 超便宜小模型（Qwen 7B / Flash Lite）",
+                        desc: "单次批处理约 $0.0001，翻译和语义鉴兽最准确",
+                      },
+                      {
+                        value: "local_ollama",
+                        label: "本机 Ollama 轻量小模型（完全免费离线）",
+                        desc: "零费用调用本地 Ollama 模型执行翻译、鉴兽与长期记忆归档",
+                      },
+                      {
+                        value: "free_builtin",
+                        label: "零 Key 内置反套皮规则 + 免费翻译",
+                        desc: "完全不消耗任何 API 额度",
+                      },
+                    ]}
+                  />
                 </div>
 
-                <div className="flex flex-wrap gap-4 text-xs">
-                  <label className="inline-flex items-center gap-2 cursor-pointer">
+                <div className="flex flex-wrap gap-3.5 text-xs">
+                  <label className="inline-flex items-start gap-2 cursor-pointer">
                     <input
                       type="checkbox"
                       checked={smallModelConfig.autoTranslateZh}
                       onChange={(e) =>
                         onUpdateSmallModelConfig({ autoTranslateZh: e.target.checked })
                       }
-                      className="accent-[var(--accent)]"
+                      className="mt-0.5 accent-[var(--accent)] shrink-0"
                     />
                     <span>系统为中文时自动翻译所有英文卡标题、简介与标签</span>
                   </label>
-                  <label className="inline-flex items-center gap-2 cursor-pointer">
+                  <label className="inline-flex items-start gap-2 cursor-pointer">
                     <input
                       type="checkbox"
                       checked={smallModelConfig.strictAntiFakeFurry}
                       onChange={(e) =>
                         onUpdateSmallModelConfig({ strictAntiFakeFurry: e.target.checked })
                       }
-                      className="accent-[var(--accent)]"
+                      className="mt-0.5 accent-[var(--accent)] shrink-0"
                     />
                     <span>严格防套皮鉴兽（拦截猫耳娘 / 兽耳人类 / 非纯兽同人）</span>
                   </label>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs pt-2 border-t" style={{ borderColor: "var(--border)" }}>
-                  <label className="space-y-1">
-                    <span className="text-[11px] font-medium" style={{ color: "var(--text-2)" }}>
+                  <div className="space-y-1 min-w-0">
+                    <span className="text-[11px] font-medium block" style={{ color: "var(--text-2)" }}>
                       广场画风审美标准
                     </span>
-                    <select
+                    <AtelierSelect<"asian_kemono" | "all_furry">
+                      title="广场画风审美标准"
                       value={smallModelConfig.styleStandard || "asian_kemono"}
-                      onChange={(e) =>
-                        onUpdateSmallModelConfig({
-                          styleStandard: e.target.value as "asian_kemono" | "all_furry",
-                        })
-                      }
-                      className="atelier-input w-full px-2.5 py-1.5 text-xs"
-                    >
-                      <option value="asian_kemono">东亚/雄兽深剧优先（Kemono/Bara/东方龙，屏蔽美式卡通与兽耳娘）</option>
-                      <option value="all_furry">全部纯兽风格（仅拦截套皮兽耳娘，不限欧美/日系）</option>
-                    </select>
-                  </label>
-                  <label className="space-y-1">
-                    <span className="text-[11px] font-medium" style={{ color: "var(--text-2)" }}>
+                      onChange={(val) => onUpdateSmallModelConfig({ styleStandard: val })}
+                      options={[
+                        {
+                          value: "asian_kemono",
+                          label: "东亚/雄兽深剧优先（Kemono / Bara）",
+                          badge: "推荐",
+                          desc: "优先推东亚画风、雄兽、东方龙与深度剧情，屏蔽美式卡通与兽耳娘",
+                        },
+                        {
+                          value: "all_furry",
+                          label: "全部纯兽风格（不限欧美/日系）",
+                          desc: "仅拦截套皮兽耳娘，展示欧美与日系全部纯兽人卡",
+                        },
+                      ]}
+                    />
+                  </div>
+                  <div className="space-y-1 min-w-0">
+                    <span className="text-[11px] font-medium block" style={{ color: "var(--text-2)" }}>
                       默认精致度门槛（防轻量无剧情小卡）
                     </span>
-                    <select
+                    <AtelierSelect<"all" | "S" | "A" | "B">
+                      title="默认精致度门槛"
                       value={smallModelConfig.minCraftTier || "A"}
-                      onChange={(e) =>
-                        onUpdateSmallModelConfig({
-                          minCraftTier: e.target.value as "all" | "S" | "A" | "B",
-                        })
-                      }
-                      className="atelier-input w-full px-2.5 py-1.5 text-xs"
-                    >
-                      <option value="S">仅 S 级 · 典藏长篇（约 8,000~10,000+ 字级）</option>
-                      <option value="A">A 级以上 · 深度剧情（推荐，过滤轻量小卡）</option>
-                      <option value="B">B 级以上 · 标准互动</option>
-                      <option value="all">全部体量（含 C 级轻量小卡）</option>
-                    </select>
-                  </label>
+                      onChange={(val) => onUpdateSmallModelConfig({ minCraftTier: val })}
+                      options={[
+                        { value: "S", label: "仅 S 级 · 典藏长篇", desc: "约 8,000~10,000+ 字级超厚设定" },
+                        { value: "A", label: "A 级以上 · 深度剧情", badge: "推荐", desc: "过滤轻量闲聊小卡，18+ 模式下自动放宽" },
+                        { value: "B", label: "B 级以上 · 标准互动", desc: "保留中体量高人气角色卡与成人兽人卡" },
+                        { value: "all", label: "全部体量（含 C 级轻量小卡）", desc: "不做字数门槛拦截，展示全部命中卡片" },
+                      ]}
+                    />
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs pt-1 border-t" style={{ borderColor: "var(--border)" }}>
-                  <label className="space-y-1">
-                    <span className="text-[11px]" style={{ color: "var(--muted)" }}>
+                  <label className="space-y-1 min-w-0">
+                    <span className="text-[11px] block" style={{ color: "var(--muted)" }}>
                       OpenRouter 轻量小模型 ID（约 $0.0001 / 批）
                     </span>
                     <input
@@ -1776,22 +1827,22 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       onChange={(e) =>
                         onUpdateSmallModelConfig({ openRouterSmallModel: e.target.value })
                       }
-                      placeholder="qwen/qwen-2.5-7b-instruct"
-                      className="atelier-input w-full px-2.5 py-1.5 text-xs font-mono"
+                      placeholder="google/gemini-3.8-flash"
+                      className="atelier-input w-full min-w-0 px-2.5 py-1.5 text-xs font-mono"
                     />
                   </label>
-                  <label className="space-y-1">
-                    <span className="text-[11px]" style={{ color: "var(--muted)" }}>
-                      本机 Ollama 小模型（如 qwen2.5:1.5b · 可先运行 ollama pull）
+                  <div className="space-y-1 min-w-0">
+                    <span className="text-[11px] block" style={{ color: "var(--muted)" }}>
+                      本机 Ollama 小模型（如 qwen3:4b · 可先运行 ollama pull）
                     </span>
-                    <div className="flex items-center gap-1.5">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 min-w-0">
                       <input
                         value={smallModelConfig.localModel}
                         onChange={(e) =>
                           onUpdateSmallModelConfig({ localModel: e.target.value })
                         }
-                        placeholder="qwen2.5:1.5b"
-                        className="atelier-input flex-1 px-2.5 py-1.5 text-xs font-mono"
+                        placeholder="qwen3:4b"
+                        className="atelier-input w-full min-w-0 px-2.5 py-1.5 text-xs font-mono"
                       />
                       <input
                         value={smallModelConfig.localBaseUrl}
@@ -1799,10 +1850,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           onUpdateSmallModelConfig({ localBaseUrl: e.target.value })
                         }
                         placeholder="http://127.0.0.1:11434/v1"
-                        className="atelier-input flex-1 px-2.5 py-1.5 text-xs font-mono"
+                        className="atelier-input w-full min-w-0 px-2.5 py-1.5 text-xs font-mono"
                       />
                     </div>
-                  </label>
+                  </div>
                 </div>
               </div>
 

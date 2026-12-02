@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   AlertCircle,
   Ban,
@@ -145,6 +145,11 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
   const [tagInput, setTagInput] = useState(workshopTag || "atelier-furry");
   const [page, setPage] = useState(1);
   const [jumpPageInput, setJumpPageInput] = useState("");
+  const listScrollRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    listScrollRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+  }, [page]);
   const [loading, setLoading] = useState(false);
   const [data, setData] = useState<DiscoverSearchResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -967,7 +972,10 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
       </header>
 
       {/* Main Text-First Feed */}
-      <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-5 pb-20 lg:pb-6">
+      <div
+        ref={listScrollRef}
+        className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 py-5 pb-20 lg:pb-6"
+      >
         <div className="max-w-[980px] mx-auto space-y-3">
           {error && (
             <div

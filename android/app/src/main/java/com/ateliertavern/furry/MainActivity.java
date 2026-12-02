@@ -18,6 +18,10 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(AtelierHttpPlugin.class);
         super.onCreate(savedInstanceState);
 
+        // Take sole ownership of edge-to-edge system bar + IME insets so Android never
+        // double-resizes the window on top of our padding (fixes giant white blank band above keyboard).
+        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+
         // Clean light status/navigation bar with dark readable icons
         int surfaceBg = Color.parseColor("#F5F5F7");
         getWindow().setStatusBarColor(surfaceBg);

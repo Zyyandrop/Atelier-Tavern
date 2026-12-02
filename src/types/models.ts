@@ -452,6 +452,10 @@ export interface AppSettings {
   hiddenBlockMode?: HiddenBlockMode;
   /** Auto incremental long-term archive cadence in steps (0 = manual only, default 10) */
   memoryAutoArchiveSteps?: number;
+  /** Built-in output format toggle: append clickable trailing action choices at the end of replies */
+  enableTrailingActionChoices?: boolean;
+  /** Number of trailing action choices to generate (2 to 6, default 5) */
+  trailingActionChoicesCount?: number;
   /** Migration marker confirming zero-preset clean slate upgrade ran */
   cleanSlateV1?: boolean;
 }

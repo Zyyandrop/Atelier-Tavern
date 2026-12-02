@@ -19,6 +19,7 @@ import { evaluateMacros } from "./macros";
 import { evaluateLorebooks } from "./lorebook";
 import {
   buildHiddenBlockDirectorDirective,
+  buildTrailingActionChoicesDirective,
   buildMemoryPromptSection,
   cardHasCustomHiddenDirector,
   selectActiveWindowMessages,
@@ -57,6 +58,10 @@ export interface AssembleInput {
   sessionMemory?: SessionMemoryState | null;
   /** TA native hidden-block director protocol mode: smart | slim | raw */
   hiddenBlockMode?: HiddenBlockMode;
+  /** Built-in output format: append 2-6 clickable trailing action choices */
+  enableTrailingActionChoices?: boolean;
+  /** Number of trailing action choices (2-6, default 5) */
+  trailingActionChoicesCount?: number;
 }
 
 const HARD_BOUNDARY_RULE = `[STRICT NARRATIVE & BOUNDARY DIRECTIVE]
@@ -223,6 +228,8 @@ export function assemblePrompt(input: AssembleInput): AssembledPromptPreview {
     redactSealedCardIds,
     sessionMemory,
     hiddenBlockMode = "smart",
+    enableTrailingActionChoices = true,
+    trailingActionChoicesCount = 5,
   } = input;
 
   const isRedactingCard = (cardId?: string | null): boolean =>
@@ -477,6 +484,18 @@ export function assemblePrompt(input: AssembleInput): AssembledPromptPreview {
         });
       }
 
+      const trailingChoicesDirective = buildTrailingActionChoicesDirective(
+        enableTrailingActionChoices,
+        trailingActionChoicesCount
+      );
+      if (trailingChoicesDirective) {
+        assembled.push({
+          role: "system",
+          content: runStaticMacro(trailingChoicesDirective.content),
+          sourceLabel: trailingChoicesDirective.label,
+        });
+      }
+
       if (memoryBlock.text) {
         assembled.push({
           role: "system",
@@ -672,7 +691,7 @@ export function buildProviderRequestBody(
   const isClaude5Model = /claude-(?:fable|opus|sonnet|haiku)-5/i.test(preset.model);
   const isOpenAiReasoningModel =
     preset.protocol === "openai" &&
-    /^(?:openai\/)?(?:o[134](?:-|$)|gpt-5)/i.test(preset.model.trim());
+    /^(?:openai\/)?(?:o[134](?:-|$)|gpt-[56])/i.test(preset.model.trim());
   const isStrictOSeriesModel =
     preset.protocol === "openai" && /^(?:openai\/)?o[134](?:-|$)/i.test(preset.model.trim());
   const useCaching =

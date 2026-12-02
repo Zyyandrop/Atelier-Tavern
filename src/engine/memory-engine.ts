@@ -14,6 +14,7 @@ import { stripHiddenForPreview } from "./regex-pipeline";
 export {
   MEMORY_ANCHOR_CATEGORIES,
   buildHiddenBlockDirectorDirective,
+  buildTrailingActionChoicesDirective,
   buildMemoryPromptSection,
   cardHasCustomHiddenDirector,
   createDefaultSessionMemory,

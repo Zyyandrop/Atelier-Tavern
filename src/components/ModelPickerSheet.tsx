@@ -19,6 +19,7 @@ import {
   presetNeedsApiKey,
 } from "../engine/provider-catalog";
 import { fetchOpenRouterModels, fetchProviderModels } from "../engine/platform-http";
+import { TRAILING_ACTION_CHOICE_SLOTS } from "../engine/memory-utils";
 
 interface ModelPickerSheetProps {
   open: boolean;
@@ -26,6 +27,9 @@ interface ModelPickerSheetProps {
   activePresetId: string;
   hiddenBlockMode: HiddenBlockMode;
   memoryAutoArchiveSteps: number;
+  enableTrailingActionChoices: boolean;
+  trailingActionChoicesCount: number;
+  onChangeTrailingActionChoices: (enabled: boolean, count: number) => void;
   onChangeHiddenBlockMode: (mode: HiddenBlockMode) => void;
   onChangeMemoryAutoArchiveSteps: (steps: number) => void;
   onClose: () => void;
@@ -113,6 +117,9 @@ export const ModelPickerSheet: React.FC<ModelPickerSheetProps> = ({
   activePresetId,
   hiddenBlockMode,
   memoryAutoArchiveSteps,
+  enableTrailingActionChoices,
+  trailingActionChoicesCount,
+  onChangeTrailingActionChoices,
   onChangeHiddenBlockMode,
   onChangeMemoryAutoArchiveSteps,
   onClose,
@@ -213,7 +220,7 @@ export const ModelPickerSheet: React.FC<ModelPickerSheetProps> = ({
       <div
         data-model-picker-sheet="true"
         onClick={(e) => e.stopPropagation()}
-        className="w-full sm:max-w-[560px] max-h-[88vh] flex flex-col rounded-t-3xl sm:rounded-2xl border shadow-2xl overflow-hidden anim-sheet-up sm:anim-modal-pop"
+        className="w-full sm:max-w-[560px] max-h-[88dvh] flex flex-col rounded-t-3xl sm:rounded-2xl border shadow-2xl overflow-hidden anim-sheet-up sm:anim-modal-pop"
         style={{ background: "var(--surface)", borderColor: "var(--border)" }}
       >
         {/* Header */}
@@ -779,6 +786,72 @@ export const ModelPickerSheet: React.FC<ModelPickerSheetProps> = ({
               每步回复后 0 消耗自动捕获「本步短记」与「📌 细节锚点」；满设定步数时优先用轻量小模型增量追加 1 条长期章节，老章节永不覆写。
             </p>
           </div>
+          {/* Quick-Tune 6: Trailing Action Choices (Toggle + 2-6 Count Selector) */}
+          <div className="space-y-1.5" data-picker-trailing-choices="true">
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <span className="font-semibold">回复尾部行动选项（下一步点选分支）</span>
+              <button
+                type="button"
+                data-trailing-choices-toggle="true"
+                onClick={() =>
+                  onChangeTrailingActionChoices(
+                    !enableTrailingActionChoices,
+                    trailingActionChoicesCount
+                  )
+                }
+                className="px-2.5 py-0.5 rounded-full border text-[10.5px] font-semibold cursor-pointer anim-press shrink-0"
+                style={{
+                  background: enableTrailingActionChoices
+                    ? "var(--accent)"
+                    : "var(--surface-2)",
+                  borderColor: enableTrailingActionChoices
+                    ? "transparent"
+                    : "var(--border-strong)",
+                  color: enableTrailingActionChoices ? "#ffffff" : "var(--muted)",
+                }}
+              >
+                {enableTrailingActionChoices
+                  ? `已开启 · ${trailingActionChoicesCount} 个选项`
+                  : "已关闭"}
+              </button>
+            </div>
+            {enableTrailingActionChoices ? (
+              <>
+                <div className="grid grid-cols-5 gap-1">
+                  {[2, 3, 4, 5, 6].map((cnt) => {
+                    const sel = trailingActionChoicesCount === cnt;
+                    return (
+                      <button
+                        key={cnt}
+                        type="button"
+                        data-trailing-choices-count={cnt}
+                        onClick={() => onChangeTrailingActionChoices(true, cnt)}
+                        className="py-1.5 px-1 rounded-xl border text-[11px] font-medium cursor-pointer anim-press"
+                        style={{
+                          background: sel ? "var(--accent-soft)" : "var(--surface-2)",
+                          borderColor: sel ? "var(--accent)" : "var(--border)",
+                          color: sel ? "var(--accent)" : "var(--text)",
+                        }}
+                      >
+                        {cnt} 个{cnt === 5 ? " ★" : ""}
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="text-[10.5px] leading-relaxed" style={{ color: "var(--muted)" }}>
+                  差异化梯度：
+                  {TRAILING_ACTION_CHOICE_SLOTS.slice(0, trailingActionChoicesCount)
+                    .map((s) => `${s.idx}.${s.tag}`)
+                    .join(" · ")}
+                  （自动解析为底部一键点选按钮，也可自由输入）。
+                </p>
+              </>
+            ) : (
+              <p className="text-[10.5px] leading-relaxed" style={{ color: "var(--muted)" }}>
+                已关闭内置尾部选项指令；仅在角色卡自身要求时输出选项。
+              </p>
+            )}
+          </div>
         </div>
 
         {/* Sticky Bottom Confirm Bar */}
@@ -794,7 +867,7 @@ export const ModelPickerSheet: React.FC<ModelPickerSheetProps> = ({
             }}
             className="atelier-btn px-3 py-2.5 text-xs shrink-0"
           >
-            <Settings className="w-3.5 h-3.5" /> 接入国内 API / 设置
+            <Settings className="w-3.5 h-3.5" /> 接入 API / 设置
           </button>
           <button
             type="button"
