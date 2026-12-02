@@ -18,6 +18,7 @@ import type {
   ApiPreset,
   ApiProtocol,
   CacheTtl,
+  ContentRating,
   CurrencyRates,
   DiscoverFilterConfig,
   DisplayCurrency,
@@ -68,6 +69,8 @@ interface SettingsModalProps {
   showMessageCostBar: boolean;
   modelPriceTable: ModelPriceEntry[];
   smallModelConfig: SmallModelHelperConfig;
+  contentRating?: ContentRating;
+  onChangeContentRating?: (rating: ContentRating) => void;
   openRouterCredits: OpenRouterCreditsInfo | null;
   onSyncActiveCredits?: (credits: OpenRouterCreditsInfo | null) => void;
   onUpdateSmallModelConfig: (patch: Partial<SmallModelHelperConfig>) => void;
@@ -97,6 +100,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   showMessageCostBar,
   modelPriceTable,
   smallModelConfig,
+  contentRating = "12+",
+  onChangeContentRating,
   openRouterCredits,
   onSyncActiveCredits,
   onUpdateSmallModelConfig,
@@ -194,12 +199,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       onSaveApiPreset(updated);
       onSelectApiPreset(updated.id);
 
-      if (!cleanedKey) {
+      if (!cleanedKey && presetNeedsApiKey(updated)) {
+        const tpl = detectProviderTemplate(updated);
         setSubmitStatus({
           kind: "warn",
-          text: "配置已保存，但尚未填写 API Key（请先粘贴 sk-or-...）",
+          text: `配置已保存，但尚未填写 API Key（${tpl?.keyHint || "请粘贴对应平台 Key"}）`,
         });
-        onNotify("配置已保存，请记得填入 OpenRouter API Key。");
+        onNotify(`配置已保存，请记得填入 ${tpl?.shortName || updated.name} 的 API Key。`);
         return;
       }
 
@@ -224,11 +230,25 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           onNotify("已保存到本地（未能读取 OpenRouter 余额，请核对 Key 或网络）。");
         }
       } else {
-        setSubmitStatus({
-          kind: "ok",
-          text: `已保存自定义节点并设为当前调用模型：${updated.model}`,
-        });
-        onNotify(`已保存并启用节点：${updated.name}`);
+        const probe = await fetchProviderModels(updated);
+        if (probe.ok && probe.models.length > 0) {
+          onSaveApiPreset({
+            ...updated,
+            cachedModels: probe.models,
+            updatedAt: Date.now(),
+          });
+          setSubmitStatus({
+            kind: "ok",
+            text: `已连接验证通过（实时发现 ${probe.models.length} 个可用模型）· 当前调用：${updated.model}`,
+          });
+          onNotify(`${updated.name} 已验证通过，实时拉取了 ${probe.models.length} 个模型！`);
+        } else {
+          setSubmitStatus({
+            kind: "ok",
+            text: `已保存并启用「${updated.name}」· 当前调用模型：${updated.model}`,
+          });
+          onNotify(`已保存并启用节点：${updated.name}`);
+        }
       }
     } finally {
       setSubmittingApi(false);
@@ -353,7 +373,19 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     try {
       const saved = await saveFilterConfig(next);
       setFilterCfg(saved);
-      onNotify("净网与 Furry 过滤规则已保存并实时生效。");
+      // Keep global content rating synced when user toggles NSFW lock in Settings
+      if (onChangeContentRating) {
+        if (!saved.blockNsfw && (contentRating === "12+" || contentRating === "16+")) {
+          onChangeContentRating("18+");
+        } else if (saved.blockNsfw && (contentRating === "18+" || contentRating === "18+_intense")) {
+          onChangeContentRating("12+");
+        }
+      }
+      onNotify(
+        saved.blockNsfw
+          ? "净网与 Furry 过滤规则已保存（已锁定全年龄，缓存已刷新）。"
+          : "已放行 18+ 成人兽人卡池并刷新广场缓存！"
+      );
     } finally {
       setSavingFilter(false);
     }
@@ -487,10 +519,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               >
                 <div className="flex flex-wrap items-center justify-between gap-1">
                   <span className="text-xs font-semibold">
-                    一键快速接入（国内 Coding Plan / DeepSeek / 本地开源模型）
+                    一键快速接入（OpenAI / Google Gemini / 国内直连 & 本地模型）
                   </span>
                   <span className="text-[10.5px]" style={{ color: "var(--muted)" }}>
-                    点一下自动填好地址与默认模型，只需粘 Key
+                    点一下自动填好接口地址、协议与默认模型，只需粘贴 Key
                   </span>
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
@@ -502,7 +534,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         type="button"
                         data-quick-provider={tpl.id}
                         onClick={() => handleQuickAddProvider(tpl)}
-                        className="px-2.5 py-2 rounded-xl border text-left cursor-pointer anim-press flex items-center justify-between gap-1.5 min-w-0"
+                        className="px-2.5 py-2 rounded-xl border text-left cursor-pointer anim-press flex flex-col items-start gap-1 min-w-0"
                         style={{
                           background: activeTpl ? "var(--accent-soft)" : "var(--surface)",
                           borderColor: activeTpl ? "var(--accent)" : "var(--border)",
@@ -510,11 +542,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         }}
                         title={tpl.desc}
                       >
-                        <span className="text-[11.5px] font-semibold truncate">
+                        <span className="text-[12px] font-semibold leading-tight w-full truncate">
                           {tpl.shortName}
                         </span>
                         <span
-                          className="text-[9.5px] px-1.5 py-0.5 rounded-full shrink-0"
+                          className="text-[9.5px] px-1.5 py-0.5 rounded-full leading-none"
                           style={{
                             background:
                               tpl.region === "local"
@@ -626,18 +658,28 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           const defaultUrl =
                             proto === "openrouter"
                               ? "https://openrouter.ai/api/v1"
+                              : proto === "gemini"
+                              ? "https://generativelanguage.googleapis.com/v1beta"
                               : "https://api.openai.com/v1";
+                          const defaultModel =
+                            proto === "gemini"
+                              ? "gemini-2.5-pro"
+                              : proto === "openrouter"
+                              ? "anthropic/claude-sonnet-5.5"
+                              : currentPreset.model;
                           onSaveApiPreset({
                             ...currentPreset,
                             protocol: proto,
                             baseUrl: defaultUrl,
+                            model: defaultModel,
                             updatedAt: Date.now(),
                           });
                         }}
                         className="atelier-input w-full px-2.5 py-1.5 text-xs"
                       >
-                        <option value="openrouter">OpenRouter（推荐 · 支持纯净节点锁定与缓存）</option>
-                        <option value="openai">OpenAI 兼容接口（自定义中转）</option>
+                        <option value="openrouter">OpenRouter（国际聚合 · 缓存与账单）</option>
+                        <option value="openai">OpenAI 兼容（OpenAI / DeepSeek / Grok / 中转站）</option>
+                        <option value="gemini">Google Gemini 原生（AI Studio · 自动 BLOCK_NONE）</option>
                       </select>
                     </label>
                     <label className="space-y-1">
@@ -1813,7 +1855,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     }
                     className="accent-[var(--accent)]"
                   />
-                  <span>后端锁死上游 nsfw=false / nsfl=false</span>
+                  <span>
+                    锁死上游全年龄（取消勾选并保存后自动解锁 18+ 成人兽人卡池）
+                  </span>
                 </label>
                 <label className="inline-flex items-center gap-2 cursor-pointer">
                   <input
@@ -1845,9 +1889,36 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </label>
               </div>
 
+              {/* Optional Chub.ai Personal API Key to unlock gated 18+/NSFL catalog */}
+              <div
+                className="p-3 rounded-xl border space-y-1.5 text-xs"
+                style={{ background: "var(--surface-2)", borderColor: "var(--border)" }}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-1">
+                  <span className="font-semibold">
+                    Chub.ai 18+ 解锁 Key（选填 · 仅存本机）
+                  </span>
+                  <span className="text-[10.5px]" style={{ color: "var(--accent)" }}>
+                    当前全站分级：{contentRating === "18+_intense" ? "18+ 慎选" : contentRating}
+                  </span>
+                </div>
+                <p className="text-[11px] leading-relaxed" style={{ color: "var(--muted)" }}>
+                  Chub.ai 与 WyvernChat 对匿名访客会默认隐藏部分高尺度显式 18+ 卡；不填也能通过 Pygmalion 成人池与 Bara/高张力词拉卡，填入你的免费 Chub 账号 Key（CH-xxx）后可解锁 Chub 全量 18+ / NSFL 成人兽人库。
+                </p>
+                <input
+                  type="password"
+                  value={filterCfg.chubApiKey || ""}
+                  onChange={(e) =>
+                    setFilterCfg({ ...filterCfg, chubApiKey: e.target.value })
+                  }
+                  placeholder="可选：粘贴 Chub.ai 账号 API Key（CH-...），留空则使用匿名模式"
+                  className="atelier-input w-full px-3 py-1.5 text-xs font-mono"
+                />
+              </div>
+
               <div className="space-y-2">
                 <div className="text-xs font-semibold">
-                  防漏标黄卡语义黑名单（{filterCfg.blacklist.length} 个词条，命中即后端剔除）
+                  净网模式语义黑名单（{filterCfg.blacklist.length} 个词条 · 仅 12+/16+ 生效，18+ 自动放行）
                 </div>
                 <div className="flex items-center gap-2">
                   <input
@@ -1971,21 +2042,22 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         {/* Sticky Footer Submit Bar on API Tab */}
         {tab === "api" && currentPreset && (
           <div
-            className="px-5 py-3 border-t flex flex-wrap items-center justify-between gap-2 shrink-0"
+            className="px-4 sm:px-5 py-3 border-t flex flex-col sm:flex-row sm:items-center justify-between gap-2 shrink-0"
             style={{ background: "var(--surface)", borderColor: "var(--border)" }}
           >
-            <div className="text-[11px] min-w-0 flex-1">
+            <div className="text-[11px] min-w-0 sm:flex-1 leading-snug">
               {submitStatus.kind === "ok" ? (
                 <span style={{ color: "var(--success)" }}>{submitStatus.text}</span>
               ) : submitStatus.kind === "warn" ? (
                 <span style={{ color: "var(--warn)" }}>{submitStatus.text}</span>
               ) : (
                 <span style={{ color: "var(--muted)" }}>
-                  填完 API Key 后点击右侧按钮即可保存并立即验证 OpenRouter 连接与余额
+                  填完 Key 后点击「保存并验证连接」即可自动校验{" "}
+                  {detectProviderTemplate(currentPreset)?.shortName || currentPreset.name} 并拉取可用模型
                 </span>
               )}
             </div>
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center justify-end gap-2 shrink-0">
               <button
                 type="button"
                 onClick={onClose}

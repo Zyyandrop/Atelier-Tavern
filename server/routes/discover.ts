@@ -49,7 +49,9 @@ discoverRoute.get("/search", async (c) => {
   const minCraftTier: "all" | "S" | "A" | "B" =
     tierRaw === "S" || tierRaw === "A" || tierRaw === "B" ? tierRaw : "all";
   const ratingRaw = (c.req.query("contentRating") || "12+").trim();
-  const allowNsfw = ratingRaw === "18+" || ratingRaw === "18+_intense";
+  const allowNsfw =
+    ratingRaw === "18+" || ratingRaw === "18+_intense" || !config.blockNsfw;
+  const allowNsfl = ratingRaw === "18+_intense";
   const sortRaw = (c.req.query("sort") || "depth").trim();
   const sort: DiscoverSearchParams["sort"] =
     sortRaw === "popular" || sortRaw === "latest" || sortRaw === "random"
@@ -80,6 +82,10 @@ discoverRoute.get("/search", async (c) => {
     styleStandard,
     minCraftTier,
     ratingRaw,
+    allowNsfw,
+    allowNsfl,
+    minTokens: config.minTokens,
+    hasChubKey: Boolean(config.chubApiKey),
     sort,
     requireLorebook,
     requireFurryOnly,
@@ -117,6 +123,8 @@ discoverRoute.get("/search", async (c) => {
     styleStandard,
     minCraftTier,
     allowNsfw,
+    allowNsfl,
+    chubApiKey: config.chubApiKey,
     sort,
     page: 1,
     limit,
@@ -164,10 +172,26 @@ discoverRoute.get("/search", async (c) => {
   });
 
   // Compact & filter ENTIRE aggregated pool BEFORE paginating -> zero empty pages!
-  const effectiveMinTokens = workshopTag ? Math.min(config.minTokens, 200) : config.minTokens;
+  const effectiveMinTokens = workshopTag
+    ? Math.min(config.minTokens, 200)
+    : allowNsfw
+    ? Math.min(config.minTokens, 350)
+    : config.minTokens;
   const effectiveFilterConfig = allowNsfw
-    ? { ...config, minTokens: effectiveMinTokens, blockNsfw: false, blacklist: ["nsfl", "gore"] }
+    ? {
+        ...config,
+        minTokens: effectiveMinTokens,
+        blockNsfw: false,
+        blacklist: allowNsfl ? [] : ["nsfl", "gore"],
+      }
     : { ...config, minTokens: effectiveMinTokens };
+  // In 18+ mode, relax default A-tier gate to B-tier so popular 600-1400 token adult Furry cards are kept
+  const effectiveCraftTier =
+    workshopTag
+      ? "all"
+      : allowNsfw && minCraftTier === "A"
+      ? "B"
+      : minCraftTier;
   const cleaned = runCleanFilterPipeline(
     rawCombined,
     effectiveFilterConfig,
@@ -175,7 +199,8 @@ discoverRoute.get("/search", async (c) => {
       requireLorebook: workshopTag ? false : requireLorebook,
       requireFurryOnly,
       styleStandard,
-      minCraftTier: workshopTag ? "all" : minCraftTier,
+      minCraftTier: effectiveCraftTier,
+      preferNsfw: allowNsfw,
       genre,
       species,
       gender,

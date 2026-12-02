@@ -184,7 +184,7 @@ export interface PromptPreset {
   updatedAt: number;
 }
 
-export type ApiProtocol = "openrouter" | "anthropic" | "openai";
+export type ApiProtocol = "openrouter" | "anthropic" | "openai" | "gemini";
 export type ThinkingEffort = "off" | "low" | "medium" | "high" | "max";
 export type CacheTtl = "5m" | "1h";
 
@@ -508,6 +508,8 @@ export interface DiscoverFilterConfig {
   requireFurryOnly: boolean;
   blockNsfw: boolean;
   blacklist: string[];
+  /** Optional Chub.ai personal API key (CH-API-KEY) to unlock full gated 18+/NSFL catalog */
+  chubApiKey?: string;
 }
 
 export interface DiscoverSourceStatus {

@@ -670,9 +670,69 @@ export function buildProviderRequestBody(
   const budget = thinkingEffortToBudget(preset.thinkingEffort);
   const isClaudeModel = /claude/i.test(preset.model);
   const isClaude5Model = /claude-(?:fable|opus|sonnet|haiku)-5/i.test(preset.model);
+  const isOpenAiReasoningModel =
+    preset.protocol === "openai" &&
+    /^(?:openai\/)?(?:o[134](?:-|$)|gpt-5)/i.test(preset.model.trim());
+  const isStrictOSeriesModel =
+    preset.protocol === "openai" && /^(?:openai\/)?o[134](?:-|$)/i.test(preset.model.trim());
   const useCaching =
     preset.enablePromptCaching && (preset.protocol === "anthropic" || isClaudeModel);
   const cacheControl = makeCacheControl(preset.cacheTtl);
+
+  if (preset.protocol === "gemini") {
+    const sysParts: Array<{ text: string }> = [];
+    const contents: Array<{ role: "user" | "model"; parts: Array<{ text: string }> }> = [];
+
+    for (const m of messages) {
+      const text = m.content.trim();
+      if (!text) continue;
+      if (m.role === "system") {
+        sysParts.push({ text });
+      } else {
+        const gRole: "user" | "model" = m.role === "assistant" ? "model" : "user";
+        const prev = contents[contents.length - 1];
+        if (prev && prev.role === gRole) {
+          prev.parts.push({ text });
+        } else {
+          contents.push({ role: gRole, parts: [{ text }] });
+        }
+      }
+    }
+
+    if (contents.length === 0 || contents[0].role !== "user") {
+      contents.unshift({ role: "user", parts: [{ text: "(Begin the scene.)" }] });
+    }
+
+    const generationConfig: Record<string, unknown> = {
+      temperature: preset.temperature,
+      topP: preset.topP,
+      maxOutputTokens: preset.maxTokens,
+    };
+
+    if (budget && /gemini-(?:2\.5|3|4)/i.test(preset.model)) {
+      generationConfig.thinkingConfig = {
+        includeThoughts: true,
+        thinkingBudget: budget,
+      };
+    }
+
+    const body: Record<string, unknown> = {
+      contents,
+      generationConfig,
+      safetySettings: [
+        { category: "HARM_CATEGORY_HARASSMENT", threshold: "BLOCK_NONE" },
+        { category: "HARM_CATEGORY_HATE_SPEECH", threshold: "BLOCK_NONE" },
+        { category: "HARM_CATEGORY_SEXUALLY_EXPLICIT", threshold: "BLOCK_NONE" },
+        { category: "HARM_CATEGORY_DANGEROUS_CONTENT", threshold: "BLOCK_NONE" },
+        { category: "HARM_CATEGORY_CIVIC_INTEGRITY", threshold: "BLOCK_NONE" },
+      ],
+    };
+
+    if (sysParts.length > 0) {
+      body.systemInstruction = { parts: sysParts };
+    }
+    return body;
+  }
 
   if (preset.protocol === "anthropic") {
     const systemBlocks: Array<Record<string, unknown>> = [];
@@ -749,15 +809,19 @@ export function buildProviderRequestBody(
   const body: Record<string, unknown> = {
     model: preset.model,
     messages: formattedMessages,
-    max_tokens: preset.maxTokens,
     stream,
   };
+  if (isOpenAiReasoningModel) {
+    body.max_completion_tokens = preset.maxTokens;
+  } else {
+    body.max_tokens = preset.maxTokens;
+  }
 
   // Parameter compatibility guard:
-  // - Claude 5.x (Fable 5.2 / Opus 5.5 / Sonnet 5.5 / Opus 5) does not accept temperature or top_p
+  // - Claude 5.x (Fable 5.2 / Opus 5.5 / Sonnet 5.5 / Opus 5) and OpenAI o1/o3/o4 do not accept temperature/top_p
   // - Claude 4.x rejects sending both temperature and top_p simultaneously (send temperature only)
-  // - Other models (DeepSeek / Gemini / OpenAI) accept both temperature and top_p
-  if (isClaude5Model) {
+  // - Other models (DeepSeek / Gemini / OpenAI GPT-4.x / GPT-5 / Grok) accept temperature & top_p
+  if (isClaude5Model || isStrictOSeriesModel) {
     // omit temperature & top_p
   } else if (isClaudeModel) {
     body.temperature = preset.temperature;

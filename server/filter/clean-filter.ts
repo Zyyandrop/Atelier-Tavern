@@ -258,6 +258,7 @@ export function runCleanFilterPipeline(
     requireFurryOnly?: boolean;
     styleStandard?: "asian_kemono" | "all_furry";
     minCraftTier?: "all" | "S" | "A" | "B";
+    preferNsfw?: boolean;
     genre?: string;
     species?: string;
     gender?: string;
@@ -348,11 +349,30 @@ export function runCleanFilterPipeline(
     if (options.language === "zh" && isEn) continue;
     if (options.language === "en" && !isEn) continue;
 
+    const isExplicitSfw = /\(\s*sfw\s*\)|\bsfw\s+only\b/i.test(`${item.name} ${item.tagline}`);
+    const adultSignal =
+      !isExplicitSfw &&
+      (Boolean(item.nsfw) ||
+        item.tags.some((t) =>
+          /^(?:nsfw|nsfl|smut|erotica|explicit|lewd|bdsm|fetish|bara|18\+|hentai|erp|breeding|knotting|non-?con|dub-?con)$/i.test(
+            t.trim()
+          )
+        ) ||
+        /\b(?:nsfw|smut|erotica|lewd|bdsm|fetish|bara|hentai|knotting)\b|(?:肉文|调教|发情|涩涩|重口|成人向)/i.test(
+          `${item.name} ${item.tagline}`
+        ));
+
+    if (config.blockNsfw && adultSignal) {
+      filteredOutCount++;
+      continue;
+    }
+
     clean.push({
       ...item,
+      nsfw: adultSignal,
       isEnglishLikely: isEn,
       safetyReport: {
-        nsfwFlag: Boolean(item.nsfw),
+        nsfwFlag: adultSignal,
         passedBlacklist: true,
         passedQualityGate: true,
       },
@@ -365,21 +385,15 @@ export function runCleanFilterPipeline(
       [clean[i], clean[j]] = [clean[j], clean[i]];
     }
   } else {
-    const anthroBoost = (item: UnifiedCardItem): number => {
-      const tl = item.tags.map((t) => t.trim().toLowerCase());
-      if (tl.some((t) => t === "anthro" || t === "anthropomorphic" || t.includes("anthro"))) {
-        return 3600;
-      }
-      if (tl.some((t) => ["kemono", "scalie", "bara", "beastman", "beastkin", "兽人"].includes(t))) {
-        return 2200;
-      }
-      return 0;
+    const nsfwBoost = (item: UnifiedCardItem): number => {
+      if (!options.preferNsfw) return 0;
+      return item.nsfw || item.safetyReport?.nsfwFlag ? 48 : 0;
     };
 
     clean.sort((a, b) => {
       if (options.sort === "popular") {
-        const popA = (a.likes || 0) + computeAnthroTagBoost(a) * 4;
-        const popB = (b.likes || 0) + computeAnthroTagBoost(b) * 4;
+        const popA = (a.likes || 0) + computeAnthroTagBoost(a) * 4 + nsfwBoost(a) * 20;
+        const popB = (b.likes || 0) + computeAnthroTagBoost(b) * 4 + nsfwBoost(b) * 20;
         return popB - popA || b.tokenCount - a.tokenCount;
       }
       if (options.sort === "latest") {
@@ -390,13 +404,13 @@ export function runCleanFilterPipeline(
       const gradeA = gradeCardCraft(a);
       const gradeB = gradeCardCraft(b);
       const affA =
-        styleStandard === "asian_kemono"
+        (styleStandard === "asian_kemono"
           ? computeAsianKemonoAffinity(a)
-          : computeAnthroTagBoost(a);
+          : computeAnthroTagBoost(a)) + nsfwBoost(a);
       const affB =
-        styleStandard === "asian_kemono"
+        (styleStandard === "asian_kemono"
           ? computeAsianKemonoAffinity(b)
-          : computeAnthroTagBoost(b);
+          : computeAnthroTagBoost(b)) + nsfwBoost(b);
       return gradeB.score + affB - (gradeA.score + affA) || b.tokenCount - a.tokenCount;
     });
   }

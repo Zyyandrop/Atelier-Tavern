@@ -194,6 +194,24 @@ export const DEFAULT_MODEL_PRICE_TABLE: ModelPriceEntry[] = [
     outputPerM: 1.1,
   },
   {
+    id: "price_gpt5",
+    pattern: "gpt-5",
+    label: "OpenAI GPT-5",
+    inputPerM: 1.25,
+    cacheReadPerM: 0.125,
+    cacheWritePerM: 1.25,
+    outputPerM: 10,
+  },
+  {
+    id: "price_gpt41",
+    pattern: "gpt-4.1",
+    label: "OpenAI GPT-4.1",
+    inputPerM: 2.0,
+    cacheReadPerM: 0.5,
+    cacheWritePerM: 2.0,
+    outputPerM: 8,
+  },
+  {
     id: "price_gpt4o",
     pattern: "gpt-4o",
     label: "OpenAI GPT-4o",
@@ -201,6 +219,33 @@ export const DEFAULT_MODEL_PRICE_TABLE: ModelPriceEntry[] = [
     cacheReadPerM: 1.25,
     cacheWritePerM: 2.5,
     outputPerM: 10,
+  },
+  {
+    id: "price_gemini_pro",
+    pattern: "gemini-2.5-pro",
+    label: "Google Gemini 2.5 Pro",
+    inputPerM: 1.25,
+    cacheReadPerM: 0.31,
+    cacheWritePerM: 1.25,
+    outputPerM: 10,
+  },
+  {
+    id: "price_gemini_flash",
+    pattern: "gemini-2.5-flash",
+    label: "Google Gemini 2.5 Flash",
+    inputPerM: 0.3,
+    cacheReadPerM: 0.075,
+    cacheWritePerM: 0.3,
+    outputPerM: 2.5,
+  },
+  {
+    id: "price_grok",
+    pattern: "grok",
+    label: "xAI Grok",
+    inputPerM: 3.0,
+    cacheReadPerM: 0.75,
+    cacheWritePerM: 3.0,
+    outputPerM: 15,
   },
 ];
 
@@ -535,10 +580,18 @@ export function resolveProviderBillingInfo(
       isOpenRouter: false,
     };
   }
-  if (base.includes("generativelanguage.googleapis.com")) {
+  if (base.includes("generativelanguage.googleapis.com") || preset.protocol === "gemini") {
     return {
       providerLabel: "Google AI Studio",
       url: "https://aistudio.google.com/app/plan_information",
+      isCustom: false,
+      isOpenRouter: false,
+    };
+  }
+  if (base.includes("api.x.ai")) {
+    return {
+      providerLabel: "xAI Grok",
+      url: "https://console.x.ai/",
       isCustom: false,
       isOpenRouter: false,
     };

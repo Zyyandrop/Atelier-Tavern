@@ -7,6 +7,14 @@ Android `versionCode` maps monotonically via `major * 1000 + minor * 10 + patch`
 
 ## v2.x — Multi-Provider Architecture, Sealed Cards & Memory/Director Runtime
 
+### `v2.05.0` (`versionCode 2050`) — OpenAI / Google Gemini Native / xAI Grok & 18+ Furry Discovery Overhaul
+- **Native Google Gemini Protocol (`protocol: "gemini"`)**: Direct AI Studio integration (`x-goog-api-key`, `systemInstruction`, `thinkingConfig`, native SSE thought/text/usage parsing, `/v1beta/models` live discovery, and full 5-category `BLOCK_NONE` safety thresholds to prevent false roleplay refusals).
+- **OpenAI, xAI Grok & Custom Relay Quick-Connect**: Added 1-click presets for **OpenAI Official** (auto `max_completion_tokens` & sampling guards for `gpt-5` / `o3` / `o4`), **Google Gemini**, **xAI Grok**, and **Custom OpenAI Relays (OneAPI / NewAPI)**, with live connection + model verification on Save.
+- **18+ Adult Furry Discovery Root-Cause Fixes**:
+  - Synced Settings `blockNsfw` toggle with site-wide `contentRating` (`18+` / `18+_intense`) and immediately invalidated discover caches on save.
+  - Fixed Android `nsfwFlag` wipeout, relaxed 18+ token/tier floors so 600–1,400 token Bara/NSFW Furry cards are preserved, added Pygmalion `onlySensitive` pool + Chub adult queries + optional local `CH-API-KEY` unlock + `18+` card badges and ranking boost.
+- **Mobile Settings Polish**: Fixed 2-column quick-provider pill text truncation (`Open...` / `Deep...`) with clean stacked 2-line cards and improved mobile sticky footer wrapping.
+
 ### `v2.04.0` (`versionCode 2040`) — Golden Director 3-Mode Engine & Open-Source Release
 - Built-in **3-Mode Hidden-Block Director Protocol** (`Smart` / `Golden Slim` / `Raw Card`) directly switchable per conversation from the Model Picker Sheet.
 - **0-Token Post-Reply Delta Extraction**: automatically captures 1-step short-term beats and `+ANCHOR / -ANCHOR` micro-detail updates from director blocks without extra API calls.

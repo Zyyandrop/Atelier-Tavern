@@ -98,6 +98,8 @@ export function readFilterConfig(): DiscoverFilterConfig {
         blacklist: Array.isArray(parsed.blacklist)
           ? parsed.blacklist.map((w) => String(w).trim()).filter(Boolean)
           : DEFAULT_BLACKLIST,
+        chubApiKey:
+          typeof parsed.chubApiKey === "string" ? parsed.chubApiKey.trim() : "",
       };
     }
   } catch {
@@ -131,6 +133,10 @@ export function writeFilterConfig(next: Partial<DiscoverFilterConfig>): Discover
     blacklist: Array.isArray(next.blacklist)
       ? Array.from(new Set(next.blacklist.map((w) => String(w).trim()).filter(Boolean)))
       : current.blacklist,
+    chubApiKey:
+      typeof next.chubApiKey === "string"
+        ? next.chubApiKey.trim()
+        : current.chubApiKey || "",
   };
   fs.writeFileSync(FILTER_CONFIG_FILE, JSON.stringify(merged, null, 2), "utf-8");
   return merged;

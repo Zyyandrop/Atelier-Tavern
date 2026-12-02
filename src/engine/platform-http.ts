@@ -113,6 +113,19 @@ const DEFAULT_LOCAL_BLACKLIST = [
 
 const NATIVE_FILTER_STORAGE_KEY = "atelier_native_filter_config_v2";
 
+interface NativePoolCacheEntry {
+  createdAt: number;
+  items: DiscoverCardItem[];
+  filteredOutCount: number;
+  sources: DiscoverSearchResponse["sources"];
+}
+const nativePoolCache = new Map<string, NativePoolCacheEntry>();
+const NATIVE_POOL_TTL_MS = 3 * 60 * 1000;
+
+export function clearNativeDiscoverCache(): void {
+  nativePoolCache.clear();
+}
+
 export function readLocalNativeFilterConfig(): DiscoverFilterConfig {
   try {
     const raw = localStorage.getItem(NATIVE_FILTER_STORAGE_KEY);
@@ -127,6 +140,7 @@ export function readLocalNativeFilterConfig(): DiscoverFilterConfig {
     requireFurryOnly: true,
     blockNsfw: true,
     blacklist: DEFAULT_LOCAL_BLACKLIST,
+    chubApiKey: "",
   };
 }
 
@@ -136,6 +150,7 @@ export function writeLocalNativeFilterConfig(cfg: DiscoverFilterConfig): Discove
   } catch {
     // ignore
   }
+  nativePoolCache.clear();
   return cfg;
 }
 
@@ -342,6 +357,7 @@ function filterNativeItems(
     requireFurryOnly: boolean;
     styleStandard?: "asian_kemono" | "all_furry";
     minCraftTier?: "all" | "S" | "A" | "B";
+    preferNsfw?: boolean;
     genre?: string;
     species?: string;
     gender?: string;
@@ -350,7 +366,11 @@ function filterNativeItems(
     workshopMode?: boolean;
   }
 ): { items: DiscoverCardItem[]; filteredOutCount: number } {
-  const minTok = opts.workshopMode ? Math.min(cfg.minTokens, 150) : cfg.minTokens;
+  const minTok = opts.workshopMode
+    ? Math.min(cfg.minTokens, 150)
+    : opts.preferNsfw
+    ? Math.min(cfg.minTokens, 350)
+    : cfg.minTokens;
   const styleStandard = opts.styleStandard || "all_furry";
   const minCraftTier = opts.workshopMode ? "all" : opts.minCraftTier || "all";
   let filteredOut = 0;
@@ -455,10 +475,28 @@ function filterNativeItems(
     if (opts.language === "zh" && isEn) continue;
     if (opts.language === "en" && !isEn) continue;
 
+    const isExplicitSfw = /\(\s*sfw\s*\)|\bsfw\s+only\b/i.test(`${item.name} ${item.tagline}`);
+    const adultSignal =
+      !isExplicitSfw &&
+      (Boolean(item.safetyReport?.nsfwFlag) ||
+        item.tags.some((t) =>
+          /^(?:nsfw|nsfl|smut|erotica|explicit|lewd|bdsm|fetish|bara|18\+|hentai|erp|breeding|knotting|non-?con|dub-?con)$/i.test(
+            t.trim()
+          )
+        ) ||
+        /\b(?:nsfw|smut|erotica|lewd|bdsm|fetish|bara|hentai|knotting)\b|(?:肉文|调教|发情|涩涩|重口|成人向)/i.test(
+          `${item.name} ${item.tagline}`
+        ));
+
+    if (cfg.blockNsfw && adultSignal) {
+      filteredOut++;
+      continue;
+    }
+
     out.push({
       ...item,
       isEnglishLikely: isEn,
-      safetyReport: { nsfwFlag: false, passedBlacklist: true, passedQualityGate: true },
+      safetyReport: { nsfwFlag: adultSignal, passedBlacklist: true, passedQualityGate: true },
     });
   }
 
@@ -468,12 +506,17 @@ function filterNativeItems(
       [out[i], out[j]] = [out[j], out[i]];
     }
   } else {
+    const nsfwBoost = (item: DiscoverCardItem): number => {
+      if (!opts.preferNsfw) return 0;
+      return item.safetyReport?.nsfwFlag ? 48 : 0;
+    };
     out.sort((a, b) => {
       if (opts.sort === "popular") {
         return (
           (b.likes || 0) +
-          computeAnthroTagBoost(b) * 4 -
-          ((a.likes || 0) + computeAnthroTagBoost(a) * 4)
+          computeAnthroTagBoost(b) * 4 +
+          nsfwBoost(b) * 20 -
+          ((a.likes || 0) + computeAnthroTagBoost(a) * 4 + nsfwBoost(a) * 20)
         );
       }
       if (opts.sort === "latest") {
@@ -484,27 +527,18 @@ function filterNativeItems(
       const gA = gradeCardCraft(a);
       const gB = gradeCardCraft(b);
       const affA =
-        styleStandard === "asian_kemono"
+        (styleStandard === "asian_kemono"
           ? computeAsianKemonoAffinity(a)
-          : computeAnthroTagBoost(a);
+          : computeAnthroTagBoost(a)) + nsfwBoost(a);
       const affB =
-        styleStandard === "asian_kemono"
+        (styleStandard === "asian_kemono"
           ? computeAsianKemonoAffinity(b)
-          : computeAnthroTagBoost(b);
+          : computeAnthroTagBoost(b)) + nsfwBoost(b);
       return gB.score + affB - (gA.score + affA) || b.tokenCount - a.tokenCount;
     });
   }
   return { items: out, filteredOutCount: filteredOut };
 }
-
-interface NativePoolCacheEntry {
-  createdAt: number;
-  items: DiscoverCardItem[];
-  filteredOutCount: number;
-  sources: DiscoverSearchResponse["sources"];
-}
-const nativePoolCache = new Map<string, NativePoolCacheEntry>();
-const NATIVE_POOL_TTL_MS = 3 * 60 * 1000;
 
 export async function searchDiscoverUnified(params: {
   q?: string;
@@ -552,7 +586,9 @@ export async function searchDiscoverUnified(params: {
   const styleStandard = params.styleStandard || "asian_kemono";
   const minCraftTier = params.workshopTag ? "all" : params.minCraftTier || "A";
   const contentRating = params.contentRating || "12+";
-  const allowNsfw = contentRating === "18+" || contentRating === "18+_intense";
+  const allowNsfw =
+    contentRating === "18+" || contentRating === "18+_intense" || !cfg.blockNsfw;
+  const allowNsfl = contentRating === "18+_intense";
 
   const poolKey = JSON.stringify({
     q: translatedQ.toLowerCase(),
@@ -564,6 +600,12 @@ export async function searchDiscoverUnified(params: {
     styleStandard,
     minCraftTier,
     contentRating,
+    allowNsfw,
+    allowNsfl,
+    minTokens: cfg.minTokens,
+    minFirstMesLength: cfg.minFirstMesLength,
+    blacklistHash: cfg.blacklist.join(","),
+    hasChubKey: Boolean(cfg.chubApiKey),
     sort: params.sort,
     requireLorebook: params.requireLorebook,
     requireFurryOnly: params.requireFurryOnly,
@@ -591,11 +633,15 @@ export async function searchDiscoverUnified(params: {
     params.workshopTag
       ? 0
       : minCraftTier === "S"
-      ? 3000
+      ? 2800
       : minCraftTier === "A"
-      ? 1500
+      ? allowNsfw
+        ? 500
+        : 1500
       : minCraftTier === "B"
-      ? 800
+      ? allowNsfw
+        ? 300
+        : 800
       : 0;
 
   const fetchWyvernNative = async (): Promise<{ items: DiscoverCardItem[]; total: number }> => {
@@ -729,6 +775,16 @@ export async function searchDiscoverUnified(params: {
         { search: "", topic: "Non-human", page: 1, minTokens: Math.max(minTokensParam, 2000) },
         { search: "", topic: "Non-human", page: 2, minTokens: Math.max(minTokensParam, 2000) }
       );
+      if (allowNsfw) {
+        specs.push(
+          { search: "", topic: "Bara", page: 1, minTokens: 0 },
+          { search: "", topic: "Bara", page: 2, minTokens: 0 },
+          { search: "furry nsfw", topic: "", page: 1, minTokens: 0 },
+          { search: "anthro bara", topic: "", page: 1, minTokens: 0 },
+          { search: "werewolf dominant", topic: "", page: 1, minTokens: 0 },
+          { search: "furry smut", topic: "", page: 1, minTokens: 0 }
+        );
+      }
     } else {
       specs.push(
         { search: "", topic: "", page: 1, minTokens: minTokensParam },
@@ -745,21 +801,32 @@ export async function searchDiscoverUnified(params: {
       cUrl.searchParams.set("page", String(sp.page));
       cUrl.searchParams.set("namespace", "characters");
       cUrl.searchParams.set("nsfw", allowNsfw ? "true" : "false");
-      cUrl.searchParams.set("nsfl", "false");
+      cUrl.searchParams.set("nsfl", allowNsfl ? "true" : "false");
       cUrl.searchParams.set("include_forks", "false");
       cUrl.searchParams.set(
         "sort",
         params.sort === "latest"
           ? "last_activity_at"
-          : params.sort === "popular"
+          : params.sort === "popular" || allowNsfw
           ? "star_count"
           : "n_tokens"
       );
 
+      const chubHeaders: Record<string, string> = {
+        Accept: "application/json",
+        "User-Agent": ua,
+        Referer: "https://chub.ai/",
+      };
+      const chubKey = (cfg.chubApiKey || "").trim();
+      if (chubKey) {
+        chubHeaders["CH-API-KEY"] = chubKey;
+        chubHeaders.Authorization = `Bearer ${chubKey}`;
+      }
+
       const resp = await AtelierHttp.requestText({
         url: cUrl.toString(),
         method: "GET",
-        headers: { Accept: "application/json", "User-Agent": ua, Referer: "https://chub.ai/" },
+        headers: chubHeaders,
       });
       if (resp.status >= 400) throw new Error(`Chub HTTP ${resp.status}`);
       const parsed = JSON.parse(resp.body) as {
@@ -831,22 +898,33 @@ export async function searchDiscoverUnified(params: {
       : params.requireFurryOnly
       ? "furry"
       : "";
-    const pairs: Array<[string, number]> =
+    const pairs: Array<[string, number, boolean]> =
       !translatedQ && !params.workshopTag && params.requireFurryOnly
         ? [
-            ["furry", 1],
-            ["furry", 2],
-            ["anthro", 1],
-            ["dragon", 1],
-            ["werewolf", 1],
-            ["kemono", 1],
+            ["furry", 1, false],
+            ["furry", 2, false],
+            ["anthro", 1, false],
+            ["dragon", 1, false],
+            ["werewolf", 1, false],
+            ["kemono", 1, false],
+            ...(allowNsfw
+              ? ([
+                  ["furry", 1, true],
+                  ["anthro", 1, true],
+                  ["wolf", 1, true],
+                  ["bara", 1, true],
+                ] as Array<[string, number, boolean]>)
+              : []),
           ]
         : [
-            [baseQ, 1],
-            [baseQ, 2],
+            [baseQ, 1, false],
+            [baseQ, 2, false],
+            ...(allowNsfw
+              ? ([[baseQ || "furry", 1, true]] as Array<[string, number, boolean]>)
+              : []),
           ];
 
-    const runPair = async (q: string, pNum: number) => {
+    const runPair = async (q: string, pNum: number, onlySensitive = false) => {
       const resp = await AtelierHttp.requestText({
         url: "https://server.pygmalion.chat/galatea.v1.PublicCharacterService/CharacterSearch",
         method: "POST",
@@ -856,6 +934,7 @@ export async function searchDiscoverUnified(params: {
           page: pNum,
           pageSize: 32,
           includeSensitive: allowNsfw,
+          ...(onlySensitive ? { onlySensitive: true } : {}),
           orderBy: params.sort === "latest" ? "CHARACTER_ORDER_BY_NEWEST" : "CHARACTER_ORDER_BY_DOWNLOADS",
         }),
       });
@@ -883,7 +962,10 @@ export async function searchDiscoverUnified(params: {
           likes: Number(c.downloads) || Number(c.views) || 0,
           updatedAt: typeof c.updatedAt === "string" ? c.updatedAt : undefined,
           safetyReport: {
-            nsfwFlag: Boolean(c.isSensitive) || tags.some((t) => /^(nsfw|nsfl)$/i.test(t)),
+            nsfwFlag:
+              onlySensitive ||
+              Boolean(c.isSensitive) ||
+              tags.some((t) => /^(nsfw|nsfl|18\+|smut|bara)$/i.test(t)),
             passedBlacklist: true,
             passedQualityGate: true,
           },
@@ -891,7 +973,9 @@ export async function searchDiscoverUnified(params: {
       });
     };
 
-    const settledPairs = await Promise.allSettled(pairs.map(([q, p]) => runPair(q, p)));
+    const settledPairs = await Promise.allSettled(
+      pairs.map(([q, p, sens]) => runPair(q, p, sens))
+    );
     const merged = new Map<string, DiscoverCardItem>();
     let ok = false;
     let firstErr: unknown = null;
@@ -1050,14 +1134,26 @@ export async function searchDiscoverUnified(params: {
   });
 
   const effectiveNativeCfg: DiscoverFilterConfig = allowNsfw
-    ? { ...cfg, blockNsfw: false, blacklist: ["nsfl", "gore"] }
+    ? {
+        ...cfg,
+        blockNsfw: false,
+        blacklist: allowNsfl ? [] : ["nsfl", "gore"],
+      }
     : cfg;
+
+  const effectiveCraftTier =
+    params.workshopTag
+      ? "all"
+      : allowNsfw && minCraftTier === "A"
+      ? "B"
+      : minCraftTier;
 
   const filtered = filterNativeItems(rawItems, effectiveNativeCfg, {
     requireLorebook: params.requireLorebook,
     requireFurryOnly: params.requireFurryOnly,
     styleStandard,
-    minCraftTier,
+    minCraftTier: effectiveCraftTier,
+    preferNsfw: allowNsfw,
     genre: params.genre,
     species: params.species,
     gender: params.gender,
@@ -1657,7 +1753,13 @@ export async function fetchProviderModels(preset: {
   const cleanBase = (preset.baseUrl || "").trim().replace(/\/+$/, "");
   if (!cleanBase) return { ok: false, models: [], error: "请先填写 API Base URL" };
 
-  const modelsUrl = cleanBase.endsWith("/models")
+  const isGeminiNative =
+    preset.protocol === "gemini" ||
+    (cleanBase.includes("generativelanguage.googleapis.com") && !cleanBase.includes("/openai"));
+
+  const modelsUrl = isGeminiNative
+    ? `${cleanBase.replace(/\/models\/?$/, "")}/models?pageSize=100`
+    : cleanBase.endsWith("/models")
     ? cleanBase
     : cleanBase.endsWith("/chat/completions")
     ? cleanBase.replace(/\/chat\/completions$/, "/models")
@@ -1666,7 +1768,9 @@ export async function fetchProviderModels(preset: {
   const cleanKey = (preset.apiKey || "").replace(/[\r\n]+/g, "").trim();
   const headers: Record<string, string> = { Accept: "application/json" };
   if (cleanKey) {
-    if (preset.protocol === "anthropic") {
+    if (isGeminiNative) {
+      headers["x-goog-api-key"] = cleanKey;
+    } else if (preset.protocol === "anthropic") {
       headers["x-api-key"] = cleanKey;
       headers["anthropic-version"] = "2023-06-01";
     } else {
@@ -1678,8 +1782,25 @@ export async function fetchProviderModels(preset: {
     try {
       const j = JSON.parse(rawText) as {
         data?: Array<{ id?: string; name?: string }>;
-        models?: Array<{ id?: string; name?: string; model?: string }>;
+        models?: Array<{
+          id?: string;
+          name?: string;
+          model?: string;
+          supportedGenerationMethods?: string[];
+        }>;
       };
+      if (isGeminiNative && Array.isArray(j.models)) {
+        const gem = j.models
+          .filter((x) => {
+            const methods = x.supportedGenerationMethods;
+            if (Array.isArray(methods) && !methods.includes("generateContent")) return false;
+            const n = String(x.name || "").replace(/^models\//i, "");
+            return /^gemini/i.test(n) && !/embedding|imagen|veo|tts|audio/i.test(n);
+          })
+          .map((x) => String(x.name || "").replace(/^models\//i, "").trim())
+          .filter(Boolean);
+        return Array.from(new Set(gem)).slice(0, 200);
+      }
       const arr = Array.isArray(j.data)
         ? j.data.map((x) => String(x?.id || x?.name || "").trim())
         : Array.isArray(j.models)

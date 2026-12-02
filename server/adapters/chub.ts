@@ -47,8 +47,18 @@ function mapChubNode(node: ChubNode): UnifiedCardItem {
     node.max_res_url ||
     (fullPath ? `https://avatars.charhub.io/avatars/${fullPath}/chara_card_v2.png` : "");
   const topics = Array.isArray(node.topics) ? node.topics.map(String) : [];
+  const isExplicitSfw = /\(\s*sfw\s*\)|\bsfw\s+only\b/i.test(`${node.name || ""} ${node.tagline || ""}`);
   const isNsfw =
-    Boolean(node.nsfw) || topics.some((t) => /^(nsfw|nsfl)$/i.test(t.trim()));
+    !isExplicitSfw &&
+    (Boolean(node.nsfw) ||
+      topics.some((t) =>
+        /^(?:nsfw|nsfl|smut|erotica|lewd|bdsm|fetish|bara|explicit|18\+|hentai|erp|breeding|knotting|non-?con|dub-?con)$/i.test(
+          t.trim()
+        )
+      ) ||
+      /\b(?:nsfw|smut|erotica|lewd|bdsm|fetish|bara|hentai|knotting)\b/i.test(
+        `${node.name || ""} ${node.tagline || ""}`
+      ));
 
   return {
     source: "chub",
@@ -62,7 +72,9 @@ function mapChubNode(node: ChubNode): UnifiedCardItem {
     tokenCount: Number(node.nTokens) || 0,
     hasLorebook: lbEntries > 0 || topics.some((t) => /lorebook/i.test(t)),
     lorebookCount: lbEntries,
-    firstMesLength: firstMes.length || (Number(node.nTokens) >= 1500 ? 300 : 0),
+    firstMesLength:
+      firstMes.length ||
+      Math.max(80, String(node.description || node.tagline || "").length),
     coverUrl: rawCover ? `/api/media?url=${encodeURIComponent(rawCover)}` : "",
     downloadFormat: "png",
     likes: Number(node.starCount) || 0,
@@ -71,13 +83,18 @@ function mapChubNode(node: ChubNode): UnifiedCardItem {
   };
 }
 
-function buildChubHeaders(): Record<string, string> {
+function buildChubHeaders(chubApiKey?: string): Record<string, string> {
   const headers: Record<string, string> = {
     Accept: "application/json",
     "User-Agent":
       "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
     Referer: "https://chub.ai/",
   };
+  const key = (chubApiKey || "").trim();
+  if (key) {
+    headers["CH-API-KEY"] = key;
+    headers.Authorization = `Bearer ${key}`;
+  }
   const cookie = loadPlaywrightCookieHeader("chub");
   if (cookie) headers.Cookie = cookie;
   return headers;
@@ -126,11 +143,15 @@ export class ChubAdapter implements CardSourceAdapter {
       params.workshopTag
         ? 0
         : params.minCraftTier === "S"
-        ? 3000
+        ? 2800
         : params.minCraftTier === "A"
-        ? 1500
+        ? params.allowNsfw
+          ? 500
+          : 1500
         : params.minCraftTier === "B"
-        ? 800
+        ? params.allowNsfw
+          ? 300
+          : 800
         : 0;
 
     // Build rich multi-channel specs so deep Furry/Anthro/Kemono/Bara/Dragon/Werewolf cards flood the pool
@@ -177,6 +198,16 @@ export class ChubAdapter implements CardSourceAdapter {
         { search: "", topic: "Non-human", page: 1, minTokens: Math.max(minTokensParam, 2000) },
         { search: "", topic: "Non-human", page: 2, minTokens: Math.max(minTokensParam, 2000) }
       );
+      if (params.allowNsfw) {
+        specs.push(
+          { search: "", topic: "Bara", page: 1, minTokens: 0 },
+          { search: "", topic: "Bara", page: 2, minTokens: 0 },
+          { search: "furry nsfw", topic: "", page: 1, minTokens: 0 },
+          { search: "anthro bara", topic: "", page: 1, minTokens: 0 },
+          { search: "werewolf dominant", topic: "", page: 1, minTokens: 0 },
+          { search: "furry smut", topic: "", page: 1, minTokens: 0 }
+        );
+      }
     } else {
       specs.push(
         { search: "", topic: "", page: 1, minTokens: minTokensParam },
@@ -184,7 +215,7 @@ export class ChubAdapter implements CardSourceAdapter {
       );
     }
 
-    const cacheKey = `chub:pool:v2:${q.toLowerCase()}:furry=${params.requireFurryOnly}:tag=${params.workshopTag || ""}:tier=${params.minCraftTier || "all"}:nsfw=${Boolean(params.allowNsfw)}:${params.sort}`;
+    const cacheKey = `chub:pool:v3:${q.toLowerCase()}:furry=${params.requireFurryOnly}:tag=${params.workshopTag || ""}:tier=${params.minCraftTier || "all"}:nsfw=${Boolean(params.allowNsfw)}:nsfl=${Boolean(params.allowNsfl)}:key=${Boolean(params.chubApiKey)}:${params.sort}`;
     if (!params.refresh) {
       const cached = getCachedSourceItems(cacheKey);
       if (cached) {
@@ -207,19 +238,19 @@ export class ChubAdapter implements CardSourceAdapter {
       url.searchParams.set("page", String(spec.page));
       url.searchParams.set("namespace", "characters");
       url.searchParams.set("nsfw", params.allowNsfw ? "true" : "false");
-      url.searchParams.set("nsfl", "false");
+      url.searchParams.set("nsfl", params.allowNsfl ? "true" : "false");
       url.searchParams.set("include_forks", "false");
       url.searchParams.set(
         "sort",
         params.sort === "latest"
           ? "last_activity_at"
-          : params.sort === "popular"
+          : params.sort === "popular" || params.allowNsfw
           ? "star_count"
           : "n_tokens"
       );
 
       const res = await fetch(url.toString(), {
-        headers: buildChubHeaders(),
+        headers: buildChubHeaders(params.chubApiKey),
         signal: AbortSignal.timeout(9500),
       });
 

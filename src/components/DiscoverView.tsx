@@ -1242,6 +1242,18 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                       </div>
 
                       <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                        {item.safetyReport?.nsfwFlag && (
+                          <span
+                            className="text-[10px] font-bold px-1.5 py-0.5 rounded-full border"
+                            style={{
+                              background: "rgba(225,29,72,0.12)",
+                              color: "var(--danger)",
+                              borderColor: "rgba(225,29,72,0.3)",
+                            }}
+                          >
+                            18+
+                          </span>
+                        )}
                         <span
                           data-craft-badge={craft.tier}
                           className="text-[10.5px] font-semibold px-2 py-0.5 rounded-full border tabular-nums"

@@ -405,6 +405,72 @@ async function testEnginePipeline() {
   });
   const dsPayload = dsAssembled.providerPayloadPreview as Record<string, unknown>;
   assert.equal("provider" in dsPayload, false, "Non-Claude models must not inherit Claude enterprise provider.only lock");
+
+  // OpenAI GPT-5 / o4-mini must use max_completion_tokens
+  const gpt5Assembled = assemblePrompt({
+    sessionId: "sess_gpt5",
+    card,
+    persona,
+    promptPreset,
+    apiPreset: { ...apiPreset, protocol: "openai", baseUrl: "https://api.openai.com/v1", model: "gpt-5.2" },
+    messages: msgs,
+    lorebooks: entries,
+    regexScripts: scripts,
+    variables: {},
+    lorebookState: { stickyRemaining: {}, cooldownRemaining: {} },
+    allowEnglishThinkingGlobal: true,
+  });
+  const gpt5Payload = gpt5Assembled.providerPayloadPreview as Record<string, unknown>;
+  assert.equal(gpt5Payload.max_completion_tokens, apiPreset.maxTokens, "GPT-5 must use max_completion_tokens");
+  assert.equal("max_tokens" in gpt5Payload, false, "GPT-5 must omit legacy max_tokens");
+
+  // Google Gemini native protocol must build systemInstruction + BLOCK_NONE safetySettings & parse SSE thought/text/usage
+  const geminiAssembled = assemblePrompt({
+    sessionId: "sess_gemini",
+    card,
+    persona,
+    promptPreset,
+    apiPreset: {
+      ...apiPreset,
+      protocol: "gemini",
+      baseUrl: "https://generativelanguage.googleapis.com/v1beta",
+      model: "gemini-2.5-pro",
+      thinkingEffort: "medium",
+    },
+    messages: msgs,
+    lorebooks: entries,
+    regexScripts: scripts,
+    variables: {},
+    lorebookState: { stickyRemaining: {}, cooldownRemaining: {} },
+    allowEnglishThinkingGlobal: true,
+  });
+  const gemPayload = geminiAssembled.providerPayloadPreview as Record<string, unknown>;
+  assert.ok(gemPayload.systemInstruction, "Gemini native must emit systemInstruction");
+  assert.ok(Array.isArray(gemPayload.contents) && (gemPayload.contents as unknown[]).length > 0, "Gemini native must emit contents");
+  const gemSafety = gemPayload.safetySettings as Array<{ threshold: string }>;
+  assert.equal(gemSafety?.length, 5, "Gemini native must unlock all 5 safety categories");
+  assert.ok(gemSafety.every((s) => s.threshold === "BLOCK_NONE"), "Gemini native must set BLOCK_NONE");
+
+  let gemText = "";
+  let gemThink = "";
+  const gemParser = createSseStreamParser({
+    protocol: "gemini",
+    model: "gemini-2.5-pro",
+    callbacks: {
+      onDelta: (d) => { gemText += d; },
+      onThinkingDelta: (t) => { gemThink += t; },
+    },
+  });
+  gemParser.feed(
+    'data: {"candidates":[{"content":{"role":"model","parts":[{"thought":true,"text":"plan scene"},{"text":"夜风拂过"}]}}],"usageMetadata":{"promptTokenCount":1200,"cachedContentTokenCount":800,"candidatesTokenCount":45}}\n\n'
+  );
+  const gemResult = gemParser.finish();
+  assert.equal(gemThink, "plan scene", "Gemini SSE parser must extract thought parts");
+  assert.equal(gemText, "夜风拂过", "Gemini SSE parser must extract text parts");
+  assert.equal(gemResult.usage?.promptTokens, 1200, "Gemini SSE parser must extract promptTokenCount");
+  assert.equal(gemResult.usage?.cachedTokens, 800, "Gemini SSE parser must extract cachedContentTokenCount");
+  assert.equal(gemResult.usage?.completionTokens, 45, "Gemini SSE parser must extract candidatesTokenCount");
+
   assert.deepEqual(payload.usage, { include: true }, "OpenRouter must inject usage.include=true");
   assert.equal(payload.session_id, "sess_sticky_001", "OpenRouter must inject sticky session_id");
   assert.equal(

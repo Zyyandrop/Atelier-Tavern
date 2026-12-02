@@ -40,6 +40,8 @@ export interface DiscoverSearchParams {
   styleStandard?: "asian_kemono" | "all_furry";
   minCraftTier?: "all" | "S" | "A" | "B";
   allowNsfw?: boolean;
+  allowNsfl?: boolean;
+  chubApiKey?: string;
   refresh?: boolean;
 }
 
@@ -69,4 +71,5 @@ export interface DiscoverFilterConfig {
   requireFurryOnly: boolean;
   blockNsfw: boolean;
   blacklist: string[];
+  chubApiKey?: string;
 }

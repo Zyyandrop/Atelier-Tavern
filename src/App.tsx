@@ -2395,6 +2395,8 @@ export function App() {
         showMessageCostBar={settings?.showMessageCostBar ?? true}
         modelPriceTable={settings?.modelPriceTable || DEFAULT_MODEL_PRICE_TABLE}
         smallModelConfig={settings?.smallModelConfig || DEFAULT_SMALL_MODEL_CONFIG}
+        contentRating={settings?.contentRating || "12+"}
+        onChangeContentRating={handleChangeContentRating}
         openRouterCredits={openRouterCredits}
         onSyncActiveCredits={(info) => setOpenRouterCredits(info)}
         onUpdateSmallModelConfig={(patch) =>

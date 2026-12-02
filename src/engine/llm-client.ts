@@ -32,6 +32,21 @@ export interface StreamCompletionResult {
 function resolveEndpoint(preset: ApiPreset): { url: string; headers: Record<string, string> } {
   const cleanBase = preset.baseUrl.trim().replace(/\/+$/, "");
   const cleanKey = preset.apiKey.replace(/[\r\n]+/g, "").trim();
+  if (preset.protocol === "gemini") {
+    const cleanModel = preset.model.trim().replace(/^models\//i, "");
+    const geminiBase = cleanBase
+      .replace(/\/openai\/?$/i, "")
+      .replace(/\/models\/.*$/i, "");
+    const url = `${geminiBase}/models/${encodeURIComponent(cleanModel)}:streamGenerateContent?alt=sse`;
+    const headers: Record<string, string> = {
+      "Content-Type": "application/json",
+    };
+    if (cleanKey) {
+      headers["x-goog-api-key"] = cleanKey;
+    }
+    return { url, headers };
+  }
+
   if (preset.protocol === "anthropic") {
     const url = cleanBase.endsWith("/messages") ? cleanBase : `${cleanBase}/messages`;
     const headers: Record<string, string> = {
@@ -107,7 +122,11 @@ export function createSseStreamParser(opts: {
         isEstimatedCost: realCostUsd === undefined,
         providerName:
           providerName ||
-          (opts.protocol === "anthropic" ? "Anthropic" : undefined),
+          (opts.protocol === "anthropic"
+            ? "Anthropic"
+            : opts.protocol === "gemini"
+            ? "Google Gemini"
+            : undefined),
         generationId,
         model: opts.model,
       },
@@ -190,6 +209,51 @@ export function createSseStreamParser(opts: {
     }
     if (typeof parsed.provider === "string" && parsed.provider.trim()) {
       providerName = parsed.provider.trim();
+    }
+
+    if (opts.protocol === "gemini") {
+      if (parsed.error && typeof parsed.error === "object") {
+        const err = parsed.error as Record<string, unknown>;
+        throw new Error(String(err.message || "Google Gemini stream error"));
+      }
+      const pf = parsed.promptFeedback as Record<string, unknown> | undefined;
+      if (pf?.blockReason && !Array.isArray(parsed.candidates)) {
+        throw new Error(`Google Gemini 拦截了此请求（blockReason: ${String(pf.blockReason)}）`);
+      }
+      const usageMeta = parsed.usageMetadata as Record<string, unknown> | undefined;
+      if (usageMeta && typeof usageMeta === "object") {
+        hasUsage = true;
+        if (typeof usageMeta.promptTokenCount === "number") {
+          promptTokens = usageMeta.promptTokenCount;
+        }
+        if (typeof usageMeta.cachedContentTokenCount === "number") {
+          cachedTokens = usageMeta.cachedContentTokenCount;
+        }
+        if (typeof usageMeta.candidatesTokenCount === "number") {
+          completionTokens = usageMeta.candidatesTokenCount;
+        }
+        opts.callbacks.onUsage?.(buildCurrentUsage());
+      }
+      const candidates = Array.isArray(parsed.candidates)
+        ? (parsed.candidates as Array<Record<string, unknown>>)
+        : [];
+      const firstCand = candidates[0];
+      const contentObj = firstCand?.content as Record<string, unknown> | undefined;
+      const parts = Array.isArray(contentObj?.parts)
+        ? (contentObj.parts as Array<Record<string, unknown>>)
+        : [];
+      for (const part of parts) {
+        const text = typeof part?.text === "string" ? part.text : "";
+        if (!text) continue;
+        if (part.thought === true) {
+          fullThinking += text;
+          opts.callbacks.onThinkingDelta(text);
+        } else {
+          fullContent += text;
+          opts.callbacks.onDelta(text);
+        }
+      }
+      return;
     }
 
     if (opts.protocol === "anthropic") {

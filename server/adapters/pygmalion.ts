@@ -125,8 +125,9 @@ export class PygmalionAdapter implements CardSourceAdapter {
 
     const queryBatch = async (
       q: string,
-      pageNum: number
-    ): Promise<{ characters: PygmalionCharacter[]; totalItems: number }> => {
+      pageNum: number,
+      onlySensitive = false
+    ): Promise<{ characters: PygmalionCharacter[]; totalItems: number; onlySensitive: boolean }> => {
       const res = await fetch(
         `${PYGMALION_API}/galatea.v1.PublicCharacterService/CharacterSearch`,
         {
@@ -141,6 +142,7 @@ export class PygmalionAdapter implements CardSourceAdapter {
             page: pageNum,
             pageSize: 32,
             includeSensitive: Boolean(params.allowNsfw),
+            ...(onlySensitive ? { onlySensitive: true } : {}),
             orderBy,
           }),
           signal: AbortSignal.timeout(10000),
@@ -155,25 +157,39 @@ export class PygmalionAdapter implements CardSourceAdapter {
       return {
         characters: chars,
         totalItems: Number(json.totalItems) || chars.length,
+        onlySensitive,
       };
     };
 
-    const queryPairs: Array<[string, number]> =
+    const queryPairs: Array<[string, number, boolean]> =
       !baseQ && !params.workshopTag && params.requireFurryOnly
         ? [
-            ["furry", 1],
-            ["furry", 2],
-            ["anthro", 1],
-            ["dragon", 1],
-            ["werewolf", 1],
-            ["kemono", 1],
+            ["furry", 1, false],
+            ["furry", 2, false],
+            ["anthro", 1, false],
+            ["dragon", 1, false],
+            ["werewolf", 1, false],
+            ["kemono", 1, false],
+            ...(params.allowNsfw
+              ? ([
+                  ["furry", 1, true],
+                  ["anthro", 1, true],
+                  ["wolf", 1, true],
+                  ["bara", 1, true],
+                ] as Array<[string, number, boolean]>)
+              : []),
           ]
         : [
-            [effectiveQuery, 1],
-            [effectiveQuery, 2],
+            [effectiveQuery, 1, false],
+            [effectiveQuery, 2, false],
+            ...(params.allowNsfw
+              ? ([[effectiveQuery || "furry", 1, true]] as Array<[string, number, boolean]>)
+              : []),
           ];
 
-    const settled = await Promise.allSettled(queryPairs.map(([q, p]) => queryBatch(q, p)));
+    const settled = await Promise.allSettled(
+      queryPairs.map(([q, p, sens]) => queryBatch(q, p, sens))
+    );
     const merged = new Map<string, UnifiedCardItem>();
     let anyOk = false;
     let firstErr: unknown = null;
@@ -183,7 +199,11 @@ export class PygmalionAdapter implements CardSourceAdapter {
         anyOk = true;
         for (const c of r.value.characters) {
           if (!c?.id) continue;
-          if (!merged.has(c.id)) merged.set(c.id, mapPygCharacter(c));
+          if (!merged.has(c.id)) {
+            const mapped = mapPygCharacter(c);
+            if (r.value.onlySensitive) mapped.nsfw = true;
+            merged.set(c.id, mapped);
+          }
         }
       } else if (!firstErr) {
         firstErr = r.reason;
