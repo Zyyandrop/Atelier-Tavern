@@ -9,7 +9,7 @@
 [![Platform](https://img.shields.io/badge/Platform-Web%20%7C%20Android%20APK%20%7C%20iOS%20CI-111827.svg)](#installation--builds)
 [![Stack](https://img.shields.io/badge/Stack-React%2019%20%C2%B7%20TypeScript%20%C2%B7%20Dexie%20%C2%B7%20Capacitor%209-0F172A.svg)](#architecture)
 
-[English](#architecture) · [中文概述](#中文概述) · [Releases](https://github.com/Zyyandrop/Atelier-Tavern/releases)
+[English](#architecture) · [中文文档](#中文文档) · [Releases](https://github.com/Zyyandrop/Atelier-Tavern/releases)
 
 </div>
 
@@ -68,17 +68,29 @@ Any derivative work—including modified forks, redistributed binaries/APKs, or 
 
 ---
 
-## 中文概述
+## 中文文档
 
-**Atelier Tavern (TA)** 是一款面向 Furry 长篇叙事场景的**纯本地、零服务器开源 AI 酒馆运行时与创作工具**（Web + Android APK），基于 React 19、TypeScript、IndexedDB (Dexie) 与 Capacitor 9 构建。全部角色卡、内嵌图像资源、世界书、对话树、记忆账本与 API 凭据均仅存于本机。
+**Atelier Tavern (TA)** 是一款面向 Furry 长篇叙事场景的**本地优先（Local-First）、零服务器开源 AI 叙事运行时与角色创作工作台**，基于 **React 19**、**TypeScript**、**IndexedDB (Dexie)** 与 **Capacitor 9** 构建，覆盖 Web 与 Android 端。全部角色卡、内嵌图像资源、世界书、对话树、记忆账本与 API 凭据均仅存储于用户本地设备，不经过任何远程托管服务。
 
-### 核心架构与特性
-- **三层无损防吞细节记忆引擎**：由「原文保鲜滑窗（8–20 轮原文）」「只追加不覆写的长期章节线」「📌 细节钉子户保险库（物品线索 / 承诺伏笔 / 习性关系 / 局势时间）」构成；每轮回复后 **0 消耗自动捕获** `本步短记` 与 `+ANCHOR / -ANCHOR` 变化量，并支持按可调步数（手动 / 6 / 10 / 15 / 20 步）优先调用轻量小模型后台增量归档。
-- **缓存对齐的 Prompt 编排与三档导演隐藏块协议**：静态设定、常驻蓝灯世界书、记忆库与导演规则统一锚定在 Prompt Caching 静态前缀区，动态绿灯词条后置防缓存漂移；模型选择页支持一键切换 **智能模式**（兼容原卡自带导演引擎并无侵入叠加锚点钩子）、**黄金瘦身模式**（保留角色心理、三镜头、防剧透秘密墙、兽形防人化与防复读 5 大核心，剥离世界书目录/自设/旧记忆等冗余复读）与 **纯原卡模式**。
-- **Lv.1 防看源码保护卡（`atelier_sealed_v1`）**：基于标准 V3 PNG/JSON 扩展字段的 **AES-256-GCM** 封包。公开发布后所有玩家零门槛导入游玩；核心设定、规则、世界书与正则在 IndexedDB 保持密文态、仅发送时内存瞬时解密，界面禁用编辑/润色/明文导出，工作台预览与原始请求 JSON 全程脱敏，并可选注入防套话指令。
-- **多平台 API 接入与动态模型拉取**：内置 OpenRouter（纯净节点锁、缓存省钱、实时账单与余额）、DeepSeek、智谱/百炼/方舟 Coding Plan、硅基流动、Kimi、MiniMax 及本地 Ollama / LM Studio 免 Key 直连模板，支持实时拉取并检索节点全量模型。
-- **创作站、FB → TA 无损迁移与 Furry 净网工坊**：支持无字数上限 V3 角色/大世界创作、多故事线分区、多存档点读档/分支、自设旅人档案与 AI 生成、FB 角色卡一键流式无损拆分（含超长世界书分流、离线规则拆解与本地开源模型指南），以及多源 Furry 广场（防套皮鉴兽、自动中文翻译、英卡无损中出、4 档内容分级与专属工坊标签严格过滤）。
-- **Android 原生桥接**：内置 `AtelierHttpPlugin` 实现原生流式 SSE、Android `MediaStore.Downloads` 免权限原生落盘（`Download/AtelierTavern/`）、全面屏安全区适配与分层手势返回键拦截。
+### 核心子系统
+
+| 子系统 | 架构与工程实现 |
+| :--- | :--- |
+| **三层无损记忆引擎** | 面向长篇剧情设计，从根源消除传统“每 N 轮覆写总结”导致的传话失真与细节丢失：（1）**原文保鲜滑窗**（可调 8–20 轮原始正文直传）；（2）**只追加不覆写的长期章节账本**，历史章节永不二次压缩；（3）**微细节锚点保险库**（按 `物品线索 / 承诺伏笔 / 习性关系 / 局势时间` 分类固化）。每轮回复后由本地解析器以 **0 额外 Token 消耗** 自动捕获 `本步短记` 及 `+ANCHOR / -ANCHOR` 变化量，并支持按可调步数（手动 / 6 / 10 / 15 / 20 步）优先调用轻量辅助模型在后台增量归档。 |
+| **缓存对齐的 Prompt 编排器** | 将静态设定、常驻蓝灯世界书、记忆归档与导演协议统一锚定于 `cache_control`（`5m` / `1h`）静态前缀断点之前，同时将动态绿灯/粘性世界书延迟至历史尾部注入，确保在 Anthropic 与 OpenRouter 路由下维持高比例前缀缓存命中，避免缓存漂移。 |
+| **三档隐藏块导演协议** | 支持在模型选择面板内按会话实时切换：**智能模式**（自动识别原卡自带导演引擎并完整保留其结构，仅无侵入叠加记忆锚点钩子；普通卡则启用原生电影导演规范）、**黄金瘦身模式**（保留决定长篇文笔与张力的 5 大核心——角色心理潜台词、远/近/特写三镜头、防剧透与知情隔离、兽形防人化自检、防复读，同时剥离世界书目录、玩家自设复读、空事件池及旧记忆表等冗余输出）、以及 **纯原卡模式**（完全按原卡设定执行）。 |
+| **Lv.1 保护卡封包（`atelier_sealed_v1`）** | 基于标准 Character Card V3 PNG (`tEXt`) / JSON 扩展字段的客户端 **AES-256-GCM** 加密封包方案。公开发布后玩家可零门槛直接导入游玩；核心人设、导演规则、世界书与正则在 IndexedDB 中始终以密文态存储，仅在构建请求时于内存瞬时解密，界面禁用创作站编辑、润色与明文导出，上下文预览与原始 API JSON 全程脱敏，并支持可选防套话保密约束。 |
+| **多平台 BYOK 与全量模型发现** | 内置 **OpenRouter**（纯净节点锁、缓存计费与真实账单/余额回溯）、**DeepSeek**、**智谱 GLM / 阿里云百炼 / 火山方舟 Coding Plan**、**硅基流动**、**Kimi**、**MiniMax** 及本地 **Ollama / LM Studio** 免 Key 直连模板；支持通过 `/models` 实时拉取节点全量模型列表、检索切换及自定义模型 ID。 |
+| **创作站与 FB → TA 无损迁移** | 无字数上限的 V3 角色卡与大世界卡编辑、多故事线分区、批量世界书解析、多存档点（存档 / 读档 / 分支）、自定义旅人身份与 AI 生成；提供 FurryBar 角色卡一键迁移引擎，支持流式 AI 结构化拆分（超 32k 长文自动世界书分流与防缩水校验）、0 消耗离线规则拆解及本地开源模型配置指引。 |
+| **Furry 净网广场与专属工坊** | 聚合 WyvernChat、Chub、Pygmalion 与 CharacterTavern 等公开数据源，内置启发式与小模型鉴兽过滤、自动中文翻译、英文底卡无损中出模式、全站统一 4 档内容分级（`12+ / 16+ / 18+ / 18+ 慎选`）及精确边界匹配的 `#atelier-tavern-workshop` 工坊筛选。 |
+| **Android 原生桥接层** | 通过自研 Capacitor 插件（`AtelierHttpPlugin`）提供原生流式 SSE 传输、基于 `MediaStore.Downloads` 的免权限文件落盘（写入 `Download/AtelierTavern/`）、Android 全面屏安全区适配以及分层手势返回键拦截。 |
+
+### 安装与构建
+
+- **Android 预编译包**：直接前往 [GitHub Releases](https://github.com/Zyyandrop/Atelier-Tavern/releases) 下载 `AtelierTavern-Furry-Local.apk` 安装。
+- **iOS 未签名包**：在仓库 Actions 中手动运行 [`Build & Release`](./.github/workflows/build-release.yml) 并开启 `build_ios=true`，即可在云端 macOS 环境自动构建未签名 `.ipa`，配合 AltStore、SideStore 或 TrollStore 签名安装。
+- **本地开发与验证**：执行 `npm install` 后运行 `npm run dev` 启动本地 Web 服务；使用 `npm run build && npm run test:e2e` 运行类型检查、构建与全量引擎自动化测试；Android 构建使用 `npm run apk:sync` 并在 `android/` 下执行 `./gradlew assembleDebug`。
 
 ### 开源协议
-本项目采用 **[GNU AGPL-3.0](./LICENSE)** 强传染开源协议：基于本仓库进行的任何二次开发、魔改打包分发（含 APK/客户端）或部署为在线服务对外提供访问的衍生版本，均须以 AGPL-3.0 协议完整开源修改后的源代码并保留原作者署名，禁止闭源套壳。
+
+本项目基于 **[GNU Affero General Public License v3.0 (AGPL-3.0)](./LICENSE)** 强传染协议开源。任何基于本仓库进行的二次开发、修改分发（含重新打包的 APK 或桌面客户端）以及修改后通过网络对外提供服务的衍生站点，均须以 AGPL-3.0 协议完整公开修改后的源代码，并保留原作者署名与协议声明。
