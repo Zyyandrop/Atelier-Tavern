@@ -334,6 +334,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
   };
 
   const editingSl = (card?.storylines || []).find((s) => s.id === editingSlId) || null;
+  const workshopConfigured = isCloudWorkshopConfigured();
   const cleanWorkshopTag = (workshopTag || "atelier-furry").replace(/^#/, "").trim();
 
   const adaptiveModels = useMemo(
@@ -1755,7 +1756,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
       {publishOpen && card && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 backdrop-blur-sm anim-fade-in"
-          onClick={() => setPublishOpen(false)}
+          onClick={() => { if (!workshopPosting) setPublishOpen(false); }}
         >
           <div
             data-publish-modal="true"
@@ -1779,7 +1780,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                     )}
                     <span>公开发布前保护级别与须知</span>
                   </div>
-                  <button type="button" onClick={() => setPublishOpen(false)} className="cursor-pointer">
+                  <button type="button" disabled={workshopPosting} onClick={() => setPublishOpen(false)} className="cursor-pointer">
                     <X className="w-4 h-4" />
                   </button>
                 </div>
@@ -1811,7 +1812,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                       )}
                     </div>
                     <p className="text-[11px] leading-relaxed" style={{ color: "var(--text-2)" }}>
-                      标准明文 V3 卡，兼容 SillyTavern / RisuAI / WyvernChat 等所有酒馆，下载者可看源码并自由二改。
+                      标准明文 V3 卡，兼容 SillyTavern、RisuAI 等支持 V3 的酒馆，下载者可看源码并自由二改。
                     </p>
                   </button>
 
@@ -1966,8 +1967,8 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                   />
                   <span style={{ color: "var(--text)" }}>
                     {exportProtectionLevel === "sealed"
-                      ? `我已了解 Lv.1 本地加密保护的生效范围与纯本地架构边界，确认以「防看源码保护卡」导出「${card.name}」。`
-                      : `我已充分了解上述差异：公开后本卡的全部设定、回复格式与世界书将对下载者完全可见，且他人可在本地自由修改和深度自定义。确认继续导出「${card.name}」。`}
+                      ? `我已了解 Lv.1 本地加密保护的生效范围与纯本地架构边界，确认以「防看源码保护卡」分享「${card.name}」。`
+                      : `我已充分了解上述差异：公开后本卡的全部设定、回复格式与世界书将对下载者完全可见，且他人可在本地自由修改和深度自定义。确认继续分享「${card.name}」。`}
                   </span>
                 </label>
 
@@ -1986,7 +1987,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                     onClick={() => setPublishPrivacyConfirmed(true)}
                     className="atelier-btn atelier-btn-primary px-4 py-2 text-xs"
                   >
-                    <Check className="w-3.5 h-3.5" /> 我已知晓，继续导出
+                    <Check className="w-3.5 h-3.5" /> 我已知晓，继续
                   </button>
                 </div>
               </>
@@ -1999,13 +2000,9 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                     ) : (
                       <Share2 className="w-4 h-4" style={{ color: "var(--accent)" }} />
                     )}
-                    <span>
-                      {exportProtectionLevel === "sealed"
-                        ? "导出 Lv.1 保护卡"
-                        : "导出角色卡"}
-                    </span>
+                    <span>发布与导出</span>
                   </div>
-                  <button type="button" onClick={() => setPublishOpen(false)} className="cursor-pointer">
+                  <button type="button" disabled={workshopPosting} onClick={() => setPublishOpen(false)} className="cursor-pointer">
                     <X className="w-4 h-4" />
                   </button>
                 </div>
@@ -2030,6 +2027,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                   </span>
                   <button
                     type="button"
+                    disabled={workshopPosting}
                     onClick={() => setPublishPrivacyConfirmed(false)}
                     className="text-[11px] underline cursor-pointer shrink-0"
                     style={{ color: "var(--accent)" }}
@@ -2038,7 +2036,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                   </button>
                 </div>
 
-                {isCloudWorkshopConfigured() && (
+                {workshopConfigured ? (
                   <form
                     className="p-3.5 rounded-xl border text-xs space-y-2.5"
                     style={{ background: "var(--surface-2)", borderColor: "var(--border)" }}
@@ -2048,6 +2046,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                       setWorkshopPosting(true);
                       try {
                         const { blob } = await exportCardAsJsonBlob(card.id, {
+                          workshopTag: cleanWorkshopTag,
                           protection: exportProtectionLevel === "sealed"
                             ? { level: "sealed", keepFirstMesPublic, antiLeakGuard, allowPlayerStyleTweak }
                             : { level: "open" },
@@ -2055,7 +2054,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                         await publishWorkshopCard(await blob.text(), workshopInvite.trim());
                         setWorkshopInvite("");
                         setPublishOpen(false);
-                        onNotify("已上架到社区工坊测试环境");
+                        onNotify("已发布到社区工坊，可按卡名搜索");
                       } catch (error) {
                         onNotify(error instanceof Error ? error.message : "社区工坊投稿失败");
                       } finally {
@@ -2063,8 +2062,8 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                       }
                     }}
                   >
-                    <label className="block font-semibold" htmlFor="atelier-workshop-invite">社区工坊内测</label>
-                    <p>用你有权公开的全年龄测试卡验证投稿，卡片会对其他内测用户可见。</p>
+                    <label className="block font-semibold" htmlFor="atelier-workshop-invite">发布到社区工坊</label>
+                    <p>输入邀请码即可在应用内投稿。上架后，其他用户可在社区工坊搜索并导入这张卡。</p>
                     <input
                       id="atelier-workshop-invite"
                       className="atelier-input w-full px-3 py-2"
@@ -2080,17 +2079,24 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                       {workshopPosting ? "正在投稿…" : "投稿到社区工坊"}
                     </button>
                   </form>
+                ) : (
+                  <div
+                    className="p-3.5 rounded-xl border text-xs space-y-1"
+                    style={{ background: "var(--surface-2)", borderColor: "var(--border)" }}
+                  >
+                    <div className="font-semibold">发布到社区工坊</div>
+                    <p>此版本尚未连接社区工坊服务，暂时无法在线投稿。可先导出本地角色卡。</p>
+                  </div>
                 )}
 
-                {/* Export for WyvernChat */}
+                {/* Tagged local export */}
                 <div
                   className="p-3.5 rounded-xl border text-xs space-y-2.5"
                   style={{ background: "var(--surface-2)", borderColor: "var(--border)" }}
                 >
                   <div className="font-semibold">导出带标签的角色卡</div>
-                  <ol className="list-decimal pl-4 space-y-1 text-[11px]" style={{ color: "var(--text-2)" }}>
-                    <li>
-                      自动注入{" "}
+                  <p className="text-[11px]" style={{ color: "var(--text-2)" }}>
+                      自动添加{" "}
                       <code className="font-mono font-semibold" style={{ color: "var(--accent)" }}>
                         #{ATELIER_WORKSHOP_MARKER_TAG}
                       </code>
@@ -2098,12 +2104,8 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                       <code className="font-mono font-semibold" style={{ color: "var(--accent)" }}>
                         #{cleanWorkshopTag}
                       </code>{" "}
-                      与 <code className="font-mono">Furry</code> 标签并导出；
-                    </li>
-                    <li>
-                      如果要在 WyvernChat 分享，可将导出的文件上传到 WyvernChat。
-                    </li>
-                  </ol>
+                      与 <code className="font-mono">Furry</code> 标签，并保存为本地文件。
+                  </p>
                   <div className="grid grid-cols-2 gap-2">
                     <button
                       type="button"
@@ -2121,14 +2123,14 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                         onExportPng(card.id, cleanWorkshopTag, prot);
                         onNotify(
                           exportProtectionLevel === "sealed"
-                            ? `已打上工坊标签并导出 🔒 Lv.1 加密 PNG 投稿卡！`
-                            : `已自动打上 #${ATELIER_WORKSHOP_MARKER_TAG} & #${cleanWorkshopTag} 并导出 PNG 投稿卡！`
+                            ? `已打上工坊标签并导出 🔒 Lv.1 加密 PNG 卡！`
+                            : `已自动打上 #${ATELIER_WORKSHOP_MARKER_TAG} & #${cleanWorkshopTag} 并导出 PNG 卡！`
                         );
                       }}
                       className="atelier-btn atelier-btn-primary py-2 text-xs"
                     >
                       <ImageIcon className="w-3.5 h-3.5" />{" "}
-                      {exportProtectionLevel === "sealed" ? "导出加密 PNG 投稿卡" : "导出带标签 PNG 卡"}
+                      {exportProtectionLevel === "sealed" ? "导出加密 PNG 卡" : "导出带标签 PNG 卡"}
                     </button>
                     <button
                       type="button"
@@ -2146,7 +2148,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                         onExportJson(card.id, cleanWorkshopTag, prot);
                         onNotify(
                           exportProtectionLevel === "sealed"
-                            ? `已打上工坊标签并导出 🔒 Lv.1 加密 JSON 投稿卡！`
+                            ? `已打上工坊标签并导出 🔒 Lv.1 加密 JSON 卡！`
                             : `已自动打上 #${ATELIER_WORKSHOP_MARKER_TAG} & #${cleanWorkshopTag} 并导出 V3 JSON！`
                         );
                       }}
@@ -2169,15 +2171,6 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                     >
                       <Copy className="w-3.5 h-3.5" /> 复制标题/简介/标签
                     </button>
-                    <a
-                      href="https://app.wyvern.chat/characters/create"
-                      target="_blank"
-                      rel="noreferrer"
-                      className="flex-1 atelier-btn py-1.5 text-xs text-center no-underline"
-                      style={{ color: "var(--accent)" }}
-                    >
-                      <Check className="w-3.5 h-3.5" /> 前往 WyvernChat 上传 ↗
-                    </a>
                   </div>
                 </div>
 

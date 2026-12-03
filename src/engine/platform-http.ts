@@ -738,7 +738,7 @@ export async function searchDiscoverUnified(params: {
   if (params.communityWorkshopOnly) {
     const indexUrl = getWorkshopIndexUrl();
     const useCloud = isCloudWorkshopConfigured();
-    if (!useCloud && !indexUrl) throw new Error("社区工坊暂未开放");
+    if (!useCloud && !indexUrl) throw new Error("此版本尚未连接社区工坊服务，暂时无法读取线上卡片。");
 
     let catalog: unknown;
     if (useCloud) {

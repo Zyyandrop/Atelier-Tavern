@@ -7,6 +7,11 @@ Android `versionCode` maps monotonically via `major * 1000 + minor * 10 + patch`
 
 ## v2.x — Multi-Provider Architecture, Sealed Cards & Memory/Director Runtime
 
+### `v2.10.1` (`versionCode 2101`) — Workshop Publishing
+
+- Creator Studio publishes tagged cards directly to the configured workshop with an invitation; local export is available in the same dialog.
+- Removed the WyvernChat upload shortcut. The publish dialog and community catalog explain when the online workshop is unavailable.
+
 ### `v2.10.0` (`versionCode 2100`) — Community Workshop
 
 - Added a community-only discovery feed for owner-managed catalogs, with source checks, search and character-card import.

@@ -1,3 +1,4 @@
+import { buildWorkshopExportTags } from "./workshop-tags";
 import { db, makeId } from "../db/database";
 import type {
   AssetBlobRecord,
@@ -495,7 +496,7 @@ export async function buildSealedV3CardJson(
 
 export async function exportCardAsJsonBlob(
   cardId: string,
-  options?: { protection?: CardExportProtectionOptions }
+  options?: { protection?: CardExportProtectionOptions; workshopTag?: string }
 ): Promise<{
   filename: string;
   blob: Blob;
@@ -510,10 +511,13 @@ export async function exportCardAsJsonBlob(
     db.lorebooks.where("cardId").equals(cardId).toArray(),
     db.regexScripts.where("cardId").equals(cardId).toArray(),
   ]);
+  const exportCard = options?.workshopTag === undefined
+    ? card
+    : { ...card, tags: buildWorkshopExportTags(card.tags, options.workshopTag) };
   const isSealedExport = options?.protection?.level === "sealed";
   const v3 = isSealedExport
-    ? await buildSealedV3CardJson(card, lorebooks, regexScripts, options?.protection)
-    : buildV3CardJson(card, lorebooks, regexScripts);
+    ? await buildSealedV3CardJson(exportCard, lorebooks, regexScripts, options?.protection)
+    : buildV3CardJson(exportCard, lorebooks, regexScripts);
   const safeName = card.name.replace(/[\\/:*?"<>|]/g, "_") || "character";
   return {
     filename: isSealedExport ? `${safeName}_保护卡.v3.json` : `${safeName}.v3.json`,
