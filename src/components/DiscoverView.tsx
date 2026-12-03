@@ -238,7 +238,10 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
   // Automatically run Small-Model Translation + Semantic Anti-Fake-Furry Audit on fetched cards
   useEffect(() => {
     const items = data?.items || [];
-    if (!items.length) return;
+    if (!items.length) {
+      setAuditingAi(false);
+      return;
+    }
     if (!smallModelConfig.autoTranslateZh && !smallModelConfig.strictAntiFakeFurry) return;
 
     let cancelled = false;
@@ -986,7 +989,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
             </div>
           )}
 
-          {auditingAi && (
+          {auditingAi && !error && (
             <div
               className="px-3 py-2 rounded-xl border text-[11px] flex items-center gap-2"
               style={{ background: "var(--surface)", borderColor: "var(--border)", color: "var(--muted)" }}
@@ -1073,7 +1076,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
             <div className="space-y-3">
               <div className="py-2 flex items-center justify-center gap-2 text-xs" style={{ color: "var(--muted)" }}>
                 <Loader2 className="w-4 h-4 animate-spin" style={{ color: "var(--accent)" }} />
-                <span>正在聚合多站卡源并执行 Furry 净网过滤…</span>
+                <span>{workshopOnly ? "正在读取社区卡片…" : "正在聚合多站卡源并执行 Furry 净网过滤…"}</span>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
                 {Array.from({ length: 6 }).map((_, idx) => (
@@ -1096,7 +1099,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                 ))}
               </div>
             </div>
-          ) : visibleItems.length === 0 ? (
+          ) : workshopOnly && error && !data ? null : visibleItems.length === 0 ? (
             <div
               className="py-14 px-6 text-center rounded-2xl border space-y-2.5"
               style={{ background: "var(--surface)", borderColor: "var(--border)" }}

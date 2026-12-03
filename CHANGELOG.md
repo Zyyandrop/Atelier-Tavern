@@ -7,6 +7,11 @@ Android `versionCode` maps monotonically via `major * 1000 + minor * 10 + patch`
 
 ## v2.x — Multi-Provider Architecture, Sealed Cards & Memory/Director Runtime
 
+### `v2.10.2` (`versionCode 2102`) — Workshop Activation
+
+- The Android release connects to the claimed Appwrite Singapore workshop.
+- Catalog connection failures no longer appear as an empty search or stale analysis progress.
+
 ### `v2.10.1` (`versionCode 2101`) — Workshop Publishing
 
 - Creator Studio publishes tagged cards directly to the configured workshop with an invitation; local export is available in the same dialog.
