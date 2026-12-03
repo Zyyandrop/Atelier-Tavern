@@ -64,6 +64,13 @@ function createWorkshopHandler(store, { invitation, openPosting = false, now = D
       const card = prepareSubmission(event.cardJson, uid, now());
       if (!card) return { error: "请使用 128 KB 以内的 V3 JSON 角色卡" };
       const accepted = await store.submit(card);
+      if (accepted?.retryAt) {
+        const retryAt = new Date(accepted.retryAt).toISOString();
+        return {
+          error: `每个工坊身份每 48 小时只能发布一张新卡。下次可投稿时间：${retryAt.replace("T", " ").slice(0, 16)} UTC`,
+          retryAt,
+        };
+      }
       return accepted
         ? { data: { id: card.id } }
         : { error: "这张卡已提交或已下架" };

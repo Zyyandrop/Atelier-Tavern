@@ -1,8 +1,10 @@
+import { ChatDialog } from "./ChatDialog";
 import { useUiLanguage } from "./UiLanguage";
 import React, { useMemo, useRef, useState } from "react";
 import {
   ArrowRightLeft,
   BookOpen,
+  Layers,
   Check,
   Copy,
   FileJson,
@@ -35,7 +37,6 @@ import type {
   DisplayCurrency,
   LorebookEntry,
   ModelPriceEntry,
-  StorylineItem,
   TokenUsage,
 } from "../types/models";
 import { db, makeId } from "../db/database";
@@ -91,7 +92,8 @@ interface CreatorStudioViewProps {
   onBulkAddLorebooks: (entries: LorebookEntry[]) => void;
   onClearCardLorebooks: (cardId: string) => void;
   onDeleteLorebook: (id: string) => void;
-  onPlayCard: (card: CharacterCard, storyline?: StorylineItem) => void;
+  onPlayCard: (card: CharacterCard) => void;
+  onSetCardSeries: (cardId: string, name: string) => Promise<void>;
   onExportPng: (
     cardId: string,
     workshopTag?: string,
@@ -173,6 +175,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
   onExpandLeft,
   onOpenMobileSidebar,
   onSaveCard,
+  onSetCardSeries,
   onCreateCard,
   onSaveLorebook,
   onBulkAddLorebooks,
@@ -186,9 +189,11 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
 }) => {
   const [selectedCardId, setSelectedCardId] = useState<string>(cards[0]?.id || "");
   const { t } = useUiLanguage();
-  const [subTab, setSubTab] = useState<"base" | "script" | "storylines" | "lorebook">("base");
-  const [partitionFilter, setPartitionFilter] = useState<string>("全部");
-  const [editingSlId, setEditingSlId] = useState<string | null>(null);
+  const [subTab, setSubTab] = useState<"base" | "script" | "lorebook">("base");
+  const [seriesDialog, setSeriesDialog] = useState<{ cardId: string; name: string } | null>(null);
+  const [seriesSaving, setSeriesSaving] = useState(false);
+  const seriesNames = [...new Set(cards.flatMap((card) => card.seriesName ? [card.seriesName] : []))]
+    .sort((a, b) => a.localeCompare(b));
   const [bulkOpen, setBulkOpen] = useState(false);
   const [bulkText, setBulkText] = useState("");
   const [publishOpen, setPublishOpen] = useState(false);
@@ -257,14 +262,6 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
     };
   }, [card, cardLorebooks]);
 
-  const partitions = useMemo(() => {
-    const set = new Set<string>(["全部"]);
-    for (const sl of card?.storylines || []) {
-      set.add(sl.partition || "默认分区");
-    }
-    return Array.from(set);
-  }, [card?.storylines]);
-
   const handleImageUpload = async (file: File, kind: "icon" | "background") => {
     if (!card) return;
     const current = await db.cards.get(card.id);
@@ -295,50 +292,6 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
     onNotify(kind === "icon" ? "已更新角色头像。" : "已更新 9:16 沉浸聊天背景。");
   };
 
-  const handleAddStoryline = () => {
-    if (!card) return;
-    const now = Date.now();
-    const nextOrder = (card.storylines?.length || 0) + 1;
-    const newSl: StorylineItem = {
-      id: makeId("sl"),
-      title: `SL-${nextOrder} · 新故事线`,
-      partition: partitionFilter === "全部" ? "默认分区" : partitionFilter,
-      sortOrder: nextOrder,
-      gender: "any",
-      summary: "填写此故事线的时间节点、开局局势与看点。",
-      freeModeRules: card.freeModeRules || "",
-      firstMes: card.firstMes || "",
-      responseFormat: card.responseFormat || "",
-      createdAt: now,
-      updatedAt: now,
-    };
-    onSaveCard({
-      ...card,
-      storylines: [...(card.storylines || []), newSl],
-      updatedAt: now,
-    });
-    setEditingSlId(newSl.id);
-  };
-
-  const updateStoryline = (slId: string, patch: Partial<StorylineItem>) => {
-    if (!card) return;
-    const next = (card.storylines || []).map((sl) =>
-      sl.id === slId ? { ...sl, ...patch, updatedAt: Date.now() } : sl
-    );
-    onSaveCard({ ...card, storylines: next, updatedAt: Date.now() });
-  };
-
-  const deleteStoryline = (slId: string) => {
-    if (!card) return;
-    onSaveCard({
-      ...card,
-      storylines: (card.storylines || []).filter((sl) => sl.id !== slId),
-      updatedAt: Date.now(),
-    });
-    if (editingSlId === slId) setEditingSlId(null);
-  };
-
-  const editingSl = (card?.storylines || []).find((s) => s.id === editingSlId) || null;
   const avatarUrl = useAssetUrl(card?.avatarAssetId);
   const workshopConfigured = isCloudWorkshopConfigured();
   const cleanWorkshopTag = (workshopTag || "atelier-furry").replace(/^#/, "").trim();
@@ -444,6 +397,45 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
 
   return (
     <div className="flex-1 min-w-0 h-full flex flex-col overflow-hidden">
+      {seriesDialog && (
+        <ChatDialog title={t("角色卡系列", "Card series")} onClose={() => { if (!seriesSaving) setSeriesDialog(null); }}>
+          <form className="space-y-3" onSubmit={async (event) => {
+            event.preventDefault();
+            if (seriesSaving) return;
+            setSeriesSaving(true);
+            try {
+              await onSetCardSeries(seriesDialog.cardId, seriesDialog.name);
+              setSeriesDialog(null);
+            } catch {
+              onNotify(t("保存系列失败", "Could not save the series."));
+            } finally {
+              setSeriesSaving(false);
+            }
+          }}>
+            <label className="block text-xs">
+              {t("加入已有系列", "Choose an existing series")}
+              <select className="atelier-input mt-1 w-full px-3 py-2" value={seriesNames.includes(seriesDialog.name) ? seriesDialog.name : ""}
+                onChange={(event) => setSeriesDialog({ ...seriesDialog, name: event.currentTarget.value })}>
+                <option value="">{t("选择系列", "Select a series")}</option>
+                {seriesNames.map((name) => <option key={name} value={name}>{name}</option>)}
+              </select>
+            </label>
+            <label className="block text-xs">
+              {t("系列名称", "Series name")}
+              <input className="atelier-input mt-1 w-full px-3 py-2" maxLength={60}
+                value={seriesDialog.name} onChange={(event) => setSeriesDialog({ ...seriesDialog, name: event.currentTarget.value })}
+                placeholder={t("输入新名称可创建系列", "Enter a new name to create a series")} />
+            </label>
+            <div className="flex items-center justify-between gap-2">
+              <button type="button" className="atelier-btn px-3 py-2 text-xs" disabled={seriesSaving || !seriesDialog.name}
+                onClick={() => setSeriesDialog({ ...seriesDialog, name: "" })}>{t("移出系列", "Remove from series")}</button>
+              <button type="submit" className="atelier-btn atelier-btn-primary px-3 py-2 text-xs" disabled={seriesSaving}>
+                {t("保存", "Save")}
+              </button>
+            </div>
+          </form>
+        </ChatDialog>
+      )}
       {/* Header */}
       <header className="glass-bar border-b px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-2 min-w-0">
@@ -560,6 +552,10 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                   </button>
                 </>
               )}
+              <button type="button" className="atelier-btn px-2.5 py-1.5 text-xs"
+                onClick={() => setSeriesDialog({ cardId: card.id, name: card.seriesName ?? "" })}>
+                <Layers className="h-3.5 w-3.5" /> {card.seriesName || t("角色卡系列", "Card series")}
+              </button>
               <button
                 type="button"
                 onClick={() => onPlayCard(card)}
@@ -588,7 +584,6 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                 type="button"
                 onClick={() => {
                   setSelectedCardId(c.id);
-                  setEditingSlId(null);
                   if (cSealed) setPolishOpen(false);
                 }}
                 className="flex items-center gap-2.5 p-2 rounded-xl border text-left shrink-0 md:shrink w-52 md:w-full cursor-pointer transition-colors"
@@ -617,9 +612,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                         ? "大世界卡"
                         : c.species || "角色卡"}
                     </span>
-                    {!cSealed && (c.storylines?.length || 0) > 0 && (
-                      <span>· {c.storylines.length} 故事线</span>
-                    )}
+                    {c.seriesName && <span>· {c.seriesName}</span>}
                   </div>
                 </div>
               </button>
@@ -1096,7 +1089,6 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
               {[
                 { id: "base", label: "基础与人设" },
                 { id: "script", label: "剧本 · 隐藏块 · 回复格式" },
-                { id: "storylines", label: `故事线 (${card.storylines?.length || 0})` },
                 { id: "lorebook", label: `世界书 (${cardLorebooks.length})` },
               ].map((t) => (
                 <button
@@ -1380,185 +1372,6 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                 )}
 
                 {/* 3. STORYLINES & PARTITIONS TAB */}
-                {subTab === "storylines" && (
-                  <div className="space-y-4">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        {partitions.map((part) => (
-                          <button
-                            key={part}
-                            type="button"
-                            onClick={() => setPartitionFilter(part)}
-                            className="px-3 py-1 rounded-full text-xs font-medium border cursor-pointer"
-                            style={{
-                              background:
-                                partitionFilter === part ? "var(--accent)" : "var(--surface)",
-                              borderColor:
-                                partitionFilter === part ? "transparent" : "var(--border-strong)",
-                              color: partitionFilter === part ? "#fff" : "var(--text-2)",
-                            }}
-                          >
-                            {part}
-                          </button>
-                        ))}
-                      </div>
-                      <button
-                        type="button"
-                        onClick={handleAddStoryline}
-                        className="atelier-btn atelier-btn-primary px-3 py-1.5 text-xs"
-                      >
-                        <Plus className="w-3.5 h-3.5" /> 创建故事线
-                      </button>
-                    </div>
-
-                    {/* Storyline Cards Grid (SL-1 / SL-2) */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      {(card.storylines || [])
-                        .filter(
-                          (sl) =>
-                            partitionFilter === "全部" ||
-                            (sl.partition || "默认分区") === partitionFilter
-                        )
-                        .sort((a, b) => b.sortOrder - a.sortOrder)
-                        .map((sl) => (
-                          <div
-                            key={sl.id}
-                            className="p-4 rounded-2xl border flex flex-col justify-between gap-3"
-                            style={{
-                              background:
-                                editingSlId === sl.id ? "var(--accent-soft)" : "var(--surface)",
-                              borderColor:
-                                editingSlId === sl.id ? "var(--accent-border)" : "var(--border)",
-                            }}
-                          >
-                            <div>
-                              <div className="flex items-center justify-between gap-2">
-                                <span
-                                  className="text-[10.5px] px-2 py-0.5 rounded-full font-semibold"
-                                  style={{ background: "var(--accent)", color: "#fff" }}
-                                >
-                                  SL-{sl.sortOrder} · {sl.partition || "默认分区"}
-                                </span>
-                                <button
-                                  type="button"
-                                  onClick={() => deleteStoryline(sl.id)}
-                                  className="p-1 cursor-pointer"
-                                  style={{ color: "var(--danger)" }}
-                                >
-                                  <Trash2 className="w-3.5 h-3.5" />
-                                </button>
-                              </div>
-                              <div className="text-sm font-semibold mt-2">{sl.title}</div>
-                              <p
-                                className="text-xs mt-1 line-clamp-3 leading-relaxed"
-                                style={{ color: "var(--text-2)" }}
-                              >
-                                {sl.summary}
-                              </p>
-                            </div>
-                            <div className="flex items-center gap-2 pt-2 border-t" style={{ borderColor: "var(--border)" }}>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setEditingSlId(editingSlId === sl.id ? null : sl.id)
-                                }
-                                className="flex-1 atelier-btn py-1.5 text-xs"
-                              >
-                                {editingSlId === sl.id ? "收起编辑" : "编辑故事线"}
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => onPlayCard(card, sl)}
-                                className="flex-1 atelier-btn atelier-btn-primary py-1.5 text-xs"
-                              >
-                                <GitBranch className="w-3.5 h-3.5" /> 从此线开玩
-                              </button>
-                            </div>
-                          </div>
-                        ))}
-                    </div>
-
-                    {/* Inline Storyline Editor */}
-                    {editingSl && (
-                      <div
-                        className="p-4 rounded-2xl border space-y-3"
-                        style={{ background: "var(--surface)", borderColor: "var(--accent-border)" }}
-                      >
-                        <div className="text-xs font-semibold">
-                          正在编辑：{editingSl.title}
-                        </div>
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
-                          <label className="space-y-1 sm:col-span-2">
-                            <span className="text-[11px]" style={{ color: "var(--muted)" }}>
-                              故事线标题
-                            </span>
-                            <input
-                              value={editingSl.title}
-                              onChange={(e) =>
-                                updateStoryline(editingSl.id, { title: e.target.value })
-                              }
-                              className="atelier-input w-full px-2.5 py-1.5 text-xs"
-                            />
-                          </label>
-                          <label className="space-y-1">
-                            <span className="text-[11px]" style={{ color: "var(--muted)" }}>
-                              排序权重（大值靠前）
-                            </span>
-                            <input
-                              type="number"
-                              value={editingSl.sortOrder}
-                              onChange={(e) =>
-                                updateStoryline(editingSl.id, {
-                                  sortOrder: Number(e.target.value) || 1,
-                                })
-                              }
-                              className="atelier-input w-full px-2.5 py-1.5 text-xs"
-                            />
-                          </label>
-                          <label className="space-y-1 sm:col-span-3">
-                            <span className="text-[11px]" style={{ color: "var(--muted)" }}>
-                              所属分区（例如：大理寺日志 / 雾港主线 / IF 番外）
-                            </span>
-                            <input
-                              value={editingSl.partition}
-                              onChange={(e) =>
-                                updateStoryline(editingSl.id, { partition: e.target.value })
-                              }
-                              className="atelier-input w-full px-2.5 py-1.5 text-xs"
-                            />
-                          </label>
-                        </div>
-                        <label className="block space-y-1">
-                          <span className="text-[11px]" style={{ color: "var(--muted)" }}>
-                            故事线简介
-                          </span>
-                          <textarea
-                            rows={3}
-                            value={editingSl.summary}
-                            onChange={(e) =>
-                              updateStoryline(editingSl.id, { summary: e.target.value })
-                            }
-                            className="atelier-input w-full p-2.5 text-xs"
-                          />
-                        </label>
-                        <label className="block space-y-1">
-                          <span className="text-[11px]" style={{ color: "var(--muted)" }}>
-                            本故事线专属开场白
-                          </span>
-                          <textarea
-                            rows={6}
-                            value={editingSl.firstMes}
-                            onChange={(e) =>
-                              updateStoryline(editingSl.id, { firstMes: e.target.value })
-                            }
-                            className="atelier-input w-full p-2.5 text-xs leading-relaxed"
-                          />
-                        </label>
-                      </div>
-                    )}
-                  </div>
-                )}
-
                 {/* 4. CARD-STYLE LOREBOOK MANAGER + BULK IMPORT */}
                 {subTab === "lorebook" && (
                   <div className="space-y-3.5">
@@ -2070,7 +1883,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                     }}
                   >
                     <div className="block font-semibold">{t("发布到社区工坊", "Publish to Community Workshop")}</div>
-                    <p>{t("发布后，其他用户可在社区工坊搜索并导入这张卡。", "After publishing, others can find and import the card in the workshop.")}</p>
+                    <p>{t("发布后，其他用户可在社区工坊搜索并导入这张卡。每个工坊身份每 48 小时可发布一张新卡。", "Others can find and import the published card. Each workshop account can post one new card every 48 hours.")}</p>
                     <div className="flex items-center gap-2">
                       {avatarUrl && <img src={avatarUrl} alt={t("投稿头像", "Submission avatar")} className="h-10 w-10 rounded-full object-cover" />}
                       <label className="atelier-btn cursor-pointer py-1.5 px-2">

@@ -114,7 +114,7 @@ Any derivative work—including modified forks, redistributed binaries/APKs, or 
 
 在 Appwrite 免费项目选新加坡，启用匿名会话。创建数据库 `atelier_workshop` 和仅服务器可读写的 `cards` 表。表列为 `metadata`（text）、`cardJson`（mediumtext）、`authorId`（varchar，长度 64）、`visible`（boolean）、`reports`（text）、`revision`（integer）。创建 `visible` 索引。
 
-通过 `node scripts/package-appwrite-workshop.mjs <部署包路径.tar.gz>` 生成函数部署包。在 Appwrite 创建 Node.js 22 函数 `atelier-workshop`，入口 `index.js`，构建命令 `npm install`，执行权限给已登录用户（含匿名会话），动态 API Key 开启 `rows.read` 和 `rows.write`。投稿通过匿名会话验证。
+通过 `node scripts/package-appwrite-workshop.mjs <部署包路径.tar.gz>` 生成函数部署包。在 Appwrite 创建 Node.js 22 函数 `atelier-workshop`，入口 `index.js`，构建命令 `npm install`，执行权限给已登录用户（含匿名会话），动态 API Key 开启 `rows.read` 和 `rows.write`。投稿通过匿名会话验证。在同一数据库创建服务端专用表 `posting_cooldowns`，启用两个必填列 `nextAllowedAt`（bigint 毫秒时间戳）和 `revision`（integer）。每个匿名身份成功发布新卡后需等 48 小时，同内容的成功重试不会再次计入。
 
 构建前将 `VITE_ATELIER_WORKSHOP_APPWRITE_PROJECT` 设为该测试项目 ID。网页测试需在项目中允许前端主机名。Appwrite 走新加坡区域 API 和同步函数执行，复用创作站、工坊筛选和 24 小时举报下架规则。
 

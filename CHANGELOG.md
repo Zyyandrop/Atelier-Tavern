@@ -7,6 +7,12 @@ Android `versionCode` maps monotonically via `major * 1000 + minor * 10 + patch`
 
 ## v2.x — Multi-Provider Architecture, Sealed Cards & Memory/Director Runtime
 
+### `v2.13.0` (`versionCode 2130`) — Card Series and Workshop Posting Limits
+
+- Group local cards into named series. Open a series to resume its most recent conversation, or expand it to choose another card.
+- Replace the storyline editor with series assignment. Existing storylines remain readable by saved chats.
+- Limit new Appwrite workshop submissions to one per anonymous account every 48 hours.
+
 ### `v2.12.0` (`versionCode 2120`) — Story Direction and Chat Groups
 
 - Save writing guidance for a chat and use it to continue the existing story.

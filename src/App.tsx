@@ -1487,6 +1487,15 @@ export function App() {
     notify("已删除该自设身份。");
   };
 
+  const setCardSeries = async (cardId: string, input: string) => {
+    const name = input.trim().replace(/\s+/g, " ").slice(0, 60);
+    const existing = cards.find((card) => card.seriesName?.toLowerCase() === name.toLowerCase());
+    const seriesName = existing?.seriesName ?? (name || undefined);
+    const updated = await db.cards.update(cardId, { seriesName });
+    if (!updated) throw new Error(t("角色卡不存在", "Character card not found."));
+    setCards((prev) => prev.map((card) => card.id === cardId ? { ...card, seriesName } : card));
+  };
+
   const handleSafeUpdateCard = async (updated: CharacterCard) => {
     const existing = cardMap.get(updated.id);
     if (existing && isSealedCard(existing)) {
@@ -1970,6 +1979,7 @@ export function App() {
           onExpandLeft={() => setLeftCollapsed(false)}
           onOpenMobileSidebar={() => setMobileLeftOpen(true)}
           onSaveCard={handleSafeUpdateCard}
+          onSetCardSeries={setCardSeries}
           onCreateCard={handleCreateCard}
           onSaveLorebook={async (entry) => {
             if (entry.cardId && isSealedCard(cardMap.get(entry.cardId))) {
@@ -2005,7 +2015,7 @@ export function App() {
             await db.lorebooks.delete(id);
             setLorebooks((prev) => prev.filter((x) => x.id !== id));
           }}
-          onPlayCard={(c, sl) => createSessionForCard(c, sl)}
+          onPlayCard={(card) => void createSessionForCard(card)}
           onExportPng={(id, tag, protection) =>
             ensureWorkshopTagAndExport(id, "png", tag, protection)
           }

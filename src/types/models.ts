@@ -66,6 +66,7 @@ export interface CardExportProtectionOptions {
 export interface CharacterCard {
   id: string;
   name: string;
+  seriesName?: string;
   /** "character" = individual Furry character; "world" = grand world/ruleset card usable in group chats */
   cardKind: CardKind;
   species?: string;

@@ -1,4 +1,4 @@
-import { groupChatSessions } from "../engine/chat-session-groups";
+import { groupCardsBySeries, groupChatSessions } from "../engine/chat-session-groups";
 import { useUiLanguage } from "./UiLanguage";
 import React, { useMemo, useRef, useState } from "react";
 import {
@@ -6,6 +6,7 @@ import {
   Compass,
   ChevronDown,
   Globe2,
+  Layers,
   Lock,
   Menu,
   MessageSquarePlus,
@@ -22,6 +23,34 @@ import type { CharacterCard, ChatSession } from "../types/models";
 import { useAssetUrl } from "../hooks/useAssetUrl";
 import { stripHiddenForPreview } from "../engine/regex-pipeline";
 import { isSealedCard } from "../engine/card-crypto";
+
+function SeriesRow({ name, subtitle, onOpen, children, expanded }: {
+  name: string;
+  subtitle: string;
+  onOpen: () => void;
+  children: React.ReactNode;
+  expanded?: boolean;
+}) {
+  const { t } = useUiLanguage();
+  return (
+    <section data-series-row="true" className="rounded-2xl border px-3" style={{ borderColor: "var(--border)" }}>
+      <button type="button" className="flex w-full items-center gap-3 py-3 text-left" onClick={onOpen}>
+        <Layers className="h-5 w-5 shrink-0" style={{ color: "var(--accent)" }} />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-semibold">{name}</span>
+          <span className="block truncate text-[11px]" style={{ color: "var(--muted)" }}>{subtitle}</span>
+        </span>
+        <span className="shrink-0 text-[11px]" style={{ color: "var(--accent)" }}>{t("打开系列", "Open series")}</span>
+      </button>
+      <details className="border-t py-2" style={{ borderColor: "var(--border)" }} open={expanded ? true : undefined}>
+        <summary className="cursor-pointer text-xs" style={{ color: "var(--muted)" }}>
+          {t("展开选择", "Choose another")}
+        </summary>
+        <div className="space-y-2 pt-2">{children}</div>
+      </details>
+    </section>
+  );
+}
 
 interface ChatHomeListProps {
   cards: CharacterCard[];
@@ -135,12 +164,13 @@ export const ChatHomeList: React.FC<ChatHomeListProps> = ({
       return (
         s.title.toLowerCase().includes(q) ||
         (s.lastMessagePreview || "").toLowerCase().includes(q) ||
-        (c?.name || "").toLowerCase().includes(q)
+        (c?.name || "").toLowerCase().includes(q) ||
+        (c?.seriesName || "").toLowerCase().includes(q)
       );
     });
   }, [sessions, search, cardMap]);
 
-  const groups = groupChatSessions(filteredSessions);
+  const groups = groupChatSessions(filteredSessions, cardMap);
 
   const filteredCards = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -149,10 +179,63 @@ export const ChatHomeList: React.FC<ChatHomeListProps> = ({
     return list.filter(
       (c) =>
         c.name.toLowerCase().includes(q) ||
+        (c.seriesName || "").toLowerCase().includes(q) ||
         (c.species || "").toLowerCase().includes(q) ||
         (c.tagline || "").toLowerCase().includes(q)
     );
   }, [cards, search]);
+
+  const latestSessionByCard = new Map<string, ChatSession>();
+  const latestSessionBySeries = new Map<string, ChatSession>();
+  for (const session of sessions) {
+    if (session.isGroup) continue;
+    const recent = latestSessionByCard.get(session.cardId);
+    if (!recent || session.updatedAt > recent.updatedAt) latestSessionByCard.set(session.cardId, session);
+    const series = cardMap.get(session.cardId)?.seriesName?.toLowerCase();
+    if (!series) continue;
+    const lastInSeries = latestSessionBySeries.get(series);
+    if (!lastInSeries || session.updatedAt > lastInSeries.updatedAt) latestSessionBySeries.set(series, session);
+  }
+  const matchingCardGroups = groupCardsBySeries(filteredCards);
+  const seriesWithMatches = new Set(groups.filter(([key]) => key.startsWith("series:")).map(([key]) => key));
+  const otherSeriesCards = matchingCardGroups.filter(([first]) =>
+    first.seriesName && !seriesWithMatches.has(`series:${first.seriesName.toLowerCase()}`));
+
+  function openSeries(first: CharacterCard) {
+    const latest = latestSessionBySeries.get(first.seriesName?.toLowerCase() ?? "");
+    if (latest) onOpenSession(latest.id);
+    else onStartNewSession(first.id);
+  }
+
+  function seriesCardButton(character: CharacterCard) {
+    return (
+      <button key={character.id} type="button" className="atelier-btn w-full justify-start px-2 py-1.5 text-xs"
+        onClick={() => {
+          const chat = latestSessionByCard.get(character.id);
+          if (chat) onOpenSession(chat.id);
+          else onStartNewSession(character.id);
+        }}>
+        <CircleAvatar assetId={character.avatarAssetId} name={character.name} />
+        <span className="truncate">{character.name}</span>
+      </button>
+    );
+  }
+
+  function seriesCardGroup(entries: CharacterCard[]) {
+    const first = entries[0];
+    const name = first.seriesName;
+    if (!name) return null;
+    const active = latestSessionBySeries.get(name.toLowerCase());
+    const activeName = active ? cardMap.get(active.cardId)?.name ?? active.title : "";
+    return (
+      <SeriesRow key={`series:${name}`} name={name}
+        subtitle={activeName ? t(`最近玩：${activeName}`, `Last played: ${activeName}`)
+          : t(`${entries.length} 张角色卡`, `${entries.length} cards`)}
+        onOpen={() => openSeries(first)} expanded={Boolean(search.trim())}>
+        {entries.map(seriesCardButton)}
+      </SeriesRow>
+    );
+  }
 
   return (
     <div
@@ -294,7 +377,7 @@ export const ChatHomeList: React.FC<ChatHomeListProps> = ({
       <div className="flex-1 overflow-y-auto px-3 sm:px-5 py-3 pb-24">
         <div className="max-w-[760px] mx-auto space-y-2.5">
           {homeTab === "chats" ? (
-            filteredSessions.length === 0 ? (
+            filteredSessions.length === 0 && otherSeriesCards.length === 0 ? (
               /* Clean Empty Welcome Card */
               <div className="py-10 px-4 text-center space-y-5">
                 <div className="space-y-1.5">
@@ -340,7 +423,8 @@ export const ChatHomeList: React.FC<ChatHomeListProps> = ({
               </div>
             ) : (
               /* FurryBar-Style Conversation Row Cards */
-              groups.map(([key, entries]) => {
+              <>
+              {groups.map(([key, entries]) => {
                 const rows = entries.map((sess) => {
                 const card = cardMap.get(sess.cardId);
                 const isActive = sess.id === activeSessionId;
@@ -364,7 +448,7 @@ export const ChatHomeList: React.FC<ChatHomeListProps> = ({
                       borderColor: isActive ? "var(--accent-border)" : "var(--border)",
                         }}
                   >
-                    {entries.length === 1 && <CircleAvatar
+                    {entries.length === 1 && !key.startsWith("series:") && <CircleAvatar
                       assetId={card?.avatarAssetId}
                       name={sess.title || card?.name || "AI"}
                       isGroup={sess.isGroup}
@@ -389,6 +473,9 @@ export const ChatHomeList: React.FC<ChatHomeListProps> = ({
                           <span className="text-[14px] font-semibold truncate">
                             {sess.title}
                           </span>
+                          {key.startsWith("series:") && card && sess.title !== card.name && (
+                            <span className="truncate text-[10px]">{card.name}</span>
+                          )}
                           {sess.branchLabel && <span className="text-[10px] truncate">{sess.branchLabel}</span>}
                         </div>
                         <span
@@ -462,9 +549,22 @@ export const ChatHomeList: React.FC<ChatHomeListProps> = ({
                   </div>
                 );
                 });
-                if (entries.length === 1) return rows;
                 const latest = entries[0];
                 const card = cardMap.get(latest.cardId);
+                if (key.startsWith("series:") && card?.seriesName) {
+                  const active = latestSessionBySeries.get(card.seriesName.toLowerCase()) ?? latest;
+                  const activeCardName = cardMap.get(active.cardId)?.name ?? active.title;
+                  return (
+                    <SeriesRow key={key} name={card.seriesName}
+                      subtitle={t(`最近玩：${activeCardName}`, `Last played: ${activeCardName}`)}
+                      onOpen={() => onOpenSession(active.id)} expanded={Boolean(search.trim())}>
+                      {rows}
+                      {filteredCards.filter((member) => member.seriesName === card.seriesName &&
+                        !entries.some((entry) => entry.cardId === member.id)).map(seriesCardButton)}
+                    </SeriesRow>
+                  );
+                }
+                if (entries.length === 1) return rows;
                 const name = card?.name || latest.title;
                 return (
                   <details key={key} data-chat-card-group="true" open={search.trim() ? true : undefined}
@@ -482,7 +582,9 @@ export const ChatHomeList: React.FC<ChatHomeListProps> = ({
                     <div className="pb-3 space-y-2">{rows}</div>
                   </details>
                 );
-              })
+              })}
+              {otherSeriesCards.map(seriesCardGroup)}
+              </>
             )
           ) : (
             /* Local Cards Tab (1-Tap Start New Chat) */
@@ -517,7 +619,11 @@ export const ChatHomeList: React.FC<ChatHomeListProps> = ({
                   <div>{t("本地卡库还是空的，去 Furry 广场挑卡或从 FB 快速迁移吧！", "Your card library is empty. Find a character in Discover or import a card.")}</div>
                 </div>
               ) : (
-                filteredCards.map((c, idx) => (
+                matchingCardGroups.map((entries, idx) => {
+                  const first = entries[0];
+                  if (first.seriesName) return seriesCardGroup(entries);
+                  const c = first;
+                  return (
                   <div
                     key={c.id}
                     onClick={() => onStartNewSession(c.id)}
@@ -572,7 +678,8 @@ export const ChatHomeList: React.FC<ChatHomeListProps> = ({
                       <MessageSquarePlus className="w-3 h-3" /> {t("开聊", "Chat")}
                     </span>
                   </div>
-                ))
+                  );
+                })
               )}
             </>
           )}

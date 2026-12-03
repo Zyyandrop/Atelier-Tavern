@@ -1,8 +1,14 @@
+import { createHash } from "node:crypto";
 import { Client, Query, TablesDB } from "node-appwrite";
 import workshop from "./workshop.cjs";
 
 const databaseId = "atelier_workshop";
 const tableId = "cards";
+const postingIntervalMs = 48 * 60 * 60 * 1000;
+const quotaKey = (uid) => ({
+  databaseId, tableId: "posting_cooldowns",
+  rowId: createHash("sha256").update(uid).digest("hex").slice(0, 32),
+});
 const rowKey = (id) => ({ databaseId, tableId, rowId: id.slice(0, 32) });
 
 function decodeRow(row, id) {
@@ -37,19 +43,46 @@ export function createAppwriteStore(tables) {
     },
     get,
     async submit(card) {
-      try {
-        await tables.createRow({
-          ...rowKey(card.id),
-          data: {
-            metadata: JSON.stringify(card.metadata), cardJson: card.cardJson,
-            authorId: card.uid, visible: true, reports: "[]", revision: 0,
-          },
-        });
-        return true;
-      } catch (error) {
-        if (error.code !== 409) throw error;
+      const key = quotaKey(card.uid);
+      const nextAllowedAt = card.createdAt + postingIntervalMs;
+      for (let attempt = 0; attempt < 3; attempt += 1) {
         const existing = await get(card.id);
-        return existing?.uid === card.uid && existing.visible === true;
+        if (existing) return existing.uid === card.uid && existing.visible === true;
+        const quota = await tables.getRow(key).catch((error) => {
+          if (error.code !== 404) throw error;
+          return null;
+        });
+        if (quota && quota.nextAllowedAt > card.createdAt) {
+          return { retryAt: Number(quota.nextAllowedAt) };
+        }
+
+        const { $id: transactionId } = await tables.createTransaction({ ttl: 60 });
+        try {
+          if (quota) {
+            // Stage a write before rechecking so two submissions cannot spend the same slot.
+            await tables.incrementRowColumn({ ...key, column: "revision", value: 1, transactionId });
+            const lockedQuota = await tables.getRow({ ...key, transactionId });
+            if (lockedQuota.nextAllowedAt > card.createdAt) {
+              await tables.updateTransaction({ transactionId, rollback: true });
+              return { retryAt: Number(lockedQuota.nextAllowedAt) };
+            }
+            await tables.updateRow({ ...key, transactionId, data: { nextAllowedAt } });
+          } else {
+            await tables.createRow({ ...key, transactionId, data: { nextAllowedAt, revision: 0 } });
+          }
+          await tables.createRow({
+            ...rowKey(card.id), transactionId,
+            data: {
+              metadata: JSON.stringify(card.metadata), cardJson: card.cardJson,
+              authorId: card.uid, visible: true, reports: "[]", revision: 0,
+            },
+          });
+          await tables.updateTransaction({ transactionId, commit: true });
+          return true;
+        } catch (error) {
+          await tables.updateTransaction({ transactionId, rollback: true }).catch(() => undefined);
+          if (error.code !== 409 || attempt === 2) throw error;
+        }
       }
     },
     async updateReport(id, edit) {

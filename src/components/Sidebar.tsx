@@ -451,12 +451,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
                           <BookOpen className="w-2.5 h-2.5" /> {lbCount} 条世界书
                         </span>
                       )}
-                      {(card.storylines?.length || 0) > 0 && (
-                        <span
-                          className="text-[10px] px-1.5 py-0.5 rounded-md"
-                          style={{ background: "var(--surface)", color: "var(--text-2)" }}
-                        >
-                          {card.storylines.length} 故事线
+                      {card.seriesName && (
+                        <span className="truncate text-[10px]" style={{ color: "var(--muted)" }}>
+                          {card.seriesName}
                         </span>
                       )}
                       {card.englishLosslessCn && (
