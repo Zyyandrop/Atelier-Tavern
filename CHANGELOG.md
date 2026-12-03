@@ -7,6 +7,13 @@ Android `versionCode` maps monotonically via `major * 1000 + minor * 10 + patch`
 
 ## v2.x — Multi-Provider Architecture, Sealed Cards & Memory/Director Runtime
 
+### `v2.11.0` (`versionCode 2110`) — Chat Appearance and Workshop Avatars
+
+- Set a local image, fit and intensity per chat, or hide the interface to preview the background.
+- Open message details and character avatars. Hold a quick action or use its edit button to customize it before sending.
+- Add an avatar to a workshop submission and carry it through download and import.
+- Choose Simplified Chinese or English for the main navigation and supported chat, settings and workshop controls.
+
 ### `v2.10.2` (`versionCode 2102`) — Workshop Activation
 
 - The Android release connects to the claimed Appwrite Singapore workshop.

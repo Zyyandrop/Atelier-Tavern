@@ -1,3 +1,4 @@
+import { useUiLanguage } from "./UiLanguage";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertCircle,
@@ -12,6 +13,7 @@ import {
   EyeOff,
   GitBranch,
   Globe2,
+  Image as ImageIcon,
   Languages,
   Loader2,
   Lock,
@@ -57,6 +59,10 @@ import { makeId } from "../db/database";
 import { CONTENT_RATING_OPTIONS } from "../engine/content-rating";
 import { isSealedCard } from "../engine/card-crypto";
 import { getArchiveCandidateMessages, normalizeSessionMemory } from "../engine/memory-utils";
+import { useChatAppearance } from "../hooks/useChatAppearance";
+import { useLongPress } from "../hooks/useLongPress";
+import { ChatBackgroundDialog } from "./ChatBackgroundDialog";
+import { ChatDialog } from "./ChatDialog";
 import { useAssetUrl } from "../hooks/useAssetUrl";
 import {
   transformMessageForDisplay,
@@ -551,6 +557,18 @@ export const ChatView: React.FC<ChatViewProps> = ({
   onImportFiles,
 }) => {
   const [draft, setDraft] = useState("");
+  const { t } = useUiLanguage();
+  const [chatDialog, setChatDialog] = useState<"background" | "preview" | "message" | "choice" | null>(null);
+  const [messageInfo, setMessageInfo] = useState<{ id: string; name: string; assetId?: string }>();
+  const [choiceDraft, setChoiceDraft] = useState("");
+  const messagePress = useLongPress();
+  const choicePress = useLongPress();
+  const infoAvatarUrl = useAssetUrl(messageInfo?.assetId);
+  const { appearance, customUrl, save: saveAppearance } = useChatAppearance(session?.id);
+  useEffect(() => {
+    setChatDialog(null);
+    setMessageInfo(undefined);
+  }, [session?.id]);
   const emptyImportInputRef = useRef<HTMLInputElement | null>(null);
   const [editingMsgId, setEditingMsgId] = useState<string | null>(null);
   const [editBuffer, setEditBuffer] = useState("");
@@ -608,7 +626,10 @@ export const ChatView: React.FC<ChatViewProps> = ({
 
   const cardMap = useMemo(() => new Map(allCards.map((c) => [c.id, c])), [allCards]);
   const avatarUrl = useAssetUrl(card?.avatarAssetId);
-  const bgUrl = useAssetUrl(card?.backgroundAssetId);
+  const defaultBgUrl = useAssetUrl(card?.backgroundAssetId);
+  const bgUrl = customUrl || defaultBgUrl;
+  const details = messages.find((message) => message.id === messageInfo?.id);
+  const detailSwipe = details?.swipes[details.activeSwipeIndex] ?? details?.swipes[0];
 
   const groupParticipants = useMemo(() => {
     if (!session?.isGroup) return [];
@@ -744,11 +765,70 @@ export const ChatView: React.FC<ChatViewProps> = ({
 
   return (
     <div className="flex-1 min-w-0 h-full flex flex-col relative overflow-hidden">
-      {bgUrl && (
-        <div
-          className="pointer-events-none absolute inset-0 opacity-[0.07] bg-cover bg-center"
-          style={{ backgroundImage: `url(${bgUrl})` }}
+      {bgUrl && (appearance?.enabled ?? true) && (
+        <img
+          src={bgUrl}
+          alt=""
+          className="pointer-events-none absolute inset-0 h-full w-full"
+          style={{ objectFit: appearance?.fit ?? "cover", opacity: (appearance?.opacity ?? 35) / 100 }}
         />
+      )}
+
+      {chatDialog === "background" && (
+        <ChatBackgroundDialog appearance={appearance} save={saveAppearance}
+          onClose={() => setChatDialog(null)} onPreview={() => setChatDialog("preview")} />
+      )}
+      {chatDialog === "preview" && (
+        <ChatDialog title={t("沉浸预览", "Background preview")} fullScreen onClose={() => setChatDialog(null)}>
+          {bgUrl && <img src={bgUrl} alt={t("聊天背景", "Chat background")} className="h-full w-full"
+            style={{ objectFit: appearance?.fit ?? "cover" }} />}
+          <button type="button" className="atelier-btn absolute bottom-5 right-4 px-3 py-2"
+            onClick={() => setChatDialog(null)}>{t("恢复界面", "Show interface")}</button>
+        </ChatDialog>
+      )}
+      {chatDialog === "message" && messageInfo && details && (
+        <ChatDialog title={t("消息详情", "Message details")} onClose={() => setChatDialog(null)}>
+          <div className="flex items-start gap-3">
+            {infoAvatarUrl ? (
+              <img src={infoAvatarUrl} alt={`${messageInfo.name} 的头像`}
+                className="h-28 w-28 rounded-xl object-contain" />
+            ) : <SmallAvatar name={messageInfo.name} />}
+            <div className="space-y-1 text-xs min-w-0">
+              <p className="font-semibold break-words">{messageInfo.name}</p>
+              <p>{details.role === "user" ? t("玩家", "Player") : details.role === "system" ? t("系统消息", "System") : t("角色", "Character")}</p>
+              <time dateTime={new Date(details.createdAt).toISOString()}>
+                {new Date(details.createdAt).toLocaleString()}
+              </time>
+              <p>{t(`第 ${details.seq + 1} 条 · 回复版本 ${details.activeSwipeIndex + 1}/${details.swipes.length}`,
+              `Message ${details.seq + 1} · Version ${details.activeSwipeIndex + 1}/${details.swipes.length}`)}</p>
+              {!infoAvatarUrl && <p>{t("暂无图片头像", "No profile image")}</p>}
+            </div>
+          </div>
+          {detailSwipe && <p className="mt-4 whitespace-pre-wrap break-words text-sm">
+            {details.role === "user" ? detailSwipe.content : transformMessageForDisplay(detailSwipe.content, regexScripts).cleanNarrative}
+          </p>}
+        </ChatDialog>
+      )}
+      {chatDialog === "choice" && (
+        <ChatDialog title={t("自定义行动", "Customize action")} onClose={() => setChatDialog(null)}>
+          <form className="space-y-3" onSubmit={(event) => {
+            event.preventDefault();
+            if (!choiceDraft.trim() || isStreaming) return;
+            handleSubmit(choiceDraft);
+            setChatDialog(null);
+          }}>
+            <textarea autoFocus aria-label={t("行动内容", "Action text")} value={choiceDraft} rows={6}
+              onChange={(event) => setChoiceDraft(event.currentTarget.value)}
+              className="atelier-input w-full resize-y px-3 py-2 text-sm" />
+            <div className="flex flex-wrap justify-end gap-2">
+              <button type="button" className="atelier-btn px-3 py-2 text-xs" onClick={() => setChatDialog(null)}>
+                {t("取消", "Cancel")}
+              </button>
+              <button type="submit" className="atelier-btn atelier-btn-primary px-3 py-2 text-xs"
+                disabled={!choiceDraft.trim() || isStreaming}>{t("发送自定义行动", "Send custom action")}</button>
+            </div>
+          </form>
+        </ChatDialog>
       )}
 
       {/* Top Glass Header */}
@@ -1309,7 +1389,16 @@ export const ChatView: React.FC<ChatViewProps> = ({
             title="展开/收起设定、世界书与上下文调试抽屉"
           >
             <PanelRight className="w-3.5 h-3.5" />
-            <span className="hidden md:inline">工作台</span>
+            <span className="hidden md:inline">{t("工作台", "Workspace")}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setChatDialog("background")}
+            className="atelier-btn shrink-0 p-1.5"
+            aria-label={t("聊天背景", "Chat background")}
+            title={t("聊天背景", "Chat background")}
+          >
+            <ImageIcon className="h-4 w-4" />
           </button>
         </div>
       </header>
@@ -1325,8 +1414,12 @@ export const ChatView: React.FC<ChatViewProps> = ({
             const isLastMessage = msgIdx === sortedMessages.length - 1;
             const speakerCard = msg.speakerCardId ? cardMap.get(msg.speakerCardId) : card;
             const displayName = isUser
-              ? activePersona?.name || "旅人"
+              ? msg.speakerName || activePersona?.name || "旅人"
               : msg.speakerName || speakerCard?.name || card.name;
+            const showMessage = () => {
+              setMessageInfo({ id: msg.id, name: displayName, assetId: isUser ? undefined : speakerCard?.avatarAssetId });
+              setChatDialog("message");
+            };
 
             const transformed = isUser
               ? {
@@ -1340,6 +1433,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
             return (
               <article
                 key={msg.id}
+                {...messagePress.bind<HTMLElement>(showMessage, true)}
                 className={`group rounded-2xl border px-4 sm:px-6 py-4 sm:py-5 transition-colors anim-msg-enter ${
                   isUser ? "ml-6 sm:ml-14" : ""
                 }`}
@@ -1352,13 +1446,13 @@ export const ChatView: React.FC<ChatViewProps> = ({
                 {/* Author + Action Bar */}
                 <div className="flex items-center justify-between gap-2 mb-2.5">
                   <div className="flex items-center gap-2 min-w-0">
-                    {!isUser && session.isGroup && (
+                    <button type="button" onClick={showMessage} aria-label={t(`查看 ${displayName} 的消息与头像`, `View message and avatar for ${displayName}`)}>
                       <SmallAvatar
-                        assetId={speakerCard?.avatarAssetId}
+                        assetId={isUser ? undefined : speakerCard?.avatarAssetId}
                         name={displayName}
-                        isWorld={speakerCard?.cardKind === "world"}
+                        isWorld={!isUser && speakerCard?.cardKind === "world"}
                       />
-                    )}
+                    </button>
                     <span
                       className="text-xs font-semibold tracking-tight truncate"
                       style={{ color: isUser ? "var(--accent)" : "var(--text)" }}
@@ -1370,7 +1464,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                         className="text-[10px] px-1.5 py-0.5 rounded-full shrink-0"
                         style={{ background: "var(--accent-soft)", color: "var(--accent)" }}
                       >
-                        大世界旁白
+                        {t("大世界旁白", "Narrator")}
                       </span>
                     )}
                     <span className="text-[11px] shrink-0" style={{ color: "var(--muted)" }}>
@@ -1389,7 +1483,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                           type="button"
                           onClick={() => onSwipe(msg.id, -1)}
                           className="p-0.5 hover:text-[var(--accent)] cursor-pointer"
-                          title="上一个版本"
+                          title={t("上一个版本", "Previous version")}
                         >
                           <ChevronLeft className="w-3.5 h-3.5" />
                         </button>
@@ -1400,7 +1494,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                           type="button"
                           onClick={() => onSwipe(msg.id, 1)}
                           className="p-0.5 hover:text-[var(--accent)] cursor-pointer"
-                          title="下一个版本"
+                          title={t("下一个版本", "Next version")}
                         >
                           <ChevronRight className="w-3.5 h-3.5" />
                         </button>
@@ -1500,7 +1594,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                         onClick={() => setEditingMsgId(null)}
                         className="atelier-btn px-3 py-1.5 text-xs"
                       >
-                        <X className="w-3.5 h-3.5" /> 取消
+                        <X className="w-3.5 h-3.5" /> {t("取消", "Cancel")}
                       </button>
                       <button
                         type="button"
@@ -1510,7 +1604,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                         }}
                         className="atelier-btn atelier-btn-primary px-3 py-1.5 text-xs"
                       >
-                        <Check className="w-3.5 h-3.5" /> 保存修改
+                        <Check className="w-3.5 h-3.5" /> {t("保存修改", "Save changes")}
                       </button>
                     </div>
                   </div>
@@ -1525,27 +1619,37 @@ export const ChatView: React.FC<ChatViewProps> = ({
                       <div className="mt-3.5 pt-3 border-t space-y-1.5" style={{ borderColor: "var(--border)" }}>
                         <div className="text-[11px] font-medium flex items-center gap-1" style={{ color: "var(--muted)" }}>
                           <Sparkles className="w-3 h-3" style={{ color: "var(--accent)" }} />
-                          <span>快捷行动选项（点击直接推进，或在下框自由输入）</span>
+                          <span>{t("快捷行动 · 轻点发送，长按编辑", "Quick actions \u00b7 Tap to send, hold to edit")}</span>
                         </div>
                         <div className="flex flex-col gap-1.5">
-                          {transformed.actionChoices.map((choice, cIdx) => (
-                            <button
-                              key={cIdx}
-                              type="button"
-                              onClick={() => handleSubmit(choice)}
-                              className="text-left px-3 py-2 rounded-xl border text-xs leading-relaxed cursor-pointer hover:border-[var(--accent)] hover:translate-x-0.5 anim-press"
-                              style={{
-                                background: "var(--surface-2)",
-                                borderColor: "var(--border)",
-                                color: "var(--text)",
-                              }}
-                            >
-                              <span className="font-semibold mr-1.5" style={{ color: "var(--accent)" }}>
-                                {cIdx + 1}.
-                              </span>
-                              {choice}
-                            </button>
-                          ))}
+                          {transformed.actionChoices.map((choice, cIdx) => {
+                            const editChoice = () => {
+                              setChoiceDraft(choice);
+                              setChatDialog("choice");
+                            };
+                            return (
+                              <div key={cIdx} className="flex gap-1">
+                                <button
+                                  type="button"
+                                  {...choicePress.bind<HTMLButtonElement>(editChoice)}
+                                  onClick={(event) => {
+                                    if (!choicePress.consumeClick(event)) handleSubmit(choice);
+                                  }}
+                                  className="min-w-0 flex-1 select-none text-left px-3 py-2 rounded-xl border text-xs leading-relaxed cursor-pointer"
+                                  style={{ background: "var(--surface-2)", borderColor: "var(--border)" }}
+                                >
+                                  <span className="font-semibold mr-1.5" style={{ color: "var(--accent)" }}>
+                                    {cIdx + 1}.
+                                  </span>
+                                  {choice}
+                                </button>
+                                <button type="button" className="atelier-btn shrink-0 px-2" onClick={editChoice}
+                                  aria-label={t(`编辑行动 ${cIdx + 1}`, `Edit action ${cIdx + 1}`)}>
+                                  <Pencil className="h-3.5 w-3.5" />
+                                </button>
+                              </div>
+                            );
+                          })}
                         </div>
                       </div>
                     )}
@@ -1819,7 +1923,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                   color: "var(--danger)",
                 }}
               >
-                <Square className="w-3.5 h-3.5 fill-current" /> 停止 {elapsedSec.toFixed(0)}s
+                <Square className="w-3.5 h-3.5 fill-current" /> {t("停止", "Stop")} {elapsedSec.toFixed(0)}s
               </button>
             ) : (
               <button
@@ -1828,7 +1932,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                 onClick={() => handleSubmit()}
                 className="atelier-btn atelier-btn-primary px-3.5 py-2 text-xs shrink-0"
               >
-                <Send className="w-3.5 h-3.5" /> 发送
+                <Send className="w-3.5 h-3.5" /> {t("发送", "Send")}
               </button>
             )}
           </div>
@@ -2022,7 +2126,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                       onClick={() => setEditingPersona(null)}
                       className="atelier-btn px-3 py-1.5 text-xs"
                     >
-                      取消
+                      {t("取消", "Cancel")}
                     </button>
                     <button
                       type="button"

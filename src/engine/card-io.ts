@@ -1,3 +1,4 @@
+import { embedWorkshopAvatar, readWorkshopAvatar } from "./workshop-avatar";
 import { buildWorkshopExportTags } from "./workshop-tags";
 import { db, makeId } from "../db/database";
 import type {
@@ -253,10 +254,10 @@ export async function importCardFromBinary(
     rawJson = JSON.parse(text) as Record<string, unknown>;
   }
 
-  // If external coverBlob provided (e.g. from Discover JSON card) and no icon yet, store it
-  if (meta?.coverBlob && !assetRefs.some((a) => a.type === "icon")) {
+  const coverBlob = meta?.coverBlob ?? readWorkshopAvatar(rawJson);
+  if (coverBlob && !assetRefs.some((a) => a.type === "icon")) {
     const assetId = makeId("asset");
-    const mime = meta.coverBlob.type || "image/png";
+    const mime = coverBlob.type || "image/png";
     const ext = mime.split("/")[1]?.replace("jpeg", "jpg") || "png";
     assetRefs.push({
       assetId,
@@ -273,7 +274,7 @@ export async function importCardFromBinary(
       uri: `embedded://assets/icon/main.${ext}`,
       kind: "icon",
       mimeType: mime,
-      blob: meta.coverBlob,
+      blob: coverBlob,
       createdAt: now,
     });
   }
@@ -496,7 +497,7 @@ export async function buildSealedV3CardJson(
 
 export async function exportCardAsJsonBlob(
   cardId: string,
-  options?: { protection?: CardExportProtectionOptions; workshopTag?: string }
+  options?: { protection?: CardExportProtectionOptions; workshopTag?: string; includeWorkshopAvatar?: boolean }
 ): Promise<{
   filename: string;
   blob: Blob;
@@ -507,9 +508,10 @@ export async function exportCardAsJsonBlob(
   if (isSealedCard(card)) {
     throw new Error("该角色卡已开启作者保护锁（Lv.1），禁止导出明文或二次打包。");
   }
-  const [lorebooks, regexScripts] = await Promise.all([
+  const [lorebooks, regexScripts, avatar] = await Promise.all([
     db.lorebooks.where("cardId").equals(cardId).toArray(),
     db.regexScripts.where("cardId").equals(cardId).toArray(),
+    options?.includeWorkshopAvatar && card.avatarAssetId ? db.assets.get(card.avatarAssetId) : undefined,
   ]);
   const exportCard = options?.workshopTag === undefined
     ? card
@@ -518,10 +520,12 @@ export async function exportCardAsJsonBlob(
   const v3 = isSealedExport
     ? await buildSealedV3CardJson(exportCard, lorebooks, regexScripts, options?.protection)
     : buildV3CardJson(exportCard, lorebooks, regexScripts);
+  if (options?.includeWorkshopAvatar && !avatar?.blob) throw new Error("请先设置角色头像，再带头像投稿。");
+  const content = avatar?.blob ? await embedWorkshopAvatar(v3, avatar.blob) : JSON.stringify(v3, null, 2);
   const safeName = card.name.replace(/[\\/:*?"<>|]/g, "_") || "character";
   return {
     filename: isSealedExport ? `${safeName}_保护卡.v3.json` : `${safeName}.v3.json`,
-    blob: new Blob([JSON.stringify(v3, null, 2)], { type: "application/json" }),
+    blob: new Blob([content], { type: "application/json" }),
     isSealed: isSealedExport,
   };
 }

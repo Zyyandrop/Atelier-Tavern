@@ -1,3 +1,4 @@
+import { useUiLanguage } from "./components/UiLanguage";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Compass,
@@ -93,6 +94,7 @@ export function App() {
   const [apiPresets, setApiPresets] = useState<ApiPreset[]>([]);
 
   const [activeSection, setActiveSection] = useState<MainSection>("chat");
+  const { t } = useUiLanguage();
   const [chatViewMode, setChatViewMode] = useState<"list" | "room">("list");
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
 
@@ -1146,6 +1148,7 @@ export function App() {
       id: makeId("msg"),
       sessionId: activeSession.id,
       role: "user",
+      speakerName: activePersona?.name,
       seq: nextSeq,
       activeSwipeIndex: 0,
       createdAt: now,
@@ -1411,8 +1414,9 @@ export function App() {
     const closingId = activeSession.id;
     const closingTitle = activeSession.title;
     setLastGenError(null);
-    await db.transaction("rw", [db.sessions, db.messages], async () => {
+    await db.transaction("rw", [db.sessions, db.messages, db.chatAppearances], async () => {
       await db.sessions.delete(closingId);
+      await db.chatAppearances.delete(closingId);
       await db.messages.where("sessionId").equals(closingId).delete();
     });
     await reloadAll();
@@ -1670,8 +1674,9 @@ export function App() {
             }}
             onOpenGroupModal={() => setGroupModalOpen(true)}
             onDeleteSession={async (id) => {
-              await db.transaction("rw", [db.sessions, db.messages], async () => {
+              await db.transaction("rw", [db.sessions, db.messages, db.chatAppearances], async () => {
                 await db.sessions.delete(id);
+                await db.chatAppearances.delete(id);
                 await db.messages.where("sessionId").equals(id).delete();
               });
               await reloadAll();
@@ -1735,8 +1740,9 @@ export function App() {
               }}
               onOpenGroupModal={() => setGroupModalOpen(true)}
               onDeleteSession={async (id) => {
-                await db.transaction("rw", [db.sessions, db.messages], async () => {
+                await db.transaction("rw", [db.sessions, db.messages, db.chatAppearances], async () => {
                   await db.sessions.delete(id);
+                  await db.chatAppearances.delete(id);
                   await db.messages.where("sessionId").equals(id).delete();
                 });
                 await reloadAll();
@@ -1782,8 +1788,9 @@ export function App() {
             if (c) createSessionForCard(c);
           }}
           onDeleteSession={async (id) => {
-            await db.transaction("rw", [db.sessions, db.messages], async () => {
+            await db.transaction("rw", [db.sessions, db.messages, db.chatAppearances], async () => {
               await db.sessions.delete(id);
+              await db.chatAppearances.delete(id);
               await db.messages.where("sessionId").equals(id).delete();
             });
             await reloadAll();
@@ -2236,7 +2243,7 @@ export function App() {
         {[
           {
             id: "chat",
-            label: "对话",
+            label: t("对话", "Chats"),
             icon: <MessageSquare className="w-4 h-4" />,
             active: activeSection === "chat",
             onClick: () => {
@@ -2249,28 +2256,28 @@ export function App() {
           },
           {
             id: "group",
-            label: "拉群",
+            label: t("拉群", "Group"),
             icon: <Users className="w-4 h-4" />,
             active: false,
             onClick: () => setGroupModalOpen(true),
           },
           {
             id: "studio",
-            label: "创作",
+            label: t("创作", "Studio"),
             icon: <PenTool className="w-4 h-4" />,
             active: activeSection === "studio",
             onClick: () => setActiveSection("studio"),
           },
           {
             id: "discover",
-            label: "工坊",
+            label: t("工坊", "Workshop"),
             icon: <Compass className="w-4 h-4" />,
             active: activeSection === "discover",
             onClick: () => setActiveSection("discover"),
           },
           {
             id: "settings",
-            label: "设置",
+            label: t("设置", "Settings"),
             icon: <Settings className="w-4 h-4" />,
             active: settingsOpen,
             onClick: () => {
@@ -2282,6 +2289,7 @@ export function App() {
           <button
             key={item.id}
             type="button"
+            aria-label={item.label}
             onClick={item.onClick}
             className="flex items-center gap-1 px-3 py-1.5 rounded-full text-[11px] font-medium cursor-pointer anim-press"
             style={{

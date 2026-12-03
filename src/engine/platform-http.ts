@@ -1,3 +1,4 @@
+import { readWorkshopAvatar } from "./workshop-avatar";
 import { Capacitor, registerPlugin, type PluginListenerHandle } from "@capacitor/core";
 import type {
   DiscoverCardItem,
@@ -1452,7 +1453,7 @@ export async function downloadDiscoverCardBinary(item: DiscoverCardItem): Promis
       return {
         bytes: new TextEncoder().encode(cardJson),
         filename: `${item.remoteId}.json`,
-        coverBlob: null,
+        coverBlob: readWorkshopAvatar(JSON.parse(cardJson)),
       };
     }
     const indexUrl = getWorkshopIndexUrl();

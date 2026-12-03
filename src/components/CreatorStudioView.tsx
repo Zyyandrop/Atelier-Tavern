@@ -1,3 +1,4 @@
+import { useUiLanguage } from "./UiLanguage";
 import React, { useMemo, useRef, useState } from "react";
 import {
   ArrowRightLeft,
@@ -184,6 +185,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
   onNotify,
 }) => {
   const [selectedCardId, setSelectedCardId] = useState<string>(cards[0]?.id || "");
+  const { t } = useUiLanguage();
   const [subTab, setSubTab] = useState<"base" | "script" | "storylines" | "lorebook">("base");
   const [partitionFilter, setPartitionFilter] = useState<string>("全部");
   const [editingSlId, setEditingSlId] = useState<string | null>(null);
@@ -191,6 +193,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
   const [bulkText, setBulkText] = useState("");
   const [publishOpen, setPublishOpen] = useState(false);
   const [workshopInvite, setWorkshopInvite] = useState("");
+  const [workshopAvatarUploading, setWorkshopAvatarUploading] = useState(false);
   const [workshopPosting, setWorkshopPosting] = useState(false);
   const [publishPrivacyConfirmed, setPublishPrivacyConfirmed] = useState(false);
   const [publishPrivacyChecked, setPublishPrivacyChecked] = useState(false);
@@ -264,6 +267,8 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
 
   const handleImageUpload = async (file: File, kind: "icon" | "background") => {
     if (!card) return;
+    const current = await db.cards.get(card.id);
+    if (!current) return;
     const assetId = makeId("asset");
     const ext = file.name.split(".").pop()?.toLowerCase() || "png";
     const uri = `embedded://assets/${kind}/${assetId}.${ext}`;
@@ -278,11 +283,11 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
       createdAt: Date.now(),
     });
     const nextAssets = [
-      ...card.assets.filter((a) => a.type !== kind),
+      ...current.assets.filter((a) => a.type !== kind),
       { assetId, type: kind, name: file.name, uri, ext, mimeType: file.type || "image/png" },
     ];
     onSaveCard({
-      ...card,
+      ...current,
       assets: nextAssets,
       ...(kind === "icon" ? { avatarAssetId: assetId } : { backgroundAssetId: assetId }),
       updatedAt: Date.now(),
@@ -334,6 +339,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
   };
 
   const editingSl = (card?.storylines || []).find((s) => s.id === editingSlId) || null;
+  const avatarUrl = useAssetUrl(card?.avatarAssetId);
   const workshopConfigured = isCloudWorkshopConfigured();
   const cleanWorkshopTag = (workshopTag || "atelier-furry").replace(/^#/, "").trim();
 
@@ -550,7 +556,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                     }}
                     className="atelier-btn px-2.5 py-1.5 text-xs"
                   >
-                    <Share2 className="w-3.5 h-3.5" /> 发布与导出
+                    <Share2 className="w-3.5 h-3.5" /> {t("发布与导出", "Publish & export")}
                   </button>
                 </>
               )}
@@ -1208,14 +1214,14 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                         onClick={() => avatarInputRef.current?.click()}
                         className="atelier-btn px-3 py-1.5 text-xs"
                       >
-                        <ImageIcon className="w-3.5 h-3.5" /> 更换头像
+                        <ImageIcon className="w-3.5 h-3.5" /> {t("更换头像", "Change avatar")}
                       </button>
                       <button
                         type="button"
                         onClick={() => bgInputRef.current?.click()}
                         className="atelier-btn px-3 py-1.5 text-xs"
                       >
-                        <Upload className="w-3.5 h-3.5" /> 设置 9:16 聊天背景
+                        <Upload className="w-3.5 h-3.5" /> {t("设置 9:16 聊天背景", "Set chat background")}
                       </button>
                     </div>
 
@@ -2000,7 +2006,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                     ) : (
                       <Share2 className="w-4 h-4" style={{ color: "var(--accent)" }} />
                     )}
-                    <span>发布与导出</span>
+                    <span>{t("发布与导出", "Publish & export")}</span>
                   </div>
                   <button type="button" disabled={workshopPosting} onClick={() => setPublishOpen(false)} className="cursor-pointer">
                     <X className="w-4 h-4" />
@@ -2042,11 +2048,12 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                     style={{ background: "var(--surface-2)", borderColor: "var(--border)" }}
                     onSubmit={async (event) => {
                       event.preventDefault();
-                      if (workshopPosting || !workshopInvite.trim()) return;
+                      if (workshopPosting || workshopAvatarUploading || !workshopInvite.trim()) return;
                       setWorkshopPosting(true);
                       try {
                         const { blob } = await exportCardAsJsonBlob(card.id, {
                           workshopTag: cleanWorkshopTag,
+                          includeWorkshopAvatar: Boolean(card.avatarAssetId),
                           protection: exportProtectionLevel === "sealed"
                             ? { level: "sealed", keepFirstMesPublic, antiLeakGuard, allowPlayerStyleTweak }
                             : { level: "open" },
@@ -2054,7 +2061,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                         await publishWorkshopCard(await blob.text(), workshopInvite.trim());
                         setWorkshopInvite("");
                         setPublishOpen(false);
-                        onNotify("已发布到社区工坊，可按卡名搜索");
+                        onNotify(t("已发布到社区工坊，可按卡名搜索", "Published to the workshop. Search for the card by name."));
                       } catch (error) {
                         onNotify(error instanceof Error ? error.message : "社区工坊投稿失败");
                       } finally {
@@ -2062,21 +2069,48 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                       }
                     }}
                   >
-                    <label className="block font-semibold" htmlFor="atelier-workshop-invite">发布到社区工坊</label>
-                    <p>输入邀请码即可在应用内投稿。上架后，其他用户可在社区工坊搜索并导入这张卡。</p>
+                    <label className="block font-semibold" htmlFor="atelier-workshop-invite">{t("发布到社区工坊", "Publish to Community Workshop")}</label>
+                    <p>{t("输入邀请码即可在应用内投稿。上架后，其他用户可在社区工坊搜索并导入这张卡。", "Enter an invitation to publish. Other users can find and import the card in the workshop.")}</p>
+                    <div className="flex items-center gap-2">
+                      {avatarUrl && <img src={avatarUrl} alt={t("投稿头像", "Submission avatar")} className="h-10 w-10 rounded-full object-cover" />}
+                      <label className="atelier-btn cursor-pointer py-1.5 px-2">
+                        <ImageIcon className="w-3.5 h-3.5" />
+                        {card.avatarAssetId ? t("更换投稿头像", "Change avatar") : t("添加投稿头像", "Add avatar")}
+                        <input
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp,image/gif,image/avif"
+                          className="sr-only"
+                          disabled={workshopPosting || workshopAvatarUploading}
+                          onChange={async (event) => {
+                            const file = event.currentTarget.files?.[0];
+                            event.currentTarget.value = "";
+                            if (!file) return;
+                            setWorkshopAvatarUploading(true);
+                            try {
+                              await handleImageUpload(file, "icon");
+                            } catch {
+                              onNotify("角色头像保存失败");
+                            } finally {
+                              setWorkshopAvatarUploading(false);
+                            }
+                          }}
+                        />
+                      </label>
+                      {card.avatarAssetId && <span>{t("头像随角色卡发布", "Avatar is included with the card")}</span>}
+                    </div>
                     <input
                       id="atelier-workshop-invite"
                       className="atelier-input w-full px-3 py-2"
                       type="password"
                       autoComplete="off"
-                      placeholder="工坊邀请码"
+                      placeholder={t("工坊邀请码", "Workshop invitation")}
                       maxLength={128}
                       disabled={workshopPosting}
                       value={workshopInvite}
                       onChange={(event) => setWorkshopInvite(event.target.value)}
                     />
-                    <button className="atelier-btn atelier-btn-primary" disabled={workshopPosting || !workshopInvite.trim()}>
-                      {workshopPosting ? "正在投稿…" : "投稿到社区工坊"}
+                    <button className="atelier-btn atelier-btn-primary" disabled={workshopPosting || workshopAvatarUploading || !workshopInvite.trim()}>
+                      {workshopPosting ? t("正在投稿…", "Publishing\u2026") : t("投稿到社区工坊", "Publish to workshop")}
                     </button>
                   </form>
                 ) : (
@@ -2084,7 +2118,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                     className="p-3.5 rounded-xl border text-xs space-y-1"
                     style={{ background: "var(--surface-2)", borderColor: "var(--border)" }}
                   >
-                    <div className="font-semibold">发布到社区工坊</div>
+                    <div className="font-semibold">{t("发布到社区工坊", "Publish to Community Workshop")}</div>
                     <p>此版本尚未连接社区工坊服务，暂时无法在线投稿。可先导出本地角色卡。</p>
                   </div>
                 )}

@@ -397,6 +397,14 @@ export interface SessionMemoryState {
   updatedAt: number;
 }
 
+export interface ChatAppearance {
+  sessionId: string;
+  image?: Blob;
+  opacity: number;
+  fit: "cover" | "contain";
+  enabled: boolean;
+}
+
 export interface ChatSession {
   id: string;
   /** Primary card (for 1v1) or lead world/character card (for Group Chat) */

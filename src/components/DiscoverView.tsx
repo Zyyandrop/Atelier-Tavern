@@ -1,3 +1,4 @@
+import { useUiLanguage } from "./UiLanguage";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   AlertCircle,
@@ -33,7 +34,7 @@ import type {
 } from "../types/models";
 import { CONTENT_RATING_OPTIONS } from "../engine/content-rating";
 import { translateTextToLiteraryChinese } from "../engine/llm-client";
-import { isCloudWorkshopConfigured, reportWorkshopCard, searchDiscoverUnified } from "../engine/platform-http";
+import { downloadDiscoverCardBinary, isCloudWorkshopConfigured, reportWorkshopCard, searchDiscoverUnified } from "../engine/platform-http";
 import {
   loadAiAuditCache,
   processCardsWithSmallModel,
@@ -51,6 +52,25 @@ import {
   type CraftTier,
 } from "../engine/craft-grader";
 import { COMMUNITY_WORKSHOP_SOURCE } from "../engine/community-workshop";
+
+function WorkshopCardAvatar({ item }: { item: DiscoverCardItem }) {
+  const [url, setUrl] = useState<string>();
+  useEffect(() => {
+    let cancelled = false;
+    let objectUrl: string | undefined;
+    void downloadDiscoverCardBinary(item).then(({ coverBlob }) => {
+      if (!coverBlob || cancelled) return;
+      objectUrl = URL.createObjectURL(coverBlob);
+      setUrl(objectUrl);
+    }).catch(() => undefined);
+    return () => {
+      cancelled = true;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [item]);
+  return url ? <img src={url} alt={`${item.name} 的头像`}
+    className="mx-auto max-h-52 max-w-full rounded-xl object-contain" /> : null;
+}
 
 function getCraftBadgeStyle(tier: CraftTier): { background: string; color: string; border: string } {
   switch (tier) {
@@ -146,6 +166,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
 
   const [revealedCovers, setRevealedCovers] = useState<Record<string, boolean>>({});
   const [selectedCard, setSelectedCard] = useState<DiscoverCardItem | null>(null);
+  const { t } = useUiLanguage();
   const [reportingCardId, setReportingCardId] = useState<string | null>(null);
   const [detailSummaryZh, setDetailSummaryZh] = useState<Record<string, string>>({});
   const [translatingKey, setTranslatingKey] = useState<string | null>(null);
@@ -455,7 +476,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                   boxShadow: !workshopOnly ? "var(--shadow-sm)" : "none",
                 }}
               >
-                <Compass className="w-3.5 h-3.5" /> Furry 净网广场
+                <Compass className="w-3.5 h-3.5" /> {t("Furry 净网广场", "Furry Discover")}
               </button>
               <button
                 type="button"
@@ -468,7 +489,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                   boxShadow: workshopOnly ? "var(--shadow-sm)" : "none",
                 }}
               >
-                <Hash className="w-3.5 h-3.5" /> 社区工坊
+                <Hash className="w-3.5 h-3.5" /> {t("社区工坊", "Community Workshop")}
               </button>
             </div>
 
@@ -479,7 +500,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
               style={{ background: "rgba(16,185,129,0.12)", color: "var(--success)" }}
             >
               <ShieldCheck className="w-3 h-3" />
-              <span>{workshopOnly ? "社区投稿筛选" : `Furry 专属 · ≥${data?.filterConfig.minTokens ?? 400} Tokens`}</span>
+              <span>{workshopOnly ? t("社区投稿筛选", "Community submissions") : `Furry 专属 · ≥${data?.filterConfig.minTokens ?? 400} Tokens`}</span>
             </button>
           </div>
 
@@ -556,7 +577,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                 <input
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder={workshopOnly ? "搜索社区卡名、作者或标签…" : "搜 Furry 关键词（狼/狐/龙/wolf/fox，留空看热门）…"}
+                  placeholder={workshopOnly ? t("搜索社区卡名、作者或标签…", "Search card names, authors or tags\u2026") : "搜 Furry 关键词（狼/狐/龙/wolf/fox，留空看热门）…"}
                   className="atelier-input w-full pl-8 pr-3 py-1.5 text-xs"
                 />
               </div>
@@ -565,7 +586,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                 disabled={loading}
                 className="atelier-btn atelier-btn-primary px-3 py-1.5 text-xs shrink-0"
               >
-                检索
+                {t("检索", "Search")}
               </button>
             </form>
 
@@ -581,7 +602,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
               title="展开/收起种族与筛选条件"
             >
               <SlidersHorizontal className="w-3.5 h-3.5" />
-              <span>筛选</span>
+              <span>{t("筛选", "Filters")}</span>
             </button>
           </div>
 
@@ -1076,7 +1097,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
             <div className="space-y-3">
               <div className="py-2 flex items-center justify-center gap-2 text-xs" style={{ color: "var(--muted)" }}>
                 <Loader2 className="w-4 h-4 animate-spin" style={{ color: "var(--accent)" }} />
-                <span>{workshopOnly ? "正在读取社区卡片…" : "正在聚合多站卡源并执行 Furry 净网过滤…"}</span>
+                <span>{workshopOnly ? t("正在读取社区卡片…", "Loading workshop cards\u2026") : "正在聚合多站卡源并执行 Furry 净网过滤…"}</span>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
                 {Array.from({ length: 6 }).map((_, idx) => (
@@ -1108,7 +1129,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                 {craftFilteredCount > 0 || styleFilteredCount > 0
                   ? `本页卡片均未达到当前精致度或画风标准（已滤除 ${craftFilteredCount + styleFilteredCount} 张）`
                   : workshopOnly
-                    ? "没有符合当前条件的社区投稿"
+                    ? t("没有符合当前条件的社区投稿", "No matching workshop cards")
                     : "当前筛选条件下暂无通过 Furry 净网审核的卡片"}
               </div>
               <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
@@ -1218,7 +1239,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                             className="text-[10px] px-1.5 py-0.5 rounded-md uppercase shrink-0 font-medium"
                             style={{ background: "var(--surface-2)", color: "var(--muted)" }}
                           >
-                            {item.source === COMMUNITY_WORKSHOP_SOURCE ? "社区工坊" : item.source}
+                            {item.source === COMMUNITY_WORKSHOP_SOURCE ? t("社区工坊", "Community Workshop") : item.source}
                           </span>
                         </div>
                         <div className="text-[11px] mt-0.5 truncate" style={{ color: "var(--muted)" }}>
@@ -1327,7 +1348,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
                 className="atelier-btn px-3 py-1.5 text-xs"
               >
-                上一页
+                {t("上一页", "Previous")}
               </button>
               <span
                 className="text-xs tabular-nums font-medium"
@@ -1345,7 +1366,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                 onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                 className="atelier-btn px-3 py-1.5 text-xs"
               >
-                下一页
+                {t("下一页", "Next")}
               </button>
               <form
                 onSubmit={(e) => {
@@ -1397,7 +1418,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                 <div className="text-sm font-semibold truncate">{selectedCard.name}</div>
                 <div className="text-[11px] flex items-center gap-2" style={{ color: "var(--muted)" }}>
                   <span>
-                    来源：{selectedCard.source === COMMUNITY_WORKSHOP_SOURCE ? "社区工坊" : selectedCard.source} · 作者：{selectedCard.author}
+                    来源：{selectedCard.source === COMMUNITY_WORKSHOP_SOURCE ? t("社区工坊", "Community Workshop") : selectedCard.source} · 作者：{selectedCard.author}
                   </span>
                   <button
                     type="button"
@@ -1432,7 +1453,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                         }
                       }}
                     >
-                      举报卡片
+                      {t("举报卡片", "Report card")}
                     </button>
                   )}
                 </div>
@@ -1448,6 +1469,9 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
             </div>
 
             <div className="flex-1 overflow-y-auto p-5 space-y-4">
+              {selectedCard.source === COMMUNITY_WORKSHOP_SOURCE && isCloudWorkshopConfigured() && (
+                <WorkshopCardAvatar key={selectedCard.remoteId} item={selectedCard} />
+              )}
               <div
                 className="p-3.5 rounded-2xl border space-y-2"
                 style={{ background: "var(--surface-2)", borderColor: "var(--border)" }}

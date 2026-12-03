@@ -4,6 +4,7 @@ import type {
   AppSettings,
   AssetBlobRecord,
   CharacterCard,
+  ChatAppearance,
   ChatMessage,
   ChatSession,
   LorebookEntry,
@@ -15,6 +16,7 @@ import type {
 export class AtelierTavernDB extends Dexie {
   cards!: Table<CharacterCard, string>;
   assets!: Table<AssetBlobRecord, string>;
+  chatAppearances!: Table<ChatAppearance, string>;
   sessions!: Table<ChatSession, string>;
   messages!: Table<ChatMessage, string>;
   lorebooks!: Table<LorebookEntry, string>;
@@ -38,6 +40,7 @@ export class AtelierTavernDB extends Dexie {
       apiPresets: "id, name, protocol, updatedAt",
       settings: "id",
     });
+    this.version(2).stores({ chatAppearances: "sessionId" });
   }
 }
 

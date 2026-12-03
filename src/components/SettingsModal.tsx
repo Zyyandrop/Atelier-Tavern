@@ -1,3 +1,4 @@
+import { useUiLanguage } from "./UiLanguage";
 import React, { useEffect, useRef, useState } from "react";
 import {
   ArrowUpRight,
@@ -121,6 +122,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onNotify,
 }) => {
   const [tab, setTab] = useState<SettingsTab>(initialTab);
+  const { t, language, setLanguage } = useUiLanguage();
   const [editingId, setEditingId] = useState<string>(activePresetId);
   const [newProvider, setNewProvider] = useState("");
   const [showPriceTable, setShowPriceTable] = useState(false);
@@ -449,7 +451,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         >
           <div>
             <h2 className="text-sm font-semibold flex items-center gap-2">
-              <span>全局设置 · API 节点与净网规则</span>
+              <span>{t("全局设置 · API 节点与净网规则", "Settings")}</span>
               <span
                 className="text-[10.5px] font-mono px-1.5 py-0.5 rounded-md border"
                 style={{
@@ -462,7 +464,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </span>
             </h2>
             <p className="text-[11px]" style={{ color: "var(--muted)" }}>
-              所有配置仅保存在本地浏览器 IndexedDB 与本机后端配置文件中
+              {t("所有配置仅保存在本地浏览器 IndexedDB 与本机后端配置文件中", "Settings are stored locally on this device.")}
             </p>
           </div>
           <button
@@ -475,9 +477,19 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           </button>
         </div>
 
+        <label className="flex items-center justify-between gap-3 px-5 py-2 border-b text-xs shrink-0"
+          style={{ borderColor: "var(--border)" }}>
+          {t("界面语言", "Interface language")}
+          <select className="atelier-input px-2 py-1" value={language}
+            onChange={(event) => setLanguage(event.currentTarget.value === "en" ? "en" : "zh-CN")}>
+            <option value="zh-CN">简体中文</option>
+            <option value="en">English</option>
+          </select>
+        </label>
+
         {/* Tabs */}
         <div
-          className="px-5 pt-2.5 border-b flex items-center gap-5 text-xs font-medium shrink-0"
+          className="px-5 pt-2.5 border-b flex items-center gap-3 sm:gap-5 text-xs font-medium shrink-0 overflow-x-auto whitespace-nowrap"
           style={{ borderColor: "var(--border)" }}
         >
           <button
@@ -489,7 +501,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               color: tab === "api" ? "var(--accent)" : "var(--muted)",
             }}
           >
-            <Sliders className="w-3.5 h-3.5" /> API 与计费
+            <Sliders className="w-3.5 h-3.5" /> {t("API 与计费", "API & billing")}
           </button>
           <button
             type="button"
@@ -500,7 +512,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               color: tab === "filter" ? "var(--accent)" : "var(--muted)",
             }}
           >
-            <ShieldCheck className="w-3.5 h-3.5" /> 鉴兽小模型与翻译
+            <ShieldCheck className="w-3.5 h-3.5" /> {t("鉴兽小模型与翻译", "Filtering & translation")}
           </button>
           <button
             type="button"
@@ -511,7 +523,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               color: tab === "backup" ? "var(--accent)" : "var(--muted)",
             }}
           >
-            <Database className="w-3.5 h-3.5" /> 本地备份与局域网
+            <Database className="w-3.5 h-3.5" /> {t("本地备份与局域网", "Backups & LAN")}
           </button>
         </div>
 
@@ -1302,7 +1314,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             })
                           }
                           options={[
-                            { value: "off", label: "关闭", desc: "直出正文，响应最快、输出费最低" },
+                            { value: "off", label: t("关闭", "Close"), desc: "直出正文，响应最快、输出费最低" },
                             { value: "low", label: "Low (1024)", desc: "轻量推演，适合日常流畅剧情" },
                             { value: "medium", label: "Medium (4096)", badge: "推荐", desc: "长篇剧情与伏笔逻辑均衡" },
                             { value: "high", label: "High (10240)", desc: "深度悬疑推演与复杂大世界" },
@@ -2247,7 +2259,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 onClick={onClose}
                 className="atelier-btn px-3 py-2 text-xs"
               >
-                关闭
+                {t("关闭", "Close")}
               </button>
               <button
                 type="button"

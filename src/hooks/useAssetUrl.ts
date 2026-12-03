@@ -2,11 +2,11 @@ import { useEffect, useState } from "react";
 import { db } from "../db/database";
 
 export function useAssetUrl(assetId?: string): string | null {
-  const [url, setUrl] = useState<string | null>(null);
+  const [asset, setAsset] = useState<{ id: string; url: string } | null>(null);
 
   useEffect(() => {
     if (!assetId) {
-      setUrl(null);
+      setAsset(null);
       return;
     }
     let active = true;
@@ -17,10 +17,10 @@ export function useAssetUrl(assetId?: string): string | null {
       .then((rec) => {
         if (!active || !rec?.blob) return;
         objectUrl = URL.createObjectURL(rec.blob);
-        setUrl(objectUrl);
+        setAsset({ id: assetId, url: objectUrl });
       })
       .catch(() => {
-        if (active) setUrl(null);
+        if (active) setAsset(null);
       });
 
     return () => {
@@ -29,5 +29,5 @@ export function useAssetUrl(assetId?: string): string | null {
     };
   }, [assetId]);
 
-  return url;
+  return asset && asset.id === assetId ? asset.url : null;
 }

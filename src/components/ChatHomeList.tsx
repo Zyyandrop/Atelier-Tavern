@@ -1,3 +1,4 @@
+import { useUiLanguage } from "./UiLanguage";
 import React, { useMemo, useRef, useState } from "react";
 import {
   ArrowRightLeft,
@@ -115,6 +116,7 @@ export const ChatHomeList: React.FC<ChatHomeListProps> = ({
   onOpenMobileSidebar,
   onImportFiles,
 }) => {
+  const { t } = useUiLanguage();
   const [homeTab, setHomeTab] = useState<"chats" | "cards">("chats");
   const [search, setSearch] = useState("");
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
@@ -163,7 +165,7 @@ export const ChatHomeList: React.FC<ChatHomeListProps> = ({
               onClick={onOpenMobileSidebar}
               className="lg:hidden p-1.5 -ml-1.5 rounded-lg hover:bg-black/5 cursor-pointer shrink-0"
               style={{ color: "var(--text-2)" }}
-              title="打开侧边菜单"
+              title={t("打开侧边菜单", "Open sidebar")}
             >
               <Menu className="w-4 h-4" />
             </button>
@@ -183,7 +185,7 @@ export const ChatHomeList: React.FC<ChatHomeListProps> = ({
                   color: homeTab === "chats" ? "var(--text)" : "var(--muted)",
                 }}
               >
-                AI 聊天
+                {t("AI 聊天", "AI chats")}
               </span>
               {homeTab === "chats" && (
                 <span
@@ -208,7 +210,7 @@ export const ChatHomeList: React.FC<ChatHomeListProps> = ({
                   color: homeTab === "cards" ? "var(--text)" : "var(--muted)",
                 }}
               >
-                本地卡库{cards.length > 0 ? ` (${cards.length})` : ""}
+                {t("本地卡库", "Local library")}{cards.length > 0 ? ` (${cards.length})` : ""}
               </span>
               {homeTab === "cards" && (
                 <span
@@ -243,7 +245,7 @@ export const ChatHomeList: React.FC<ChatHomeListProps> = ({
                 borderColor: "var(--border)",
                 color: "var(--text-2)",
               }}
-              title="发起多角色群聊"
+              title={t("发起多角色群聊", "Start a group chat")}
             >
               <Users className="w-4 h-4" />
             </button>
@@ -256,7 +258,7 @@ export const ChatHomeList: React.FC<ChatHomeListProps> = ({
                 borderColor: "var(--border)",
                 color: "var(--text-2)",
               }}
-              title="API 与全局设置"
+              title={t("API 与全局设置", "API and settings")}
             >
               <Settings className="w-4 h-4" />
             </button>
@@ -275,8 +277,8 @@ export const ChatHomeList: React.FC<ChatHomeListProps> = ({
               onChange={(e) => setSearch(e.target.value)}
               placeholder={
                 homeTab === "chats"
-                  ? "搜索对话标题或最近剧情…"
-                  : "搜索本地角色卡名称、种族或简介…"
+                  ? t("搜索对话标题或最近剧情…", "Search chats\u2026")
+                  : t("搜索本地角色卡名称、种族或简介…", "Search local characters\u2026")
               }
               className="atelier-input w-full pl-8 pr-3 py-1.5 text-xs"
             />
@@ -293,7 +295,7 @@ export const ChatHomeList: React.FC<ChatHomeListProps> = ({
               <div className="py-10 px-4 text-center space-y-5">
                 <div className="space-y-1.5">
                   <div className="text-base font-semibold">
-                    {search.trim() ? "没有找到匹配的对话" : "当前暂无进行中的 AI 聊天"}
+                    {search.trim() ? t("没有找到匹配的对话", "No matching chats") : t("当前暂无进行中的 AI 聊天", "No active chats yet")}
                   </div>
                   <p className="text-xs leading-relaxed max-w-sm mx-auto" style={{ color: "var(--muted)" }}>
                     零内置预设 · 数据仅存本机。去 Furry 广场挑卡、从 FB 一键迁移、导入本地卡，或从零创作新角色。
@@ -340,7 +342,7 @@ export const ChatHomeList: React.FC<ChatHomeListProps> = ({
                 const cleanPreview =
                   stripHiddenForPreview(sess.lastMessagePreview || "") ||
                   card?.tagline ||
-                  "点击继续剧情…";
+                  t("点击继续剧情…", "Resume chat…");
                 const isConfirmDel = confirmDeleteId === sess.id;
 
                 return (
@@ -378,7 +380,7 @@ export const ChatHomeList: React.FC<ChatHomeListProps> = ({
                             }}
                           >
                             <Sparkles className="w-2.5 h-2.5" />
-                            {sess.isGroup ? "群聊" : "AI"}
+                            {sess.isGroup ? t("群聊", "Group chat") : "AI"}
                           </span>
                           <span className="text-[14px] font-semibold truncate">
                             {sess.title}
@@ -446,7 +448,7 @@ export const ChatHomeList: React.FC<ChatHomeListProps> = ({
                           onClick={() => setConfirmDeleteId(sess.id)}
                           className="p-1.5 rounded-lg opacity-40 group-hover:opacity-100 hover:bg-rose-500/10 cursor-pointer transition-opacity"
                           style={{ color: "var(--muted)" }}
-                          title="删除该对话"
+                          title={t("删除该对话", "Delete chat")}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -461,7 +463,7 @@ export const ChatHomeList: React.FC<ChatHomeListProps> = ({
             <>
               <div className="flex flex-wrap items-center justify-between gap-2 px-1 pb-1">
                 <span className="text-xs" style={{ color: "var(--muted)" }}>
-                  点击任意角色卡即可新开一局 AI 聊天
+                  {t("点击任意角色卡即可新开一局 AI 聊天", "Choose a character to start a new chat.")}
                 </span>
                 <div className="flex items-center gap-1.5">
                   <button
@@ -486,7 +488,7 @@ export const ChatHomeList: React.FC<ChatHomeListProps> = ({
                   className="py-10 px-4 text-center rounded-2xl border text-xs space-y-2"
                   style={{ background: "var(--surface)", borderColor: "var(--border)", color: "var(--muted)" }}
                 >
-                  <div>本地卡库还是空的，去 Furry 广场挑卡或从 FB 快速迁移吧！</div>
+                  <div>{t("本地卡库还是空的，去 Furry 广场挑卡或从 FB 快速迁移吧！", "Your card library is empty. Find a character in Discover or import a card.")}</div>
                 </div>
               ) : (
                 filteredCards.map((c, idx) => (
@@ -541,7 +543,7 @@ export const ChatHomeList: React.FC<ChatHomeListProps> = ({
                       className="atelier-btn px-2.5 py-1 text-[11px] shrink-0"
                       style={{ borderColor: "var(--accent-border)", color: "var(--accent)" }}
                     >
-                      <MessageSquarePlus className="w-3 h-3" /> 开聊
+                      <MessageSquarePlus className="w-3 h-3" /> {t("开聊", "Chat")}
                     </span>
                   </div>
                 ))

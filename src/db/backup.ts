@@ -1,8 +1,12 @@
 import { db } from "./database";
-import type { AssetBlobRecord } from "../types/models";
+import type { AssetBlobRecord, ChatAppearance } from "../types/models";
 
 interface SerializedAsset extends Omit<AssetBlobRecord, "blob"> {
   base64: string;
+}
+
+interface SerializedChatAppearance extends Omit<ChatAppearance, "image"> {
+  image?: { base64: string; mimeType: string };
 }
 
 export interface FullBackupPayload {
@@ -11,6 +15,7 @@ export interface FullBackupPayload {
   cards: unknown[];
   assets: SerializedAsset[];
   sessions: unknown[];
+  chatAppearances?: SerializedChatAppearance[];
   messages: unknown[];
   lorebooks: unknown[];
   regexScripts: unknown[];
@@ -47,6 +52,7 @@ export async function exportFullBackup(): Promise<FullBackupPayload> {
     cards,
     rawAssets,
     sessions,
+    rawChatAppearances,
     messages,
     lorebooks,
     regexScripts,
@@ -58,6 +64,7 @@ export async function exportFullBackup(): Promise<FullBackupPayload> {
     db.cards.toArray(),
     db.assets.toArray(),
     db.sessions.toArray(),
+    db.chatAppearances.toArray(),
     db.messages.toArray(),
     db.lorebooks.toArray(),
     db.regexScripts.toArray(),
@@ -82,12 +89,18 @@ export async function exportFullBackup(): Promise<FullBackupPayload> {
     });
   }
 
+  const chatAppearances = await Promise.all(rawChatAppearances.map(async ({ image, ...appearance }) => ({
+    ...appearance,
+    image: image && { base64: await blobToBase64(image), mimeType: image.type },
+  })));
+
   return {
     schema: "atelier-tavern-backup-v1",
     exportedAt: new Date().toISOString(),
     cards,
     assets,
     sessions,
+    chatAppearances,
     messages,
     lorebooks,
     regexScripts,
@@ -118,12 +131,18 @@ export async function importFullBackup(payload: FullBackupPayload): Promise<{
     blob: base64ToBlob(a.base64, a.mimeType),
   }));
 
+  const chatAppearances: ChatAppearance[] = (payload.chatAppearances ?? []).map(({ image, ...appearance }) => ({
+    ...appearance,
+    image: image && base64ToBlob(image.base64, image.mimeType),
+  }));
+
   await db.transaction(
     "rw",
     [
       db.cards,
       db.assets,
       db.sessions,
+      db.chatAppearances,
       db.messages,
       db.lorebooks,
       db.regexScripts,
@@ -137,6 +156,7 @@ export async function importFullBackup(payload: FullBackupPayload): Promise<{
         db.cards.clear(),
         db.assets.clear(),
         db.sessions.clear(),
+        db.chatAppearances.clear(),
         db.messages.clear(),
         db.lorebooks.clear(),
         db.regexScripts.clear(),
@@ -149,6 +169,7 @@ export async function importFullBackup(payload: FullBackupPayload): Promise<{
       if (payload.cards?.length) await db.cards.bulkPut(payload.cards as never[]);
       if (assets.length) await db.assets.bulkPut(assets);
       if (payload.sessions?.length) await db.sessions.bulkPut(payload.sessions as never[]);
+      if (chatAppearances.length) await db.chatAppearances.bulkPut(chatAppearances);
       if (payload.messages?.length) await db.messages.bulkPut(payload.messages as never[]);
       if (payload.lorebooks?.length) await db.lorebooks.bulkPut(payload.lorebooks as never[]);
       if (payload.regexScripts?.length) await db.regexScripts.bulkPut(payload.regexScripts as never[]);
