@@ -108,6 +108,45 @@ Any derivative work—including modified forks, redistributed binaries/APKs, or 
 - **iOS 苹果版（未签名 `.ipa`）**：下载 `AtelierTavern-vX.XX.X-iOS-Unsigned.ipa`，已内置完整原生 Swift 网络流式插件与「文件」App 导出支持；使用 **巨魔（TrollStore）**、**AltStore**、**SideStore** 或 **Sideloadly** 手动签名侧载安装即可。
 - **本地开发与验证**：执行 `npm install` 后运行 `npm run dev` 启动本地 Web 服务；`npm run desktop:win` 本地打包 Windows 安装包；`npm run build && npm run test:e2e` 运行全量引擎自动化测试；Android 构建使用 `npm run apk:sync` 并在 `android/` 下执行 `./gradlew assembleDebug`。
 
+### 社区工坊目录
+
+#### Appwrite 新加坡内测
+
+在 Appwrite 免费项目选新加坡，启用匿名会话。创建数据库 `atelier_workshop` 和仅服务器可读写的 `cards` 表。表列为 `metadata`（text）、`cardJson`（mediumtext）、`authorId`（varchar，长度 64）、`visible`（boolean）、`reports`（text）、`revision`（integer）。创建 `visible` 索引。
+
+通过 `node scripts/package-appwrite-workshop.mjs <部署包路径.tar.gz>` 生成函数部署包。在 Appwrite 创建 Node.js 22 函数 `atelier-workshop`，入口 `index.js`，构建命令 `npm install`，执行权限给已登录用户（含匿名会话），动态 API Key 开启 `rows.read` 和 `rows.write`。服务端环境变量 `ATELIER_WORKSHOP_INVITE` 保存随机测试邀请码。
+
+构建前将 `VITE_ATELIER_WORKSHOP_APPWRITE_PROJECT` 设为该测试项目 ID。网页测试需在项目中允许前端主机名。Appwrite 走新加坡区域 API 和同步函数执行，复用创作站、工坊筛选和 24 小时举报下架规则。
+
+#### CloudBase 安卓内测
+
+云函数源码位于 `cloudbase/functions/atelier-workshop-pilot`。建立独立的 CloudBase 测试环境，开启匿名登录，仅开放这个云函数给匿名角色。在文档型数据库创建服务端专用集合 `atelier_workshop_pilot_cards`，索引为 `visible` 升序及 `createdAt` 降序。部署普通事件函数 `atelier-workshop-pilot`，服务器环境变量 `ATELIER_WORKSHOP_INVITE` 保存随机测试邀请码。
+
+构建前将 `VITE_ATELIER_WORKSHOP_CLOUD_ENV` 设为该测试环境 ID。作者在创作站确认公开范围后，用邀请码投稿 V3 JSON 测试卡。目录与下载使用 App 自己的匿名身份。最近 24 小时收到 6 个不同匿名身份的举报时，卡片自动隐藏。测试环境列表最多显示最近 100 张上架卡，单卡上限 128 KB。请用合成的全年龄测试卡。
+
+#### 静态目录
+
+在构建环境中设置 `VITE_ATELIER_WORKSHOP_INDEX_URL`，指向由项目运营方控制的公开 HTTPS JSON 目录。浏览器和桌面端需要目录及卡文件允许跨域读取。目录地址未设置时，社区工坊会显示未配置状态。
+
+```json
+{
+  "version": 1,
+  "cards": [
+    {
+      "origin": "player_upload",
+      "id": "north-watch",
+      "name": "北境巡林官",
+      "author": "春松",
+      "format": "json",
+      "rating": "12+",
+      "tags": ["Furry", "狼", "奇幻"]
+    }
+  ]
+}
+```
+
+目录只应收录已通过自有投稿流程审核的玩家作品。卡片位于目录旁的 `cards/<id>.json` 或 `cards/<id>.png`。可选字段包括 `tagline`、`description`、`firstMesPreview`、`tokenCount`、`lorebookCount` 和 `updatedAt`，有封面时可设置 `hasCover: true` 并放置 `covers/<id>.png`。当前版本负责浏览、搜索和导入，在线投稿服务需单独接入。
+
 ### 开源协议
 
 本项目基于 **[GNU Affero General Public License v3.0 (AGPL-3.0)](./LICENSE)** 强传染协议开源。任何基于本仓库进行的二次开发、修改分发（含重新打包的 APK 或桌面客户端）以及修改后通过网络对外提供服务的衍生站点，均须以 AGPL-3.0 协议完整公开修改后的源代码，并保留原作者署名与协议声明。

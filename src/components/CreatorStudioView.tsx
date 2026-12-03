@@ -44,6 +44,8 @@ import {
   formatUsageBriefText,
 } from "../engine/billing";
 import { isSealedCard } from "../engine/card-crypto";
+import { exportCardAsJsonBlob } from "../engine/card-io";
+import { isCloudWorkshopConfigured, publishWorkshopCard } from "../engine/platform-http";
 import { AiUsageBadge } from "./AiUsageBadge";
 import { estimateTokensRough } from "../engine/prompt-assembler";
 import { parseBulkLorebookText } from "../engine/lorebook-import";
@@ -188,6 +190,8 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
   const [bulkOpen, setBulkOpen] = useState(false);
   const [bulkText, setBulkText] = useState("");
   const [publishOpen, setPublishOpen] = useState(false);
+  const [workshopInvite, setWorkshopInvite] = useState("");
+  const [workshopPosting, setWorkshopPosting] = useState(false);
   const [publishPrivacyConfirmed, setPublishPrivacyConfirmed] = useState(false);
   const [publishPrivacyChecked, setPublishPrivacyChecked] = useState(false);
   const [exportProtectionLevel, setExportProtectionLevel] = useState<"open" | "sealed">("open");
@@ -545,7 +549,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                     }}
                     className="atelier-btn px-2.5 py-1.5 text-xs"
                   >
-                    <Share2 className="w-3.5 h-3.5" /> 发布到工坊
+                    <Share2 className="w-3.5 h-3.5" /> 发布与导出
                   </button>
                 </>
               )}
@@ -1863,7 +1867,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                       <span style={{ color: "var(--text)" }}>
                         保留主开场白明文用于卡面预览
                         <span className="block text-[10.5px]" style={{ color: "var(--muted)" }}>
-                          勾选后在创意工坊可直接预览开场白；取消勾选将连开场白一并加密，仅导入本 App 后可见
+                          勾选后导出的角色卡会保留公开的开场白。取消勾选会一并加密，导入本 App 后可见。
                         </span>
                       </span>
                     </label>
@@ -1973,7 +1977,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                     onClick={() => setPublishOpen(false)}
                     className="atelier-btn px-3.5 py-2 text-xs"
                   >
-                    暂不发布（返回）
+                    返回
                   </button>
                   <button
                     type="button"
@@ -1982,7 +1986,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                     onClick={() => setPublishPrivacyConfirmed(true)}
                     className="atelier-btn atelier-btn-primary px-4 py-2 text-xs"
                   >
-                    <Check className="w-3.5 h-3.5" /> 我已知晓，确认继续发布
+                    <Check className="w-3.5 h-3.5" /> 我已知晓，继续导出
                   </button>
                 </div>
               </>
@@ -1997,8 +2001,8 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                     )}
                     <span>
                       {exportProtectionLevel === "sealed"
-                        ? "打包发布 Lv.1 防看源码保护卡"
-                        : "一键打包发布至 Furry 创意工坊"}
+                        ? "导出 Lv.1 保护卡"
+                        : "导出角色卡"}
                     </span>
                   </div>
                   <button type="button" onClick={() => setPublishOpen(false)} className="cursor-pointer">
@@ -2034,12 +2038,56 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                   </button>
                 </div>
 
-                {/* Primary: Public Workshop Publishing */}
+                {isCloudWorkshopConfigured() && (
+                  <form
+                    className="p-3.5 rounded-xl border text-xs space-y-2.5"
+                    style={{ background: "var(--surface-2)", borderColor: "var(--border)" }}
+                    onSubmit={async (event) => {
+                      event.preventDefault();
+                      if (workshopPosting || !workshopInvite.trim()) return;
+                      setWorkshopPosting(true);
+                      try {
+                        const { blob } = await exportCardAsJsonBlob(card.id, {
+                          protection: exportProtectionLevel === "sealed"
+                            ? { level: "sealed", keepFirstMesPublic, antiLeakGuard, allowPlayerStyleTweak }
+                            : { level: "open" },
+                        });
+                        await publishWorkshopCard(await blob.text(), workshopInvite.trim());
+                        setWorkshopInvite("");
+                        setPublishOpen(false);
+                        onNotify("已上架到社区工坊测试环境");
+                      } catch (error) {
+                        onNotify(error instanceof Error ? error.message : "社区工坊投稿失败");
+                      } finally {
+                        setWorkshopPosting(false);
+                      }
+                    }}
+                  >
+                    <label className="block font-semibold" htmlFor="atelier-workshop-invite">社区工坊内测</label>
+                    <p>用你有权公开的全年龄测试卡验证投稿，卡片会对其他内测用户可见。</p>
+                    <input
+                      id="atelier-workshop-invite"
+                      className="atelier-input w-full px-3 py-2"
+                      type="password"
+                      autoComplete="off"
+                      placeholder="工坊邀请码"
+                      maxLength={128}
+                      disabled={workshopPosting}
+                      value={workshopInvite}
+                      onChange={(event) => setWorkshopInvite(event.target.value)}
+                    />
+                    <button className="atelier-btn atelier-btn-primary" disabled={workshopPosting || !workshopInvite.trim()}>
+                      {workshopPosting ? "正在投稿…" : "投稿到社区工坊"}
+                    </button>
+                  </form>
+                )}
+
+                {/* Export for WyvernChat */}
                 <div
                   className="p-3.5 rounded-xl border text-xs space-y-2.5"
                   style={{ background: "var(--surface-2)", borderColor: "var(--border)" }}
                 >
-                  <div className="font-semibold">极简 2 步上架 Furry 创意工坊（全员可见）：</div>
+                  <div className="font-semibold">导出带标签的角色卡</div>
                   <ol className="list-decimal pl-4 space-y-1 text-[11px]" style={{ color: "var(--text-2)" }}>
                     <li>
                       自动注入{" "}
@@ -2053,7 +2101,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                       与 <code className="font-mono">Furry</code> 标签并导出；
                     </li>
                     <li>
-                      上传至 <strong>WyvernChat</strong> 后，玩家在广场开启<strong>「仅工坊卡」</strong>即可搜到并导入本 App 游玩。
+                      如果要在 WyvernChat 分享，可将导出的文件上传到 WyvernChat。
                     </li>
                   </ol>
                   <div className="grid grid-cols-2 gap-2">

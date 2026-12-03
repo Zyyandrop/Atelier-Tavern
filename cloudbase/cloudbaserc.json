@@ -1,0 +1,12 @@
+{
+  "functionRoot": "./functions",
+  "functions": [
+    {
+      "name": "atelier-workshop-pilot",
+      "runtime": "Nodejs18.15",
+      "handler": "index.main",
+      "timeout": 3,
+      "memorySize": 256
+    }
+  ]
+}

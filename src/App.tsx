@@ -1974,7 +1974,6 @@ export function App() {
       ) : (
         <DiscoverView
           blurCovers={settings?.discoverBlurCovers ?? false}
-          workshopTag={settings?.workshopTag || "atelier-furry"}
           blockedAuthors={settings?.blockedAuthors || []}
           activeApiPreset={activeApiPreset}
           smallModelConfig={settings?.smallModelConfig || DEFAULT_SMALL_MODEL_CONFIG}
@@ -1994,10 +1993,6 @@ export function App() {
               },
             })
           }
-          onChangeWorkshopTag={(tag) => {
-            updateSettings({ workshopTag: tag });
-            notify(`已切换创意工坊专属标签为 #${tag}`);
-          }}
           onBlockAuthor={(author) => {
             const lower = author.toLowerCase();
             const cur = settings?.blockedAuthors || [];
@@ -2010,7 +2005,6 @@ export function App() {
             setSettingsTab("filter");
             setSettingsOpen(true);
           }}
-          onOpenCreatorStudio={() => setActiveSection("studio")}
           onImportFromDiscover={handleImportFromDiscover}
           onImportFromUrl={handleImportFromUrl}
           onNotify={notify}

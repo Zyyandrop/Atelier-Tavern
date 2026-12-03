@@ -12,6 +12,13 @@ import {
   isWesternCartoonOrKemonomimi,
 } from "./craft-grader";
 import { DEFAULT_LOCAL_NSFW_AVOID_LIST } from "./content-rating";
+import { appwriteWorkshopProject, callAppwriteWorkshop } from "./appwrite-workshop";
+import {
+  COMMUNITY_WORKSHOP_SOURCE,
+  getWorkshopIndexUrl,
+  readWorkshopItems,
+  resolveWorkshopCardUrl,
+} from "./community-workshop";
 
 export interface AtelierHttpPlugin {
   requestText(options: {
@@ -48,6 +55,70 @@ export interface AtelierHttpPlugin {
 }
 
 const AtelierHttp = registerPlugin<AtelierHttpPlugin>("AtelierHttp");
+
+export function isCloudWorkshopConfigured(): boolean {
+  if (appwriteWorkshopProject()) return true;
+  return /^[a-z0-9][a-z0-9-]{0,62}$/.test(import.meta.env?.VITE_ATELIER_WORKSHOP_CLOUD_ENV || "");
+}
+
+let workshopSession: { token: string; expiresAt: number } | undefined;
+let workshopLogin: Promise<{ token: string; expiresAt: number }> | undefined;
+
+async function postWorkshopCloudJson(path: string, data: object, extraHeaders?: Record<string, string>) {
+  if (!isCloudWorkshopConfigured()) throw new Error("社区工坊测试环境尚未配置");
+  const url = `https://${import.meta.env.VITE_ATELIER_WORKSHOP_CLOUD_ENV}.api.tcloudbasegateway.com${path}`;
+  const headers = { "Content-Type": "application/json", Accept: "application/json", ...extraHeaders };
+  const body = JSON.stringify(data);
+  if (isNativeAndroid()) {
+    const reply = await AtelierHttp.requestText({ url, method: "POST", headers, body });
+    if (reply.status < 200 || reply.status >= 300) throw new Error(`工坊云端请求失败 HTTP ${reply.status}`);
+    return JSON.parse(reply.body);
+  }
+  const reply = await fetch(url, { method: "POST", headers, body, credentials: "omit", redirect: "error" });
+  if (!reply.ok) throw new Error(`工坊云端请求失败 HTTP ${reply.status}`);
+  return reply.json();
+}
+
+async function signInWorkshop() {
+  const key = "atelier_workshop_device";
+  let deviceId = localStorage.getItem(key);
+  if (!deviceId) {
+    deviceId = crypto.randomUUID();
+    localStorage.setItem(key, deviceId);
+  }
+  const login = await postWorkshopCloudJson("/auth/v1/signin/anonymously", {}, { "x-device-id": deviceId });
+  if (typeof login?.access_token !== "string") throw new Error("工坊匿名登录未返回令牌");
+  return {
+    token: login.access_token,
+    expiresAt: Date.now() + Math.max(0, (Number(login.expires_in) || 0) - 60) * 1000,
+  };
+}
+
+async function callWorkshopCloud<T>(request: object): Promise<T> {
+  const appwriteProject = appwriteWorkshopProject();
+  if (appwriteProject) return callAppwriteWorkshop<T>(appwriteProject, request);
+  if (!workshopSession || workshopSession.expiresAt <= Date.now()) {
+    workshopLogin ??= signInWorkshop().finally(() => { workshopLogin = undefined; });
+    workshopSession = await workshopLogin;
+  }
+  const { token } = workshopSession;
+  const response = await postWorkshopCloudJson("/v1/functions/atelier-workshop-pilot", request, {
+    Authorization: `Bearer ${token}`,
+  });
+  const result = response?.Response?.Result ?? response?.Result ?? response?.result ?? response;
+  const decoded = typeof result === "string" ? JSON.parse(result) : result;
+  if (typeof decoded?.error === "string") throw new Error(decoded.error);
+  if (decoded?.data === undefined) throw new Error("工坊返回了无法识别的结果");
+  return decoded.data as T;
+}
+
+export async function publishWorkshopCard(cardJson: string, invitation: string): Promise<void> {
+  await callWorkshopCloud({ action: "publish", cardJson, invitation });
+}
+
+export function reportWorkshopCard(id: string): Promise<{ hidden: boolean; duplicate: boolean }> {
+  return callWorkshopCloud({ action: "report", id });
+}
 
 export function isNativeAndroid(): boolean {
   try {
@@ -652,6 +723,7 @@ export async function searchDiscoverUnified(params: {
   gender?: string;
   language?: string;
   workshopTag?: string;
+  communityWorkshopOnly?: boolean;
   styleStandard?: "asian_kemono" | "all_furry";
   minCraftTier?: "all" | "S" | "A" | "B";
   contentRating?: "12+" | "16+" | "18+" | "18+_intense";
@@ -663,6 +735,69 @@ export async function searchDiscoverUnified(params: {
   requireFurryOnly: boolean;
   refresh?: boolean;
 }): Promise<DiscoverSearchResponse> {
+  if (params.communityWorkshopOnly) {
+    const indexUrl = getWorkshopIndexUrl();
+    const useCloud = isCloudWorkshopConfigured();
+    if (!useCloud && !indexUrl) throw new Error("社区工坊暂未开放");
+
+    let catalog: unknown;
+    if (useCloud) {
+      catalog = await callWorkshopCloud({ action: "list" });
+    } else if (indexUrl) {
+      if (isNativeAndroid()) {
+        const response = await AtelierHttp.requestText({
+          url: indexUrl.href,
+          headers: params.refresh ? { "Cache-Control": "no-cache" } : undefined,
+        });
+        if (response.status < 200 || response.status >= 300) {
+          throw new Error(`社区工坊目录读取失败 HTTP ${response.status}`);
+        }
+        catalog = JSON.parse(response.body);
+      } else {
+        const response = await fetch(indexUrl, {
+          cache: params.refresh ? "reload" : "default",
+          credentials: "omit",
+          redirect: "error",
+        });
+        if (!response.ok) throw new Error(`社区工坊目录读取失败 HTTP ${response.status}`);
+        catalog = await response.json();
+      }
+    }
+
+    const contentRating = params.contentRating || "12+";
+    const allowNsfw = contentRating === "18+" || contentRating === "18+_intense";
+    const cfg = await fetchFilterConfig().catch(readLocalNativeFilterConfig);
+    const listedCards = readWorkshopItems(catalog, useCloud ? null : indexUrl, contentRating, params.q || "");
+    const genre = params.genre;
+    const matchingGenre = !genre || genre === "全部"
+      ? listedCards
+      : listedCards.filter((item) => item.tags.includes(genre));
+    const filtered = filterNativeItems(matchingGenre, {
+      ...cfg,
+      minTokens: 0,
+      minFirstMesLength: 0,
+      blockNsfw: !allowNsfw,
+      blacklist: contentRating === "18+_intense"
+        ? []
+        : allowNsfw
+          ? cfg.nsfwAvoidList || [...DEFAULT_LOCAL_NSFW_AVOID_LIST]
+          : cfg.blacklist,
+    }, { ...params, preferNsfw: allowNsfw, onlyNsfw: allowNsfw && params.onlyNsfw });
+    const total = filtered.items.length;
+    const totalPages = Math.max(1, Math.ceil(total / params.limit));
+    const currentPage = Math.min(Math.max(1, params.page), totalPages);
+    const start = (currentPage - 1) * params.limit;
+    return {
+      items: filtered.items.slice(start, start + params.limit),
+      total,
+      totalPages,
+      currentPage,
+      filteredOutCount: filtered.filteredOutCount,
+      sources: [{ source: COMMUNITY_WORKSHOP_SOURCE, label: "社区工坊", ok: true, count: total }],
+      filterConfig: cfg,
+    };
+  }
+
   if (!isNativeAndroid()) {
     const url = new URL("/api/discover/search", window.location.origin);
     if (params.q?.trim()) url.searchParams.set("q", params.q.trim());
@@ -1307,6 +1442,38 @@ export async function downloadDiscoverCardBinary(item: DiscoverCardItem): Promis
   filename: string;
   coverBlob: Blob | null;
 }> {
+  if (item.source === COMMUNITY_WORKSHOP_SOURCE) {
+    if (isCloudWorkshopConfigured()) {
+      const { cardJson } = await callWorkshopCloud<{ cardJson: string }>({
+        action: "download",
+        id: item.remoteId,
+      });
+      if (typeof cardJson !== "string") throw new Error("云端角色卡格式无效");
+      return {
+        bytes: new TextEncoder().encode(cardJson),
+        filename: `${item.remoteId}.json`,
+        coverBlob: null,
+      };
+    }
+    const indexUrl = getWorkshopIndexUrl();
+    if (!indexUrl) throw new Error("社区工坊目录尚未配置");
+    const url = resolveWorkshopCardUrl(indexUrl, item.remoteId, item.downloadFormat);
+    const filename = `${item.remoteId}.${item.downloadFormat}`;
+    let bytes: Uint8Array;
+    if (isNativeAndroid()) {
+      const response = await AtelierHttp.requestBase64({ url: url.href });
+      if (response.status < 200 || response.status >= 300 || !response.base64) {
+        throw new Error(`社区工坊卡片下载失败 HTTP ${response.status}`);
+      }
+      bytes = Uint8Array.from(atob(response.base64), (char) => char.charCodeAt(0));
+    } else {
+      const response = await fetch(url, { credentials: "omit", redirect: "error" });
+      if (!response.ok) throw new Error(`社区工坊卡片下载失败 HTTP ${response.status}`);
+      bytes = new Uint8Array(await response.arrayBuffer());
+    }
+    return { bytes, filename, coverBlob: null };
+  }
+
   if (!isNativeAndroid()) {
     const dlUrl = `/api/discover/download/${encodeURIComponent(item.source)}/${encodeURIComponent(
       item.remoteId

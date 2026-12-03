@@ -15,7 +15,6 @@ import {
   Loader2,
   Menu,
   PanelLeftOpen,
-  PenTool,
   Play,
   RefreshCw,
   Search,
@@ -34,7 +33,7 @@ import type {
 } from "../types/models";
 import { CONTENT_RATING_OPTIONS } from "../engine/content-rating";
 import { translateTextToLiteraryChinese } from "../engine/llm-client";
-import { searchDiscoverUnified } from "../engine/platform-http";
+import { isCloudWorkshopConfigured, reportWorkshopCard, searchDiscoverUnified } from "../engine/platform-http";
 import {
   loadAiAuditCache,
   processCardsWithSmallModel,
@@ -51,10 +50,7 @@ import {
   type CraftGradeResult,
   type CraftTier,
 } from "../engine/craft-grader";
-import {
-  ATELIER_WORKSHOP_MARKER_TAG,
-  cardMatchesWorkshopTagStrict,
-} from "../engine/workshop-tags";
+import { COMMUNITY_WORKSHOP_SOURCE } from "../engine/community-workshop";
 
 function getCraftBadgeStyle(tier: CraftTier): { background: string; color: string; border: string } {
   switch (tier) {
@@ -87,7 +83,6 @@ function getCraftBadgeStyle(tier: CraftTier): { background: string; color: strin
 
 interface DiscoverViewProps {
   blurCovers: boolean;
-  workshopTag: string;
   blockedAuthors: string[];
   activeApiPreset: ApiPreset | null;
   smallModelConfig: SmallModelHelperConfig;
@@ -98,10 +93,8 @@ interface DiscoverViewProps {
   onOpenMobileSidebar: () => void;
   onToggleBlurCovers: () => void;
   onUpdateSmallModelConfig: (patch: Partial<SmallModelHelperConfig>) => void;
-  onChangeWorkshopTag: (tag: string) => void;
   onBlockAuthor: (author: string) => void;
   onOpenFilterSettings: () => void;
-  onOpenCreatorStudio: () => void;
   onImportFromDiscover: (item: DiscoverCardItem, openImmediately: boolean) => Promise<void>;
   onImportFromUrl: (url: string) => Promise<void>;
   onNotify: (msg: string) => void;
@@ -112,7 +105,6 @@ const SPECIES_OPTIONS = ["全部", "犬科", "猫科", "狐族", "龙/鳞兽", "
 
 export const DiscoverView: React.FC<DiscoverViewProps> = ({
   blurCovers,
-  workshopTag,
   blockedAuthors,
   activeApiPreset,
   smallModelConfig,
@@ -123,17 +115,14 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
   onOpenMobileSidebar,
   onToggleBlurCovers,
   onUpdateSmallModelConfig,
-  onChangeWorkshopTag,
   onBlockAuthor,
   onOpenFilterSettings,
-  onOpenCreatorStudio,
   onImportFromDiscover,
   onImportFromUrl,
   onNotify,
 }) => {
-  const [plazaMode, setPlazaMode] = useState<"plaza" | "workshop">("plaza");
-  const [onlyWorkshopPublished, setOnlyWorkshopPublished] = useState(false);
-  const [strictWorkshopTag, setStrictWorkshopTag] = useState(true);
+  const [workshopOnly, setWorkshopOnly] = useState(false);
+  const searchRequest = useRef(0);
   const [query, setQuery] = useState("");
   const [genre, setGenre] = useState("全部");
   const [species, setSpecies] = useState("全部");
@@ -144,7 +133,6 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
   const [requireFurryOnly, setRequireFurryOnly] = useState(true);
   const [onlyNsfw, setOnlyNsfw] = useState(false);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
-  const [tagInput, setTagInput] = useState(workshopTag || "atelier-furry");
   const [page, setPage] = useState(1);
   const [jumpPageInput, setJumpPageInput] = useState("");
   const listScrollRef = useRef<HTMLDivElement>(null);
@@ -158,6 +146,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
 
   const [revealedCovers, setRevealedCovers] = useState<Record<string, boolean>>({});
   const [selectedCard, setSelectedCard] = useState<DiscoverCardItem | null>(null);
+  const [reportingCardId, setReportingCardId] = useState<string | null>(null);
   const [detailSummaryZh, setDetailSummaryZh] = useState<Record<string, string>>({});
   const [translatingKey, setTranslatingKey] = useState<string | null>(null);
   const [importingKey, setImportingKey] = useState<string | null>(null);
@@ -176,57 +165,65 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
     excludeTerms: string[];
   }>({ englishQuery: "", excludeTerms: [] });
 
+  function changeWorkshopFilter(enabled: boolean) {
+    if (enabled === workshopOnly) return;
+    searchRequest.current += 1;
+    setData(null);
+    setError(null);
+    setSelectedCard(null);
+    setLoading(true);
+    setPage(1);
+    setWorkshopOnly(enabled);
+  }
+
   const fetchCards = useCallback(
     async (opts?: { refresh?: boolean; targetPage?: number }) => {
+      const request = ++searchRequest.current;
       setLoading(true);
       setError(null);
       try {
         const p = opts?.targetPage ?? page;
-        const tok = tokenizeChineseFurryQuery(query);
-        setLastTokenized({
-          englishQuery: tok.englishQuery,
-          excludeTerms: tok.excludeTerms,
-        });
-        const effectiveQ =
-          plazaMode === "workshop" ? "" : tok.englishQuery || query.trim();
-        const useWorkshopFilter = plazaMode === "workshop" || onlyWorkshopPublished;
+        const tokenized = workshopOnly
+          ? { englishQuery: "", excludeTerms: [] }
+          : tokenizeChineseFurryQuery(query);
+        setLastTokenized(tokenized);
         const json = await searchDiscoverUnified({
-          q: effectiveQ,
+          q: tokenized.englishQuery || query.trim(),
+          communityWorkshopOnly: workshopOnly,
           genre,
           species,
           gender,
           language,
-          workshopTag: useWorkshopFilter ? (workshopTag || ATELIER_WORKSHOP_MARKER_TAG) : undefined,
           styleStandard: smallModelConfig.styleStandard || "asian_kemono",
-          minCraftTier: useWorkshopFilter ? "all" : smallModelConfig.minCraftTier || "A",
+          minCraftTier: workshopOnly ? "all" : smallModelConfig.minCraftTier || "A",
           contentRating,
           onlyNsfw: (contentRating === "18+" || contentRating === "18+_intense") && onlyNsfw,
           sort,
           page: p,
           limit: 24,
-          requireLorebook: useWorkshopFilter ? false : requireLorebook,
+          requireLorebook,
           requireFurryOnly,
           refresh: opts?.refresh,
         });
+        if (request !== searchRequest.current) return;
         setData(json);
         if (json.currentPage && json.currentPage !== p) {
           setPage(json.currentPage);
         }
       } catch (err: unknown) {
+        if (request !== searchRequest.current) return;
         setError(err instanceof Error ? err.message : String(err));
       } finally {
-        setLoading(false);
+        if (request === searchRequest.current) setLoading(false);
       }
     },
     [
-      plazaMode,
-      onlyWorkshopPublished,
+      workshopOnly,
       query,
       genre,
       species,
       gender,
       language,
-      workshopTag,
       smallModelConfig.styleStandard,
       smallModelConfig.minCraftTier,
       contentRating,
@@ -275,12 +272,12 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
   useEffect(() => {
     fetchCards();
   }, [
-    plazaMode,
+    workshopOnly,
+    onlyNsfw,
     genre,
     species,
     gender,
     language,
-    workshopTag,
     smallModelConfig.styleStandard,
     smallModelConfig.minCraftTier,
     contentRating,
@@ -332,15 +329,11 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
   };
 
   const styleStandard = smallModelConfig.styleStandard || "asian_kemono";
-  const minCraftTier = smallModelConfig.minCraftTier || "A";
+  const minCraftTier = workshopOnly ? "all" : smallModelConfig.minCraftTier || "A";
 
   const baseItems = (data?.items || []).filter((item) => {
     if (blockedAuthors.includes(item.author.toLowerCase())) return false;
-    if (plazaMode === "workshop" && strictWorkshopTag) {
-      if (!cardMatchesWorkshopTagStrict(item, workshopTag)) return false;
-    } else if (plazaMode === "plaza" && onlyWorkshopPublished) {
-      if (!cardMatchesWorkshopTagStrict(item, workshopTag)) return false;
-    }
+    if (workshopOnly && item.source !== COMMUNITY_WORKSHOP_SOURCE) return false;
     if (lastTokenized.excludeTerms.length > 0) {
       const hay = `${item.name} ${item.tags.join(" ")} ${item.tagline} ${item.description}`.toLowerCase();
       if (lastTokenized.excludeTerms.some((ex) => ex && hay.includes(ex))) {
@@ -385,7 +378,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
     }
     // 3. Craft & Story Depth Grader check
     const craft = gradeCardCraft(item);
-    if (plazaMode !== "workshop" && !craftTierMeetsMin(craft.tier, minCraftTier)) {
+    if (!craftTierMeetsMin(craft.tier, minCraftTier)) {
       craftFilteredCount++;
       continue;
     }
@@ -443,40 +436,36 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
               </button>
             )}
 
-            {/* Mode Switch: Global Furry Plaza vs Dedicated-Tag Workshop */}
+            {/* Card source filter */}
             <div
               className="inline-flex p-0.5 rounded-xl"
               style={{ background: "var(--surface-2)" }}
             >
               <button
                 type="button"
-                onClick={() => {
-                  setPage(1);
-                  setPlazaMode("plaza");
-                }}
+                onClick={() => changeWorkshopFilter(false)}
+                aria-pressed={!workshopOnly}
                 className="px-3 py-1 rounded-lg text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
                 style={{
-                  background: plazaMode === "plaza" ? "var(--surface)" : "transparent",
-                  color: plazaMode === "plaza" ? "var(--accent)" : "var(--text-2)",
-                  boxShadow: plazaMode === "plaza" ? "var(--shadow-sm)" : "none",
+                  background: !workshopOnly ? "var(--surface)" : "transparent",
+                  color: !workshopOnly ? "var(--accent)" : "var(--text-2)",
+                  boxShadow: !workshopOnly ? "var(--shadow-sm)" : "none",
                 }}
               >
                 <Compass className="w-3.5 h-3.5" /> Furry 净网广场
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  setPage(1);
-                  setPlazaMode("workshop");
-                }}
+                onClick={() => changeWorkshopFilter(true)}
+                aria-pressed={workshopOnly}
                 className="px-3 py-1 rounded-lg text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
                 style={{
-                  background: plazaMode === "workshop" ? "var(--surface)" : "transparent",
-                  color: plazaMode === "workshop" ? "var(--accent)" : "var(--text-2)",
-                  boxShadow: plazaMode === "workshop" ? "var(--shadow-sm)" : "none",
+                  background: workshopOnly ? "var(--surface)" : "transparent",
+                  color: workshopOnly ? "var(--accent)" : "var(--text-2)",
+                  boxShadow: workshopOnly ? "var(--shadow-sm)" : "none",
                 }}
               >
-                <Hash className="w-3.5 h-3.5" /> 专属标签工坊
+                <Hash className="w-3.5 h-3.5" /> 社区工坊
               </button>
             </div>
 
@@ -487,7 +476,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
               style={{ background: "rgba(16,185,129,0.12)", color: "var(--success)" }}
             >
               <ShieldCheck className="w-3 h-3" />
-              <span>Furry 专属 · ≥{data?.filterConfig.minTokens ?? 400} Tokens</span>
+              <span>{workshopOnly ? "社区投稿筛选" : `Furry 专属 · ≥${data?.filterConfig.minTokens ?? 400} Tokens`}</span>
             </button>
           </div>
 
@@ -545,405 +534,351 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
           </div>
         </div>
 
-        {/* Mode-specific Controls */}
-        {plazaMode === "workshop" ? (
-          <div
-            className="p-3 rounded-xl border space-y-2"
-            style={{ background: "var(--surface-2)", borderColor: "var(--border)" }}
-          >
+        <div className="space-y-2">
+          {/* Primary Search Row (always visible, compact on mobile) */}
+          <div className="flex items-center gap-1.5">
             <form
               onSubmit={(e) => {
                 e.preventDefault();
-                const clean = tagInput.replace(/^#/, "").trim();
-                if (clean) onChangeWorkshopTag(clean);
+                setPage(1);
+                fetchCards({ targetPage: 1 });
               }}
-              className="flex items-center gap-1.5 flex-1 min-w-0"
+              className="flex-1 min-w-0 flex items-center gap-1.5"
             >
-              <span className="text-xs font-medium shrink-0 whitespace-nowrap" style={{ color: "var(--text-2)" }}>
-                工坊标签：
-              </span>
-              <input
-                value={tagInput}
-                onChange={(e) => setTagInput(e.target.value)}
-                placeholder="例如 atelier-furry"
-                className="atelier-input flex-1 min-w-0 px-2.5 py-1 text-xs font-mono"
-              />
+              <div className="relative flex-1 min-w-0">
+                <Search
+                  className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                  style={{ color: "var(--muted)" }}
+                />
+                <input
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder={workshopOnly ? "搜索社区卡名、作者或标签…" : "搜 Furry 关键词（狼/狐/龙/wolf/fox，留空看热门）…"}
+                  className="atelier-input w-full pl-8 pr-3 py-1.5 text-xs"
+                />
+              </div>
               <button
                 type="submit"
-                className="atelier-btn atelier-btn-primary px-2.5 py-1 text-xs shrink-0 whitespace-nowrap"
+                disabled={loading}
+                className="atelier-btn atelier-btn-primary px-3 py-1.5 text-xs shrink-0"
               >
-                切换标签
+                检索
               </button>
             </form>
-            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-              <label className="inline-flex items-center gap-1.5 cursor-pointer" style={{ color: "var(--text-2)" }}>
-                <input
-                  type="checkbox"
-                  data-strict-workshop-toggle="true"
-                  checked={strictWorkshopTag}
-                  onChange={(e) => setStrictWorkshopTag(e.target.checked)}
-                  className="accent-[var(--accent)]"
-                />
-                <span>
-                  严格仅显示本工坊发布卡（含{" "}
-                  <code className="font-mono">#{ATELIER_WORKSHOP_MARKER_TAG}</code> 或{" "}
-                  <code className="font-mono">#{workshopTag || "atelier-furry"}</code>）
-                </span>
-              </label>
+
+            <button
+              type="button"
+              onClick={() => setMobileFiltersOpen((v) => !v)}
+              className="sm:hidden atelier-btn px-2.5 py-1.5 text-xs shrink-0"
+              style={{
+                background: mobileFiltersOpen ? "var(--accent-soft)" : "var(--surface)",
+                borderColor: mobileFiltersOpen ? "var(--accent-border)" : "var(--border-strong)",
+                color: mobileFiltersOpen ? "var(--accent)" : "var(--text-2)",
+              }}
+              title="展开/收起种族与筛选条件"
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5" />
+              <span>筛选</span>
+            </button>
+          </div>
+
+          {/* Always-visible 1-tap Aesthetic Standard, Rating & Craft Depth Bar (single horizontal rail on mobile) */}
+          <div className="flex items-center gap-1.5 overflow-x-auto sm:flex-wrap text-[11px] pb-0.5">
+            <div
+              className="inline-flex p-0.5 rounded-lg border shrink-0"
+              style={{ background: "var(--surface-2)", borderColor: "var(--border)" }}
+              title="切换画风偏好：东亚/雄兽深剧优先会屏蔽美式低龄卡通及兽耳娘"
+            >
               <button
                 type="button"
-                onClick={onOpenCreatorStudio}
-                className="atelier-btn px-3 py-1 text-xs shrink-0"
-                style={{ color: "var(--accent)", borderColor: "var(--accent-border)" }}
+                data-style-pill="asian_kemono"
+                onClick={() => {
+                  setPage(1);
+                  onUpdateSmallModelConfig({ styleStandard: "asian_kemono" });
+                }}
+                className="px-2 py-0.5 rounded-md font-medium cursor-pointer transition-colors"
+                style={{
+                  background: styleStandard === "asian_kemono" ? "var(--surface)" : "transparent",
+                  color: styleStandard === "asian_kemono" ? "var(--accent)" : "var(--muted)",
+                  boxShadow: styleStandard === "asian_kemono" ? "var(--shadow-sm)" : "none",
+                }}
               >
-                <PenTool className="w-3.5 h-3.5" /> 去创作站一键打标签发布作品
+                东亚/雄兽深剧
+              </button>
+              <button
+                type="button"
+                data-style-pill="all_furry"
+                onClick={() => {
+                  setPage(1);
+                  onUpdateSmallModelConfig({ styleStandard: "all_furry" });
+                }}
+                className="px-2 py-0.5 rounded-md font-medium cursor-pointer transition-colors"
+                style={{
+                  background: styleStandard === "all_furry" ? "var(--surface)" : "transparent",
+                  color: styleStandard === "all_furry" ? "var(--accent)" : "var(--muted)",
+                  boxShadow: styleStandard === "all_furry" ? "var(--shadow-sm)" : "none",
+                }}
+              >
+                全纯兽
+              </button>
+            </div>
+
+            <span className="hidden sm:inline" style={{ color: "var(--border-strong)" }}>|</span>
+
+            {/* 4-Tier Content Rating Selector (12+ / 16+ / 18+ / 18+ 慎选) */}
+            <div
+              className="inline-flex items-center p-0.5 rounded-lg border shrink-0"
+              style={{ background: "var(--surface-2)", borderColor: "var(--border)" }}
+              data-rating-selector="true"
+              title="切换工坊与回复生成的内容分级档位"
+            >
+              {CONTENT_RATING_OPTIONS.map((opt) => {
+                const active = contentRating === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    data-rating-pill={opt.id}
+                    onClick={() => {
+                      setPage(1);
+                      onChangeContentRating(opt.id);
+                    }}
+                    title={opt.desc}
+                    className="px-2 py-0.5 rounded-md font-medium cursor-pointer transition-colors shrink-0"
+                    style={{
+                      background: active
+                        ? opt.caution
+                          ? "rgba(225,29,72,0.14)"
+                          : "var(--surface)"
+                        : "transparent",
+                      color: active
+                        ? opt.caution
+                          ? "var(--danger)"
+                          : "var(--accent)"
+                        : "var(--muted)",
+                      boxShadow: active ? "var(--shadow-sm)" : "none",
+                    }}
+                  >
+                    {opt.shortLabel}
+                  </button>
+                );
+              })}
+            </div>
+
+            {(contentRating === "18+" || contentRating === "18+_intense") && (
+              <button
+                type="button"
+                data-only-nsfw-pill="true"
+                onClick={() => {
+                  setPage(1);
+                  setOnlyNsfw((v) => !v);
+                }}
+                className="px-2 py-0.5 rounded-full border font-semibold cursor-pointer transition-colors shrink-0 anim-press"
+                style={{
+                  background: onlyNsfw ? "rgba(225,29,72,0.14)" : "var(--surface)",
+                  borderColor: onlyNsfw ? "rgba(225,29,72,0.42)" : "var(--border-strong)",
+                  color: onlyNsfw ? "var(--danger)" : "var(--text-2)",
+                }}
+                title="仅展示带 18+ / 亲密成人标记的兽人角色卡（隐藏清水卡）"
+              >
+                🔥 仅看 18+
+              </button>
+            )}
+
+            <span className="hidden sm:inline" style={{ color: "var(--border-strong)" }}>|</span>
+
+            {!workshopOnly && (
+              <>
+                {/* Quick external links to upstream card sites (Chub.ai & WyvernChat) */}
+                <div className="inline-flex items-center gap-1 shrink-0" data-upstream-links="true">
+                  <a
+                    href="https://chub.ai/search"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full border font-medium transition-colors shrink-0 hover:border-[var(--accent)]"
+                    style={{
+                      background: "var(--surface)",
+                      borderColor: "var(--border-strong)",
+                      color: "var(--text-2)",
+                    }}
+                    title="打开 Chub.ai 原站逛卡/登录取 Key（复制单卡链接可贴到下方直拉）"
+                  >
+                    <span>Chub.ai</span>
+                    <ArrowUpRight className="w-3 h-3 opacity-75" />
+                  </a>
+                  <a
+                    href="https://app.wyvern.chat/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full border font-medium transition-colors shrink-0 hover:border-[var(--accent)]"
+                    style={{
+                      background: "var(--surface)",
+                      borderColor: "var(--border-strong)",
+                      color: "var(--text-2)",
+                    }}
+                    title="打开 WyvernChat 原站逛卡（复制单卡链接可贴到下方直拉）"
+                  >
+                    <span>WyvernChat</span>
+                    <ArrowUpRight className="w-3 h-3 opacity-75" />
+                  </a>
+                </div>
+
+                <span className="hidden sm:inline" style={{ color: "var(--border-strong)" }}>|</span>
+
+              </>
+            )}
+            <div className="inline-flex items-center gap-1 shrink-0" data-craft-filter="true">
+              {(
+                (workshopOnly ? [] : [
+                  { id: "S", label: "S 级 · ≥8千字" },
+                  { id: "A", label: "A 级+ · 深剧" },
+                  { id: "B", label: "B 级+" },
+                  { id: "all", label: "全部体量" },
+                ] as const)
+              ).map((opt) => {
+                const active = minCraftTier === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    data-craft-tier={opt.id}
+                    onClick={() => {
+                      setPage(1);
+                      onUpdateSmallModelConfig({ minCraftTier: opt.id });
+                    }}
+                    className="px-2 py-0.5 rounded-full border font-medium cursor-pointer transition-colors shrink-0"
+                    style={{
+                      background: active ? "var(--accent)" : "var(--surface)",
+                      borderColor: active ? "transparent" : "var(--border-strong)",
+                      color: active ? "#ffffff" : "var(--text-2)",
+                    }}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+              <button
+                type="button"
+                data-only-workshop-pill="true"
+                onClick={() => changeWorkshopFilter(!workshopOnly)}
+                aria-pressed={workshopOnly}
+                title="只显示玩家向 Atelier Tavern 社区工坊投稿的卡片"
+                className="px-2 py-0.5 rounded-full border font-medium cursor-pointer transition-colors shrink-0"
+                style={{
+                  background: workshopOnly ? "var(--accent)" : "var(--surface)",
+                  borderColor: workshopOnly ? "transparent" : "var(--accent-border)",
+                  color: workshopOnly ? "#ffffff" : "var(--accent)",
+                }}
+              >
+                仅工坊卡
               </button>
             </div>
           </div>
-        ) : (
-          <div className="space-y-2">
-            {/* Primary Search Row (always visible, compact on mobile) */}
-            <div className="flex items-center gap-1.5">
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  setPage(1);
-                  fetchCards({ targetPage: 1 });
-                }}
-                className="flex-1 min-w-0 flex items-center gap-1.5"
-              >
-                <div className="relative flex-1 min-w-0">
-                  <Search
-                    className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-                    style={{ color: "var(--muted)" }}
-                  />
-                  <input
-                    value={query}
-                    onChange={(e) => setQuery(e.target.value)}
-                    placeholder="搜 Furry 关键词（狼/狐/龙/wolf/fox，留空看热门）…"
-                    className="atelier-input w-full pl-8 pr-3 py-1.5 text-xs"
-                  />
-                </div>
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="atelier-btn atelier-btn-primary px-3 py-1.5 text-xs shrink-0"
-                >
-                  检索
-                </button>
-              </form>
 
-              <button
-                type="button"
-                onClick={() => setMobileFiltersOpen((v) => !v)}
-                className="sm:hidden atelier-btn px-2.5 py-1.5 text-xs shrink-0"
-                style={{
-                  background: mobileFiltersOpen ? "var(--accent-soft)" : "var(--surface)",
-                  borderColor: mobileFiltersOpen ? "var(--accent-border)" : "var(--border-strong)",
-                  color: mobileFiltersOpen ? "var(--accent)" : "var(--text-2)",
-                }}
-                title="展开/收起种族与筛选条件"
-              >
-                <SlidersHorizontal className="w-3.5 h-3.5" />
-                <span>筛选</span>
-              </button>
-            </div>
+          {/* Secondary Filters: always visible on sm+, collapsible on phone so cards get full height */}
+          <div
+            className={`${
+              mobileFiltersOpen ? "flex" : "hidden sm:flex"
+            } flex-wrap items-center gap-2`}
+          >
+          {/* FurryBar-inspired Multi-dimensional Filters */}
+          <select
+            value={species}
+            onChange={(e) => {
+              setPage(1);
+              setSpecies(e.target.value);
+            }}
+            className="atelier-input px-2 py-1.5 text-xs"
+            title="按兽人种族筛选"
+          >
+            {SPECIES_OPTIONS.map((sp) => (
+              <option key={sp} value={sp}>
+                种族：{sp}
+              </option>
+            ))}
+          </select>
 
-            {/* Always-visible 1-tap Aesthetic Standard, Rating & Craft Depth Bar (single horizontal rail on mobile) */}
-            <div className="flex items-center gap-1.5 overflow-x-auto sm:flex-wrap text-[11px] pb-0.5">
-              <div
-                className="inline-flex p-0.5 rounded-lg border shrink-0"
-                style={{ background: "var(--surface-2)", borderColor: "var(--border)" }}
-                title="切换画风偏好：东亚/雄兽深剧优先会屏蔽美式低龄卡通及兽耳娘"
-              >
-                <button
-                  type="button"
-                  data-style-pill="asian_kemono"
-                  onClick={() => {
-                    setPage(1);
-                    onUpdateSmallModelConfig({ styleStandard: "asian_kemono" });
-                  }}
-                  className="px-2 py-0.5 rounded-md font-medium cursor-pointer transition-colors"
-                  style={{
-                    background: styleStandard === "asian_kemono" ? "var(--surface)" : "transparent",
-                    color: styleStandard === "asian_kemono" ? "var(--accent)" : "var(--muted)",
-                    boxShadow: styleStandard === "asian_kemono" ? "var(--shadow-sm)" : "none",
-                  }}
-                >
-                  东亚/雄兽深剧
-                </button>
-                <button
-                  type="button"
-                  data-style-pill="all_furry"
-                  onClick={() => {
-                    setPage(1);
-                    onUpdateSmallModelConfig({ styleStandard: "all_furry" });
-                  }}
-                  className="px-2 py-0.5 rounded-md font-medium cursor-pointer transition-colors"
-                  style={{
-                    background: styleStandard === "all_furry" ? "var(--surface)" : "transparent",
-                    color: styleStandard === "all_furry" ? "var(--accent)" : "var(--muted)",
-                    boxShadow: styleStandard === "all_furry" ? "var(--shadow-sm)" : "none",
-                  }}
-                >
-                  全纯兽
-                </button>
-              </div>
+          <select
+            value={gender}
+            onChange={(e) => {
+              setPage(1);
+              setGender(e.target.value);
+            }}
+            className="atelier-input px-2 py-1.5 text-xs"
+          >
+            <option value="all">性别：不限</option>
+            <option value="male">性别：男</option>
+            <option value="female">性别：女</option>
+          </select>
 
-              <span className="hidden sm:inline" style={{ color: "var(--border-strong)" }}>|</span>
+          <select
+            value={language}
+            onChange={(e) => {
+              setPage(1);
+              setLanguage(e.target.value);
+            }}
+            className="atelier-input px-2 py-1.5 text-xs"
+          >
+            <option value="all">语言：全部</option>
+            <option value="zh">语言：中文</option>
+            <option value="en">语言：英文（自动英卡中出）</option>
+          </select>
 
-              {/* 4-Tier Content Rating Selector (12+ / 16+ / 18+ / 18+ 慎选) */}
-              <div
-                className="inline-flex items-center p-0.5 rounded-lg border shrink-0"
-                style={{ background: "var(--surface-2)", borderColor: "var(--border)" }}
-                data-rating-selector="true"
-                title="切换工坊与回复生成的内容分级档位"
-              >
-                {CONTENT_RATING_OPTIONS.map((opt) => {
-                  const active = contentRating === opt.id;
-                  return (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      data-rating-pill={opt.id}
-                      onClick={() => {
-                        setPage(1);
-                        onChangeContentRating(opt.id);
-                      }}
-                      title={opt.desc}
-                      className="px-2 py-0.5 rounded-md font-medium cursor-pointer transition-colors shrink-0"
-                      style={{
-                        background: active
-                          ? opt.caution
-                            ? "rgba(225,29,72,0.14)"
-                            : "var(--surface)"
-                          : "transparent",
-                        color: active
-                          ? opt.caution
-                            ? "var(--danger)"
-                            : "var(--accent)"
-                          : "var(--muted)",
-                        boxShadow: active ? "var(--shadow-sm)" : "none",
-                      }}
-                    >
-                      {opt.shortLabel}
-                    </button>
-                  );
-                })}
-              </div>
+          <select
+            value={sort}
+            onChange={(e) => {
+              setPage(1);
+              setSort(e.target.value as "depth" | "popular" | "latest" | "random");
+            }}
+            className="atelier-input px-2 py-1.5 text-xs"
+          >
+            <option value="popular">排序：热门排行</option>
+            <option value="depth">排序：剧情深度</option>
+            <option value="latest">排序：最新发布</option>
+            <option value="random">排序：随机探索</option>
+          </select>
 
-              {(contentRating === "18+" || contentRating === "18+_intense") && (
-                <button
-                  type="button"
-                  data-only-nsfw-pill="true"
-                  onClick={() => {
-                    setPage(1);
-                    setOnlyNsfw((v) => !v);
-                  }}
-                  className="px-2 py-0.5 rounded-full border font-semibold cursor-pointer transition-colors shrink-0 anim-press"
-                  style={{
-                    background: onlyNsfw ? "rgba(225,29,72,0.14)" : "var(--surface)",
-                    borderColor: onlyNsfw ? "rgba(225,29,72,0.42)" : "var(--border-strong)",
-                    color: onlyNsfw ? "var(--danger)" : "var(--text-2)",
-                  }}
-                  title="仅展示带 18+ / 亲密成人标记的兽人角色卡（隐藏清水卡）"
-                >
-                  🔥 仅看 18+
-                </button>
-              )}
-
-              <span className="hidden sm:inline" style={{ color: "var(--border-strong)" }}>|</span>
-
-              {/* Quick external links to upstream card sites (Chub.ai & WyvernChat) */}
-              <div className="inline-flex items-center gap-1 shrink-0" data-upstream-links="true">
-                <a
-                  href="https://chub.ai/search"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full border font-medium transition-colors shrink-0 hover:border-[var(--accent)]"
-                  style={{
-                    background: "var(--surface)",
-                    borderColor: "var(--border-strong)",
-                    color: "var(--text-2)",
-                  }}
-                  title="打开 Chub.ai 原站逛卡/登录取 Key（复制单卡链接可贴到下方直拉）"
-                >
-                  <span>Chub.ai</span>
-                  <ArrowUpRight className="w-3 h-3 opacity-75" />
-                </a>
-                <a
-                  href="https://app.wyvern.chat/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full border font-medium transition-colors shrink-0 hover:border-[var(--accent)]"
-                  style={{
-                    background: "var(--surface)",
-                    borderColor: "var(--border-strong)",
-                    color: "var(--text-2)",
-                  }}
-                  title="打开 WyvernChat 原站逛卡（复制单卡链接可贴到下方直拉）"
-                >
-                  <span>WyvernChat</span>
-                  <ArrowUpRight className="w-3 h-3 opacity-75" />
-                </a>
-              </div>
-
-              <span className="hidden sm:inline" style={{ color: "var(--border-strong)" }}>|</span>
-
-              <div className="inline-flex items-center gap-1 shrink-0" data-craft-filter="true">
-                {(
-                  [
-                    { id: "S", label: "S 级 · ≥8千字" },
-                    { id: "A", label: "A 级+ · 深剧" },
-                    { id: "B", label: "B 级+" },
-                    { id: "all", label: "全部体量" },
-                  ] as const
-                ).map((opt) => {
-                  const active = minCraftTier === opt.id;
-                  return (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      data-craft-tier={opt.id}
-                      onClick={() => {
-                        setPage(1);
-                        onUpdateSmallModelConfig({ minCraftTier: opt.id });
-                      }}
-                      className="px-2 py-0.5 rounded-full border font-medium cursor-pointer transition-colors shrink-0"
-                      style={{
-                        background: active ? "var(--accent)" : "var(--surface)",
-                        borderColor: active ? "transparent" : "var(--border-strong)",
-                        color: active ? "#ffffff" : "var(--text-2)",
-                      }}
-                    >
-                      {opt.label}
-                    </button>
-                  );
-                })}
-                <button
-                  type="button"
-                  data-only-workshop-pill="true"
-                  onClick={() => {
-                    setOnlyWorkshopPublished((v) => !v);
-                    setPage(1);
-                  }}
-                  title={`开启后仅展示带 #${ATELIER_WORKSHOP_MARKER_TAG} 或 #${workshopTag || "atelier-furry"} 特殊标签的本工坊发布卡`}
-                  className="px-2 py-0.5 rounded-full border font-medium cursor-pointer transition-colors shrink-0"
-                  style={{
-                    background: onlyWorkshopPublished ? "var(--accent)" : "var(--surface)",
-                    borderColor: onlyWorkshopPublished ? "transparent" : "var(--accent-border)",
-                    color: onlyWorkshopPublished ? "#ffffff" : "var(--accent)",
-                  }}
-                >
-                  仅工坊卡
-                </button>
-              </div>
-            </div>
-
-            {/* Secondary Filters: always visible on sm+, collapsible on phone so cards get full height */}
-            <div
-              className={`${
-                mobileFiltersOpen ? "flex" : "hidden sm:flex"
-              } flex-wrap items-center gap-2`}
-            >
-            {/* FurryBar-inspired Multi-dimensional Filters */}
-            <select
-              value={species}
+          <label
+            className="inline-flex items-center gap-1.5 text-xs px-2 py-1.5 rounded-lg border cursor-pointer select-none"
+            style={{
+              background: requireFurryOnly ? "var(--accent-soft)" : "var(--surface)",
+              borderColor: requireFurryOnly ? "var(--accent-border)" : "var(--border-strong)",
+              color: requireFurryOnly ? "var(--accent)" : "var(--text-2)",
+            }}
+          >
+            <input
+              type="checkbox"
+              checked={requireFurryOnly}
               onChange={(e) => {
                 setPage(1);
-                setSpecies(e.target.value);
+                setRequireFurryOnly(e.target.checked);
               }}
-              className="atelier-input px-2 py-1.5 text-xs"
-              title="按兽人种族筛选"
-            >
-              {SPECIES_OPTIONS.map((sp) => (
-                <option key={sp} value={sp}>
-                  种族：{sp}
-                </option>
-              ))}
-            </select>
+              className="accent-[var(--accent)]"
+            />
+            <span>仅 Furry</span>
+          </label>
 
-            <select
-              value={gender}
+          <label
+            className="inline-flex items-center gap-1.5 text-xs px-2 py-1.5 rounded-lg border cursor-pointer select-none"
+            style={{
+              background: requireLorebook ? "var(--accent-soft)" : "var(--surface)",
+              borderColor: requireLorebook ? "var(--accent-border)" : "var(--border-strong)",
+              color: requireLorebook ? "var(--accent)" : "var(--text-2)",
+            }}
+          >
+            <input
+              type="checkbox"
+              checked={requireLorebook}
               onChange={(e) => {
                 setPage(1);
-                setGender(e.target.value);
+                setRequireLorebook(e.target.checked);
               }}
-              className="atelier-input px-2 py-1.5 text-xs"
-            >
-              <option value="all">性别：不限</option>
-              <option value="male">性别：男</option>
-              <option value="female">性别：女</option>
-            </select>
+              className="accent-[var(--accent)]"
+            />
+            <span>带世界书</span>
+          </label>
 
-            <select
-              value={language}
-              onChange={(e) => {
-                setPage(1);
-                setLanguage(e.target.value);
-              }}
-              className="atelier-input px-2 py-1.5 text-xs"
-            >
-              <option value="all">语言：全部</option>
-              <option value="zh">语言：中文</option>
-              <option value="en">语言：英文（自动英卡中出）</option>
-            </select>
-
-            <select
-              value={sort}
-              onChange={(e) => {
-                setPage(1);
-                setSort(e.target.value as "depth" | "popular" | "latest" | "random");
-              }}
-              className="atelier-input px-2 py-1.5 text-xs"
-            >
-              <option value="popular">排序：热门排行</option>
-              <option value="depth">排序：剧情深度</option>
-              <option value="latest">排序：最新发布</option>
-              <option value="random">排序：随机探索</option>
-            </select>
-
-            <label
-              className="inline-flex items-center gap-1.5 text-xs px-2 py-1.5 rounded-lg border cursor-pointer select-none"
-              style={{
-                background: requireFurryOnly ? "var(--accent-soft)" : "var(--surface)",
-                borderColor: requireFurryOnly ? "var(--accent-border)" : "var(--border-strong)",
-                color: requireFurryOnly ? "var(--accent)" : "var(--text-2)",
-              }}
-            >
-              <input
-                type="checkbox"
-                checked={requireFurryOnly}
-                onChange={(e) => {
-                  setPage(1);
-                  setRequireFurryOnly(e.target.checked);
-                }}
-                className="accent-[var(--accent)]"
-              />
-              <span>仅 Furry</span>
-            </label>
-
-            <label
-              className="inline-flex items-center gap-1.5 text-xs px-2 py-1.5 rounded-lg border cursor-pointer select-none"
-              style={{
-                background: requireLorebook ? "var(--accent-soft)" : "var(--surface)",
-                borderColor: requireLorebook ? "var(--accent-border)" : "var(--border-strong)",
-                color: requireLorebook ? "var(--accent)" : "var(--text-2)",
-              }}
-            >
-              <input
-                type="checkbox"
-                checked={requireLorebook}
-                onChange={(e) => {
-                  setPage(1);
-                  setRequireLorebook(e.target.checked);
-                }}
-                className="accent-[var(--accent)]"
-              />
-              <span>带世界书</span>
-            </label>
-
-            {/* Compact Direct URL Pull */}
+          {!workshopOnly && (
             <form onSubmit={handleDirectUrlPull} className="flex items-center gap-1 min-w-[180px]">
               <div className="relative flex-1">
                 <Link2
@@ -965,9 +900,9 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                 {pullingUrl ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : "直拉"}
               </button>
             </form>
-            </div>
+          )}
           </div>
-        )}
+        </div>
 
         {/* Genre Chips + Source Health (collapsible on mobile) */}
         <div
@@ -1167,51 +1102,36 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
               style={{ background: "var(--surface)", borderColor: "var(--border)" }}
             >
               <div className="text-sm font-medium">
-                {plazaMode === "workshop"
-                  ? `专属标签 #${workshopTag || "atelier-furry"} 下暂未发现已发布卡片`
-                  : craftFilteredCount > 0 || styleFilteredCount > 0
-                  ? `本页卡片均未达到「${minCraftTier === "all" ? "全部" : `${minCraftTier} 级+`}」精致度或画风标准（已滤除 ${craftFilteredCount + styleFilteredCount} 张）`
-                  : "当前筛选条件下暂无通过 Furry 净网审核的卡片"}
+                {craftFilteredCount > 0 || styleFilteredCount > 0
+                  ? `本页卡片均未达到当前精致度或画风标准（已滤除 ${craftFilteredCount + styleFilteredCount} 张）`
+                  : workshopOnly
+                    ? "没有符合当前条件的社区投稿"
+                    : "当前筛选条件下暂无通过 Furry 净网审核的卡片"}
               </div>
-              <p className="text-xs max-w-md mx-auto" style={{ color: "var(--muted)" }}>
-                {plazaMode === "workshop"
-                  ? "去「创作站」点「发布到工坊」导出带专属标签的原创 Furry 卡并上传至 WyvernChat，即可零服务器自动入驻本工坊！"
-                  : "你可以一键放宽精致度等级，或翻到下一页继续探索长篇深剧情卡。"}
-              </p>
-              {plazaMode === "workshop" ? (
-                <button
-                  type="button"
-                  onClick={onOpenCreatorStudio}
-                  className="atelier-btn atelier-btn-primary px-4 py-2 text-xs mt-1"
-                >
-                  <PenTool className="w-3.5 h-3.5" /> 成为首位工坊创作者
-                </button>
-              ) : (
-                <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
-                  {minCraftTier !== "all" && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        onUpdateSmallModelConfig({
-                          minCraftTier: minCraftTier === "S" ? "A" : minCraftTier === "A" ? "B" : "all",
-                        })
-                      }
-                      className="atelier-btn atelier-btn-primary px-3.5 py-1.5 text-xs"
-                    >
-                      放宽至 {minCraftTier === "S" ? "A 级+" : minCraftTier === "A" ? "B 级+" : "全部体量"}
-                    </button>
-                  )}
-                  {page < totalPages && (
-                    <button
-                      type="button"
-                      onClick={() => setPage((p) => p + 1)}
-                      className="atelier-btn px-3.5 py-1.5 text-xs"
-                    >
-                      看下一页（第 {page + 1} / {totalPages} 页）
-                    </button>
-                  )}
-                </div>
-              )}
+              <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                {minCraftTier !== "all" && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onUpdateSmallModelConfig({
+                        minCraftTier: minCraftTier === "S" ? "A" : minCraftTier === "A" ? "B" : "all",
+                      })
+                    }
+                    className="atelier-btn atelier-btn-primary px-3.5 py-1.5 text-xs"
+                  >
+                    放宽至 {minCraftTier === "S" ? "A 级+" : minCraftTier === "A" ? "B 级+" : "全部体量"}
+                  </button>
+                )}
+                {page < totalPages && (
+                  <button
+                    type="button"
+                    onClick={() => setPage((p) => p + 1)}
+                    className="atelier-btn px-3.5 py-1.5 text-xs"
+                  >
+                    看下一页（第 {page + 1} / {totalPages} 页）
+                  </button>
+                )}
+              </div>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
@@ -1295,7 +1215,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                             className="text-[10px] px-1.5 py-0.5 rounded-md uppercase shrink-0 font-medium"
                             style={{ background: "var(--surface-2)", color: "var(--muted)" }}
                           >
-                            {item.source}
+                            {item.source === COMMUNITY_WORKSHOP_SOURCE ? "社区工坊" : item.source}
                           </span>
                         </div>
                         <div className="text-[11px] mt-0.5 truncate" style={{ color: "var(--muted)" }}>
@@ -1474,7 +1394,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                 <div className="text-sm font-semibold truncate">{selectedCard.name}</div>
                 <div className="text-[11px] flex items-center gap-2" style={{ color: "var(--muted)" }}>
                   <span>
-                    来源：{selectedCard.source} · 作者：{selectedCard.author}
+                    来源：{selectedCard.source === COMMUNITY_WORKSHOP_SOURCE ? "社区工坊" : selectedCard.source} · 作者：{selectedCard.author}
                   </span>
                   <button
                     type="button"
@@ -1488,6 +1408,30 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                   >
                     <Ban className="w-3 h-3" /> 屏蔽作者
                   </button>
+                  {selectedCard.source === COMMUNITY_WORKSHOP_SOURCE && isCloudWorkshopConfigured() && (
+                    <button
+                      type="button"
+                      className="cursor-pointer hover:underline"
+                      disabled={reportingCardId === selectedCard.remoteId}
+                      onClick={async () => {
+                        setReportingCardId(selectedCard.remoteId);
+                        try {
+                          const result = await reportWorkshopCard(selectedCard.remoteId);
+                          onNotify(result.hidden ? "卡片已自动下架" : result.duplicate ? "这张卡已举报过" : "举报已记录");
+                          if (result.hidden) {
+                            setSelectedCard(null);
+                            void fetchCards({ refresh: true });
+                          }
+                        } catch (error) {
+                          onNotify(error instanceof Error ? error.message : "举报失败");
+                        } finally {
+                          setReportingCardId(null);
+                        }
+                      }}
+                    >
+                      举报卡片
+                    </button>
+                  )}
                 </div>
               </div>
               <button

@@ -1,0 +1,9 @@
+{
+  "name": "atelier-workshop-appwrite-pilot",
+  "private": true,
+  "type": "module",
+  "main": "index.js",
+  "dependencies": {
+    "node-appwrite": "^32.6.0"
+  }
+}

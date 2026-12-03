@@ -60,6 +60,8 @@ jobs:
           echo "app_ver=$APP_VER" >> "$GITHUB_OUTPUT"
 
       - name: Install dependencies & build web
+        env:
+          VITE_ATELIER_WORKSHOP_APPWRITE_PROJECT: ${{ vars.ATELIER_WORKSHOP_APPWRITE_PROJECT }}
         run: |
           npm ci
           npm run build
@@ -83,6 +85,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: "AtelierTavern-v${{ steps.ver.outputs.app_ver }}-Android.apk"
+          overwrite_files: false
 
   build-windows:
     name: Build Windows Desktop (Setup & Portable EXE)

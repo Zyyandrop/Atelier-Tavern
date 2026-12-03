@@ -7,6 +7,12 @@ Android `versionCode` maps monotonically via `major * 1000 + minor * 10 + patch`
 
 ## v2.x — Multi-Provider Architecture, Sealed Cards & Memory/Director Runtime
 
+### `v2.10.0` (`versionCode 2100`) — Community Workshop
+
+- Added a community-only discovery feed for owner-managed catalogs, with source checks, search and character-card import.
+- Added Appwrite Singapore integration for invited V3 JSON publishing and anonymous browsing, import and reporting. Six distinct anonymous sessions reporting one card within a rolling 24-hour window automatically hide it from the online feed.
+- The workshop requires a configured long-lived endpoint. If none is provided, the app shows that the workshop is pending activation.
+
 ### `v2.09.0` (`versionCode 2090`) — Interactive Context Preview Editor (Manual + AI Partial Rewrite) & Full AI Tool Billing Badges
 - **Direct Interactive Edit & AI Partial Rewrite in Context Preview (`预览` Tab)**:
   - Mapped every assembled prompt block and triggered lorebook hit (`card_profile`, `card_field`, `lorebook`, `lorebook_group`, `persona`, `prompt_block`, `history_message`, `memory_chapters`, `memory_anchors`) to an interactive `editTarget` while keeping Lv.1 sealed sections locked.
