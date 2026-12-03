@@ -1,8 +1,10 @@
+import { groupChatSessions } from "../engine/chat-session-groups";
 import { useUiLanguage } from "./UiLanguage";
 import React, { useMemo, useRef, useState } from "react";
 import {
   ArrowRightLeft,
   Compass,
+  ChevronDown,
   Globe2,
   Lock,
   Menu,
@@ -137,6 +139,8 @@ export const ChatHomeList: React.FC<ChatHomeListProps> = ({
       );
     });
   }, [sessions, search, cardMap]);
+
+  const groups = groupChatSessions(filteredSessions);
 
   const filteredCards = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -336,7 +340,8 @@ export const ChatHomeList: React.FC<ChatHomeListProps> = ({
               </div>
             ) : (
               /* FurryBar-Style Conversation Row Cards */
-              filteredSessions.map((sess, idx) => {
+              groups.map(([key, entries]) => {
+                const rows = entries.map((sess) => {
                 const card = cardMap.get(sess.cardId);
                 const isActive = sess.id === activeSessionId;
                 const cleanPreview =
@@ -357,15 +362,14 @@ export const ChatHomeList: React.FC<ChatHomeListProps> = ({
                     style={{
                       background: isActive ? "var(--accent-soft)" : "var(--surface)",
                       borderColor: isActive ? "var(--accent-border)" : "var(--border)",
-                      animationDelay: `${Math.min(idx * 22, 220)}ms`,
-                    }}
+                        }}
                   >
-                    <CircleAvatar
+                    {entries.length === 1 && <CircleAvatar
                       assetId={card?.avatarAssetId}
                       name={sess.title || card?.name || "AI"}
                       isGroup={sess.isGroup}
                       isWorld={card?.cardKind === "world"}
-                    />
+                    />}
 
                     <div className="flex-1 min-w-0 space-y-1">
                       <div className="flex items-center justify-between gap-2">
@@ -385,6 +389,7 @@ export const ChatHomeList: React.FC<ChatHomeListProps> = ({
                           <span className="text-[14px] font-semibold truncate">
                             {sess.title}
                           </span>
+                          {sess.branchLabel && <span className="text-[10px] truncate">{sess.branchLabel}</span>}
                         </div>
                         <span
                           className="text-[11px] font-mono tabular-nums shrink-0"
@@ -455,6 +460,27 @@ export const ChatHomeList: React.FC<ChatHomeListProps> = ({
                       )}
                     </div>
                   </div>
+                );
+                });
+                if (entries.length === 1) return rows;
+                const latest = entries[0];
+                const card = cardMap.get(latest.cardId);
+                const name = card?.name || latest.title;
+                return (
+                  <details key={key} data-chat-card-group="true" open={search.trim() ? true : undefined}
+                    className="group/card rounded-2xl border px-3" style={{ borderColor: "var(--border)" }}>
+                    <summary className="flex items-center gap-3 py-3 cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+                      <CircleAvatar assetId={card?.avatarAssetId} name={name} isWorld={card?.cardKind === "world"} />
+                      <div className="flex-1 min-w-0">
+                        <p className="truncate text-sm font-semibold">{name}</p>
+                        <p className="text-[11px]" style={{ color: "var(--muted)" }}>
+                          {t(`${entries.length} 个对话`, `${entries.length} chats`)}
+                        </p>
+                      </div>
+                      <ChevronDown className="h-4 w-4 group-open/card:rotate-180" />
+                    </summary>
+                    <div className="pb-3 space-y-2">{rows}</div>
+                  </details>
                 );
               })
             )

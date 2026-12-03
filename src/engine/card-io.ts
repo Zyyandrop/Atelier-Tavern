@@ -7,6 +7,7 @@ import type {
   CardExportProtectionOptions,
   CardProtectionMeta,
   CharacterCard,
+  ContentRating,
   LorebookEntry,
   RegexScript,
 } from "../types/models";
@@ -497,7 +498,7 @@ export async function buildSealedV3CardJson(
 
 export async function exportCardAsJsonBlob(
   cardId: string,
-  options?: { protection?: CardExportProtectionOptions; workshopTag?: string; includeWorkshopAvatar?: boolean }
+  options?: { protection?: CardExportProtectionOptions; workshopTag?: string; includeWorkshopAvatar?: boolean; workshopRating?: ContentRating }
 ): Promise<{
   filename: string;
   blob: Blob;
@@ -521,7 +522,8 @@ export async function exportCardAsJsonBlob(
     ? await buildSealedV3CardJson(exportCard, lorebooks, regexScripts, options?.protection)
     : buildV3CardJson(exportCard, lorebooks, regexScripts);
   if (options?.includeWorkshopAvatar && !avatar?.blob) throw new Error("请先设置角色头像，再带头像投稿。");
-  const content = avatar?.blob ? await embedWorkshopAvatar(v3, avatar.blob) : JSON.stringify(v3, null, 2);
+  const workshopCard = options?.workshopRating ? { ...v3, atelier_workshop_rating: options.workshopRating } : v3;
+  const content = avatar?.blob ? await embedWorkshopAvatar(workshopCard, avatar.blob) : JSON.stringify(workshopCard, null, 2);
   const safeName = card.name.replace(/[\\/:*?"<>|]/g, "_") || "character";
   return {
     filename: isSealedExport ? `${safeName}_保护卡.v3.json` : `${safeName}.v3.json`,

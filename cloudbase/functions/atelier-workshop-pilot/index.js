@@ -37,7 +37,7 @@ const handler = createWorkshopHandler({
     });
     return transaction.result;
   },
-}, { invitation: process.env.ATELIER_WORKSHOP_INVITE });
+}, { openPosting: true });
 
 exports.main = async (event) => {
   const { uid } = app.auth().getUserInfo();

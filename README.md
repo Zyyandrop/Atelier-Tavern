@@ -110,19 +110,19 @@ Any derivative work—including modified forks, redistributed binaries/APKs, or 
 
 ### 社区工坊目录
 
-#### Appwrite 新加坡内测
+#### Appwrite 新加坡工坊
 
 在 Appwrite 免费项目选新加坡，启用匿名会话。创建数据库 `atelier_workshop` 和仅服务器可读写的 `cards` 表。表列为 `metadata`（text）、`cardJson`（mediumtext）、`authorId`（varchar，长度 64）、`visible`（boolean）、`reports`（text）、`revision`（integer）。创建 `visible` 索引。
 
-通过 `node scripts/package-appwrite-workshop.mjs <部署包路径.tar.gz>` 生成函数部署包。在 Appwrite 创建 Node.js 22 函数 `atelier-workshop`，入口 `index.js`，构建命令 `npm install`，执行权限给已登录用户（含匿名会话），动态 API Key 开启 `rows.read` 和 `rows.write`。服务端环境变量 `ATELIER_WORKSHOP_INVITE` 保存随机测试邀请码。
+通过 `node scripts/package-appwrite-workshop.mjs <部署包路径.tar.gz>` 生成函数部署包。在 Appwrite 创建 Node.js 22 函数 `atelier-workshop`，入口 `index.js`，构建命令 `npm install`，执行权限给已登录用户（含匿名会话），动态 API Key 开启 `rows.read` 和 `rows.write`。投稿通过匿名会话验证。
 
 构建前将 `VITE_ATELIER_WORKSHOP_APPWRITE_PROJECT` 设为该测试项目 ID。网页测试需在项目中允许前端主机名。Appwrite 走新加坡区域 API 和同步函数执行，复用创作站、工坊筛选和 24 小时举报下架规则。
 
 #### CloudBase 安卓内测
 
-云函数源码位于 `cloudbase/functions/atelier-workshop-pilot`。建立独立的 CloudBase 测试环境，开启匿名登录，仅开放这个云函数给匿名角色。在文档型数据库创建服务端专用集合 `atelier_workshop_pilot_cards`，索引为 `visible` 升序及 `createdAt` 降序。部署普通事件函数 `atelier-workshop-pilot`，服务器环境变量 `ATELIER_WORKSHOP_INVITE` 保存随机测试邀请码。
+云函数源码位于 `cloudbase/functions/atelier-workshop-pilot`。建立独立的 CloudBase 测试环境，开启匿名登录，仅开放这个云函数给匿名角色。在文档型数据库创建服务端专用集合 `atelier_workshop_pilot_cards`，索引为 `visible` 升序及 `createdAt` 降序。部署普通事件函数 `atelier-workshop-pilot`。
 
-构建前将 `VITE_ATELIER_WORKSHOP_CLOUD_ENV` 设为该测试环境 ID。作者在创作站确认公开范围后，用邀请码投稿 V3 JSON 测试卡。目录与下载使用 App 自己的匿名身份。最近 24 小时收到 6 个不同匿名身份的举报时，卡片自动隐藏。测试环境列表最多显示最近 100 张上架卡，单卡上限 128 KB。请用合成的全年龄测试卡。
+构建前将 `VITE_ATELIER_WORKSHOP_CLOUD_ENV` 设为该测试环境 ID。作者在创作站确认公开范围后，投稿 V3 JSON 测试卡并选择内容分级。目录与下载使用 App 自己的匿名身份。最近 24 小时收到 6 个不同匿名身份的举报时，卡片自动隐藏。测试环境列表最多显示最近 100 张上架卡，单卡上限 128 KB。请用合成的全年龄测试卡。
 
 #### 静态目录
 

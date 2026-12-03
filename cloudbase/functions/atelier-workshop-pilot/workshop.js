@@ -2,6 +2,7 @@ const { createHash, timingSafeEqual } = require("node:crypto");
 
 const reportWindowMs = 24 * 60 * 60 * 1000;
 const reportLimit = 6;
+const ratings = new Set(["12+", "16+", "18+", "18+_intense"]);
 
 function matchesInvitation(input, invitation) {
   if (!invitation || typeof input !== "string" || input.length > 128) return false;
@@ -39,7 +40,7 @@ function prepareSubmission(cardJson, uid, now) {
       id,
       origin: "player_upload",
       format: "json",
-      rating: "12+",
+      rating: ratings.has(card.atelier_workshop_rating) ? card.atelier_workshop_rating : "12+",
       name: safeText(data.name, 120),
       author: safeText(data.creator, 100) || "匿名作者",
       tags,
@@ -51,7 +52,7 @@ function prepareSubmission(cardJson, uid, now) {
   };
 }
 
-function createWorkshopHandler(store, { invitation, now = Date.now }) {
+function createWorkshopHandler(store, { invitation, openPosting = false, now = Date.now }) {
   return async function handle(event, uid) {
     if (!uid) return { error: "需要有效的匿名身份" };
     if (event?.action === "list") {
@@ -59,7 +60,7 @@ function createWorkshopHandler(store, { invitation, now = Date.now }) {
     }
 
     if (event?.action === "publish") {
-      if (!matchesInvitation(event.invitation, invitation)) return { error: "工坊邀请码无效或投稿已暂停" };
+      if (!openPosting && !matchesInvitation(event.invitation, invitation)) return { error: "工坊邀请码无效或投稿已暂停" };
       const card = prepareSubmission(event.cardJson, uid, now());
       if (!card) return { error: "请使用 128 KB 以内的 V3 JSON 角色卡" };
       const accepted = await store.submit(card);

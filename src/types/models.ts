@@ -421,6 +421,7 @@ export interface ChatSession {
   title: string;
   branchLabel?: string;
   forkedFromSessionId?: string;
+  storyDirection?: string;
   /** Clean preview text for the chat list (auto-stripped of <!-- --> and <hidden_state>) */
   lastMessagePreview?: string;
   variables: Record<string, string>;

@@ -120,7 +120,8 @@ interface ChatViewProps {
   onEditMessage: (messageId: string, newText: string) => void;
   onDeleteMessage: (messageId: string) => void;
   onTruncateAfter: (messageId: string) => void;
-  onForkFromMessage: (messageId: string) => void;
+  onForkFromMessage: (messageId: string) => Promise<void>;
+  onSaveStoryDirection: (text: string, continueStory: boolean) => Promise<void>;
   onSelectPersona: (personaId: string) => void;
   onSavePersona: (persona: Persona) => void;
   onDeletePersona: (personaId: string) => void;
@@ -535,6 +536,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
   onDeleteMessage,
   onTruncateAfter,
   onForkFromMessage,
+  onSaveStoryDirection,
   onSelectPersona,
   onSavePersona,
   onDeletePersona,
@@ -558,9 +560,12 @@ export const ChatView: React.FC<ChatViewProps> = ({
 }) => {
   const [draft, setDraft] = useState("");
   const { t } = useUiLanguage();
-  const [chatDialog, setChatDialog] = useState<"background" | "preview" | "message" | "choice" | null>(null);
+  const [chatDialog, setChatDialog] = useState<"background" | "preview" | "message" | "choice" | "story" | null>(null);
   const [messageInfo, setMessageInfo] = useState<{ id: string; name: string; assetId?: string }>();
   const [choiceDraft, setChoiceDraft] = useState("");
+  const [directionDraft, setDirectionDraft] = useState("");
+  const [dialogError, setDialogError] = useState("");
+  const [dialogBusy, setDialogBusy] = useState(false);
   const messagePress = useLongPress();
   const choicePress = useLongPress();
   const infoAvatarUrl = useAssetUrl(messageInfo?.assetId);
@@ -804,6 +809,22 @@ export const ChatView: React.FC<ChatViewProps> = ({
               {!infoAvatarUrl && <p>{t("暂无图片头像", "No profile image")}</p>}
             </div>
           </div>
+          <button type="button" disabled={isStreaming || dialogBusy} className="atelier-btn mt-3 px-3 py-2 text-xs"
+            onClick={async () => {
+              setDialogBusy(true);
+              setDialogError("");
+              try {
+                await onForkFromMessage(details.id);
+                setChatDialog(null);
+              } catch {
+                setDialogError(t("未能创建剧情分支", "Could not create the branch."));
+              } finally {
+                setDialogBusy(false);
+              }
+            }}>
+            <GitBranch className="h-4 w-4" /> {t("从此处新开分支", "Branch from here")}
+          </button>
+          {dialogError && <p role="alert" className="mt-2 text-xs">{dialogError}</p>}
           {detailSwipe && <p className="mt-4 whitespace-pre-wrap break-words text-sm">
             {details.role === "user" ? detailSwipe.content : transformMessageForDisplay(detailSwipe.content, regexScripts).cleanNarrative}
           </p>}
@@ -828,6 +849,42 @@ export const ChatView: React.FC<ChatViewProps> = ({
                 disabled={!choiceDraft.trim() || isStreaming}>{t("发送自定义行动", "Send custom action")}</button>
             </div>
           </form>
+        </ChatDialog>
+      )}
+
+      {chatDialog === "story" && (
+        <ChatDialog title={t("剧情控制", "Story direction")} onClose={() => setChatDialog(null)}>
+          <div className="space-y-3">
+            <p className="text-xs">{t(
+              "写下你希望剧情怎么发展。AI 会结合已有剧情继续写。这条要求只作用于当前对话，清空并保存即可取消。",
+              "Describe how the story should develop. The AI will use the existing story as context. This applies to this chat until you clear it."
+            )}</p>
+            <textarea autoFocus aria-label={t("续写要求", "Writing guidance")} value={directionDraft} rows={5}
+              maxLength={4000} onChange={(event) => setDirectionDraft(event.currentTarget.value)}
+              placeholder={t("例如：先让两人找到线索，暂时保留幕后人物的身份。", "For example: Have them discover a clue, but keep the culprit's identity hidden.")}
+              className="atelier-input w-full resize-y px-3 py-2 text-sm" />
+            {dialogError && <p role="alert" className="text-xs" style={{ color: "var(--danger)" }}>{dialogError}</p>}
+            <div className="flex flex-wrap justify-end gap-2">
+              {[false, true].map((continueStory) => (
+                <button key={String(continueStory)} type="button" className={`atelier-btn px-3 py-2 text-xs ${continueStory ? "atelier-btn-primary" : ""}`}
+                  disabled={dialogBusy || isStreaming || (continueStory && !directionDraft.trim())}
+                  onClick={async () => {
+                    setDialogBusy(true);
+                    setDialogError("");
+                    try {
+                      await onSaveStoryDirection(directionDraft, continueStory);
+                      setChatDialog(null);
+                    } catch {
+                      setDialogError(t("保存剧情控制失败", "Could not save story direction."));
+                    } finally {
+                      setDialogBusy(false);
+                    }
+                  }}>
+                  {continueStory ? t("保存并续写", "Save and continue") : t("保存", "Save")}
+                </button>
+              ))}
+            </div>
+          </div>
         </ChatDialog>
       )}
 
@@ -1417,6 +1474,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
               ? msg.speakerName || activePersona?.name || "旅人"
               : msg.speakerName || speakerCard?.name || card.name;
             const showMessage = () => {
+              setDialogError("");
               setMessageInfo({ id: msg.id, name: displayName, assetId: isUser ? undefined : speakerCard?.avatarAssetId });
               setChatDialog("message");
             };
@@ -1539,10 +1597,11 @@ export const ChatView: React.FC<ChatViewProps> = ({
 
                     <button
                       type="button"
-                      onClick={() => onForkFromMessage(msg.id)}
+                      disabled={isStreaming}
+                      onClick={showMessage}
                       className="p-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 cursor-pointer"
                       style={{ color: "var(--text-2)" }}
-                      title="从此楼层 Fork 新剧情分支"
+                      title={t("从此处新开分支", "Branch from here")}
                     >
                       <GitBranch className="w-3.5 h-3.5" />
                     </button>
@@ -1886,6 +1945,19 @@ export const ChatView: React.FC<ChatViewProps> = ({
             </div>
           )}
 
+          <button type="button" className="atelier-btn px-2.5 py-1 text-xs"
+            aria-label={t("剧情控制", "Story direction")}
+            onClick={() => {
+              setDirectionDraft(session.storyDirection ?? "");
+              setDialogError("");
+              setChatDialog("story");
+            }}>
+            <SlidersHorizontal className="h-3.5 w-3.5" />
+            {t("剧情控制", "Story direction")}
+            {session.storyDirection && <span className="text-[10px]" style={{ color: "var(--accent)" }}>
+              {t("已启用", "On")}
+            </span>}
+          </button>
           <div
             className="flex items-end gap-2 rounded-2xl border px-3 py-2 transition-shadow focus-within:ring-2"
             style={{

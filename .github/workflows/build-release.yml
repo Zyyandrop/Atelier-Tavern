@@ -115,6 +115,7 @@ jobs:
           npm run desktop:win
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
+          VITE_ATELIER_WORKSHOP_APPWRITE_PROJECT: ${{ vars.ATELIER_WORKSHOP_APPWRITE_PROJECT }}
 
       - name: Rename versioned Windows artifacts
         shell: bash
@@ -162,6 +163,8 @@ jobs:
           echo "app_code=$APP_CODE" >> "$GITHUB_OUTPUT"
 
       - name: Build web & configure Capacitor iOS (SPM + AtelierHttpPlugin)
+        env:
+          VITE_ATELIER_WORKSHOP_APPWRITE_PROJECT: ${{ vars.ATELIER_WORKSHOP_APPWRITE_PROJECT }}
         run: |
           npm ci
           npm run build

@@ -486,6 +486,7 @@ export function App() {
           antiLeakGuard: pool.antiLeakGuard,
           redactSealedCardIds: pool.sealedCardIds,
           sessionMemory: activeSession.memory,
+          storyDirection: activeSession.storyDirection,
           hiddenBlockMode: settings?.hiddenBlockMode || "smart",
           enableTrailingActionChoices: settings?.enableTrailingActionChoices ?? true,
           trailingActionChoicesCount: settings?.trailingActionChoicesCount ?? 5,
@@ -558,6 +559,7 @@ export function App() {
       allowEnglishThinkingGlobal: settings?.allowEnglishThinkingGlobal ?? true,
       contentRating: settings?.contentRating || "12+",
       sessionMemory: activeSession.memory,
+      storyDirection: activeSession.storyDirection,
       hiddenBlockMode: settings?.hiddenBlockMode || "smart",
       enableTrailingActionChoices: settings?.enableTrailingActionChoices ?? true,
       trailingActionChoicesCount: settings?.trailingActionChoicesCount ?? 5,
@@ -836,6 +838,7 @@ export function App() {
       contentRating: settings?.contentRating || "12+",
       antiLeakGuard,
       sessionMemory: sess.memory,
+      storyDirection: sess.storyDirection,
       hiddenBlockMode: settings?.hiddenBlockMode || "smart",
       enableTrailingActionChoices: settings?.enableTrailingActionChoices ?? true,
       trailingActionChoicesCount: settings?.trailingActionChoicesCount ?? 5,
@@ -952,8 +955,7 @@ export function App() {
           nextMemoryState = mergedDeltas.next;
         }
 
-        await db.sessions.put({
-          ...sess,
+        await db.sessions.update(sess.id, {
           memory: nextMemoryState,
           lastMessagePreview: stripHiddenForPreview(finalText),
           variables: assembled.updatedVariables,
@@ -1224,32 +1226,66 @@ export function App() {
     }
   };
 
+  const handleStoryDirection = async (direction: string, continueStory: boolean) => {
+    if (!activeSession || !activeCard || isStreaming || abortRef.current) return;
+    const storyDirection = direction.trim().slice(0, 4000) || undefined;
+    const updated = await db.sessions.update(activeSession.id, { storyDirection });
+    if (!updated) throw new Error(t("对话已关闭", "This chat has been closed."));
+    const updatedSession = { ...activeSession, storyDirection };
+    setSessions((prev) => prev.map((session) => session.id === updatedSession.id
+      ? { ...session, storyDirection }
+      : session));
+    if (continueStory && storyDirection) {
+      void runAssistantGeneration(updatedSession, activeCard, messages);
+    }
+  };
+
   const handleForkFromMessage = async (messageId: string) => {
-    if (!activeSession) return;
+    if (!activeSession || isStreaming || abortRef.current) return;
     const target = messages.find((m) => m.id === messageId);
     if (!target) return;
     const now = Date.now();
+    const isEarlier = messages.some((message) => message.seq > target.seq);
+    const checkpoint = isEarlier
+      ? activeSession.checkpoints?.find((entry) => entry.lastSeq === target.seq)
+      : undefined;
+    const memory = activeSession.memory;
+    const chapters = memory?.chapters.filter((chapter) => chapter.toSeq <= target.seq) ?? [];
     const forkSess: ChatSession = {
       ...activeSession,
       id: makeId("sess"),
-      branchLabel: `分支 #${target.seq + 1}`,
+      branchLabel: t(`分支 #${target.seq + 1}`, `Branch #${target.seq + 1}`),
       forkedFromSessionId: activeSession.id,
+      lastMessagePreview: stripHiddenForPreview(
+        (target.swipes[target.activeSwipeIndex] ?? target.swipes[0])?.content ?? ""
+      ),
+      checkpoints: [],
+      ...(isEarlier ? {
+        variables: checkpoint?.variablesSnapshot ?? {},
+        lorebookState: checkpoint?.lorebookStateSnapshot ?? { stickyRemaining: {}, cooldownRemaining: {} },
+        memory: memory && {
+          ...memory,
+          chapters,
+          archivedUpToSeq: chapters.reduce((seq, chapter) => Math.max(seq, chapter.toSeq), -1),
+          shortTermSteps: memory.shortTermSteps?.filter((step) => step.seq <= target.seq),
+          anchors: memory.anchors.filter((anchor) => anchor.sourceSeq !== undefined && anchor.sourceSeq <= target.seq),
+        },
+      } : {}),
       createdAt: now,
       updatedAt: now,
     };
     const copied = messages
       .filter((m) => m.seq <= target.seq)
-      .map((m) => ({
-        ...m,
-        id: makeId("msg"),
-        sessionId: forkSess.id,
-      }));
-    await db.transaction("rw", [db.sessions, db.messages], async () => {
+      .map((m) => ({ ...m, id: makeId("msg"), sessionId: forkSess.id }));
+    await db.transaction("rw", [db.sessions, db.messages, db.chatAppearances], async () => {
       await db.sessions.put(forkSess);
-      if (copied.length) await db.messages.bulkPut(copied);
+      await db.messages.bulkPut(copied);
+      const appearance = await db.chatAppearances.get(activeSession.id);
+      if (appearance) await db.chatAppearances.put({ ...appearance, sessionId: forkSess.id });
     });
+    setLastGenError(null);
     await reloadAll(forkSess.id);
-    notify(`已从第 #${target.seq + 1} 楼创建新剧情分支。`);
+    notify(t(`已从第 ${target.seq + 1} 条消息创建新分支。`, `Created a branch from message ${target.seq + 1}.`));
   };
 
   const handleChangeContentRating = async (rating: ContentRating) => {
@@ -1868,6 +1904,7 @@ export function App() {
           onDeleteMessage={handleDeleteMessage}
           onTruncateAfter={handleTruncateAfter}
           onForkFromMessage={handleForkFromMessage}
+          onSaveStoryDirection={handleStoryDirection}
           onSelectPersona={async (pid) => {
             if (activeSession) {
               await db.sessions.update(activeSession.id, { personaId: pid });

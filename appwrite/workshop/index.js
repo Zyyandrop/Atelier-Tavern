@@ -89,7 +89,7 @@ export default async ({ req, res, error: logError }) => {
       .setProject(process.env.APPWRITE_FUNCTION_PROJECT_ID)
       .setKey(req.headers["x-appwrite-key"]);
     const handle = workshop.createWorkshopHandler(createAppwriteStore(new TablesDB(client)), {
-      invitation: process.env.ATELIER_WORKSHOP_INVITE,
+      openPosting: true,
     });
     return res.json(await handle(req.bodyJson, uid));
   } catch (error) {

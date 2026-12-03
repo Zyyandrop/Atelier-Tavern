@@ -7,6 +7,12 @@ Android `versionCode` maps monotonically via `major * 1000 + minor * 10 + patch`
 
 ## v2.x — Multi-Provider Architecture, Sealed Cards & Memory/Director Runtime
 
+### `v2.12.0` (`versionCode 2120`) — Story Direction and Chat Groups
+
+- Save writing guidance for a chat and use it to continue the existing story.
+- Branch from a specific message and keep each branch in the character's conversation group.
+- Publish to the workshop without an invitation and choose the card's content rating.
+
 ### `v2.11.0` (`versionCode 2110`) — Chat Appearance and Workshop Avatars
 
 - Set a local image, fit and intensity per chat, or hide the interface to preview the background.

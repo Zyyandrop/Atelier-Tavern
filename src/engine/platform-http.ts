@@ -113,7 +113,7 @@ async function callWorkshopCloud<T>(request: object): Promise<T> {
   return decoded.data as T;
 }
 
-export async function publishWorkshopCard(cardJson: string, invitation: string): Promise<void> {
+export async function publishWorkshopCard(cardJson: string, invitation?: string): Promise<void> {
   await callWorkshopCloud({ action: "publish", cardJson, invitation });
 }
 

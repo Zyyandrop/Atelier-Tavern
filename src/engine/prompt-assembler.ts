@@ -38,6 +38,7 @@ export interface GroupAssembleContext {
 
 export interface AssembleInput {
   sessionId?: string;
+  storyDirection?: string;
   card: CharacterCard;
   activeStoryline?: StorylineItem | null;
   groupContext?: GroupAssembleContext | null;
@@ -214,6 +215,7 @@ function buildGroupTurnDirective(
 export function assemblePrompt(input: AssembleInput): AssembledPromptPreview {
   const {
     sessionId,
+    storyDirection,
     card,
     activeStoryline,
     groupContext,
@@ -697,6 +699,19 @@ export function assemblePrompt(input: AssembleInput): AssembledPromptPreview {
       content: `[Author's Note]\n${authorsNoteBlock.content}`,
       sourceLabel: `作者笔记 @D${authorsNoteBlock.depth}`,
       editTarget: { kind: "prompt_block", blockId: authorsNoteBlock.blockId },
+    });
+  }
+
+  const direction = storyDirection?.trim();
+  if (direction) {
+    assembled.push({
+      role: "user",
+      content: [
+        "[Player's out-of-character story direction]",
+        "Continue from the established events and character motivations. Use this guidance to shape the next reply while respecting continuity and letting the player control their own character. Keep the guidance out of the story text.",
+        direction,
+      ].join("\n"),
+      sourceLabel: "剧情控制 / Story direction",
     });
   }
 

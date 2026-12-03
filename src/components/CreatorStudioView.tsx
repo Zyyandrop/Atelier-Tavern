@@ -192,7 +192,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
   const [bulkOpen, setBulkOpen] = useState(false);
   const [bulkText, setBulkText] = useState("");
   const [publishOpen, setPublishOpen] = useState(false);
-  const [workshopInvite, setWorkshopInvite] = useState("");
+  const [workshopRating, setWorkshopRating] = useState<ContentRating>("12+");
   const [workshopAvatarUploading, setWorkshopAvatarUploading] = useState(false);
   const [workshopPosting, setWorkshopPosting] = useState(false);
   const [publishPrivacyConfirmed, setPublishPrivacyConfirmed] = useState(false);
@@ -2048,18 +2048,18 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                     style={{ background: "var(--surface-2)", borderColor: "var(--border)" }}
                     onSubmit={async (event) => {
                       event.preventDefault();
-                      if (workshopPosting || workshopAvatarUploading || !workshopInvite.trim()) return;
+                      if (workshopPosting || workshopAvatarUploading) return;
                       setWorkshopPosting(true);
                       try {
                         const { blob } = await exportCardAsJsonBlob(card.id, {
                           workshopTag: cleanWorkshopTag,
+                          workshopRating,
                           includeWorkshopAvatar: Boolean(card.avatarAssetId),
                           protection: exportProtectionLevel === "sealed"
                             ? { level: "sealed", keepFirstMesPublic, antiLeakGuard, allowPlayerStyleTweak }
                             : { level: "open" },
                         });
-                        await publishWorkshopCard(await blob.text(), workshopInvite.trim());
-                        setWorkshopInvite("");
+                        await publishWorkshopCard(await blob.text());
                         setPublishOpen(false);
                         onNotify(t("已发布到社区工坊，可按卡名搜索", "Published to the workshop. Search for the card by name."));
                       } catch (error) {
@@ -2069,8 +2069,8 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                       }
                     }}
                   >
-                    <label className="block font-semibold" htmlFor="atelier-workshop-invite">{t("发布到社区工坊", "Publish to Community Workshop")}</label>
-                    <p>{t("输入邀请码即可在应用内投稿。上架后，其他用户可在社区工坊搜索并导入这张卡。", "Enter an invitation to publish. Other users can find and import the card in the workshop.")}</p>
+                    <div className="block font-semibold">{t("发布到社区工坊", "Publish to Community Workshop")}</div>
+                    <p>{t("发布后，其他用户可在社区工坊搜索并导入这张卡。", "After publishing, others can find and import the card in the workshop.")}</p>
                     <div className="flex items-center gap-2">
                       {avatarUrl && <img src={avatarUrl} alt={t("投稿头像", "Submission avatar")} className="h-10 w-10 rounded-full object-cover" />}
                       <label className="atelier-btn cursor-pointer py-1.5 px-2">
@@ -2098,18 +2098,17 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                       </label>
                       {card.avatarAssetId && <span>{t("头像随角色卡发布", "Avatar is included with the card")}</span>}
                     </div>
-                    <input
-                      id="atelier-workshop-invite"
-                      className="atelier-input w-full px-3 py-2"
-                      type="password"
-                      autoComplete="off"
-                      placeholder={t("工坊邀请码", "Workshop invitation")}
-                      maxLength={128}
-                      disabled={workshopPosting}
-                      value={workshopInvite}
-                      onChange={(event) => setWorkshopInvite(event.target.value)}
-                    />
-                    <button className="atelier-btn atelier-btn-primary" disabled={workshopPosting || workshopAvatarUploading || !workshopInvite.trim()}>
+                    <label className="flex items-center justify-between gap-2">
+                      {t("卡片内容分级", "Card content rating")}
+                      <select className="atelier-input px-2 py-1" value={workshopRating} disabled={workshopPosting}
+                        onChange={(event) => {
+                          const match = CONTENT_RATING_OPTIONS.find((option) => option.id === event.currentTarget.value);
+                          if (match) setWorkshopRating(match.id);
+                        }}>
+                        {CONTENT_RATING_OPTIONS.map((option) => <option key={option.id} value={option.id}>{option.id}</option>)}
+                      </select>
+                    </label>
+                    <button className="atelier-btn atelier-btn-primary" disabled={workshopPosting || workshopAvatarUploading}>
                       {workshopPosting ? t("正在投稿…", "Publishing\u2026") : t("投稿到社区工坊", "Publish to workshop")}
                     </button>
                   </form>

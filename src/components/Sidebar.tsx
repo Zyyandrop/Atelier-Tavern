@@ -1,3 +1,4 @@
+import { groupChatSessions } from "../engine/chat-session-groups";
 import React, { useRef, useState } from "react";
 import {
   BookOpen,
@@ -316,7 +317,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
               暂无会话，请从卡库、拉群或工坊开玩
             </div>
           ) : (
-            sessions.map((sess) => {
+            groupChatSessions(sessions).map(([key, entries]) => {
+              const rows = entries.map((sess) => {
               const card = cardMap.get(sess.cardId);
               const isActive = activeSection === "chat" && sess.id === activeSessionId;
               return (
@@ -333,12 +335,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     borderColor: isActive ? "var(--accent-border)" : "transparent",
                   }}
                 >
-                  <CardAvatar
+                  {entries.length === 1 && <CardAvatar
                     assetId={card?.avatarAssetId}
                     name={card?.name || sess.title}
                     size="sm"
                     isGroup={sess.isGroup}
-                  />
+                  />}
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-1.5">
                       <span className="text-xs font-medium truncate">{sess.title}</span>
@@ -371,6 +373,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
                 </div>
+              );
+              });
+              if (entries.length === 1) return rows;
+              const latest = entries[0];
+              const card = cardMap.get(latest.cardId);
+              const name = card?.name || latest.title;
+              return (
+                <details key={key} className="rounded-xl border px-2" style={{ borderColor: "var(--border)" }}>
+                  <summary className="cursor-pointer py-2 text-xs">
+                    <span className="ml-1">{name} · {entries.length}</span>
+                  </summary>
+                  <div className="pb-1">{rows}</div>
+                </details>
               );
             })
           )
