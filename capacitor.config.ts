@@ -6,10 +6,11 @@ const config: CapacitorConfig = {
   webDir: "dist",
   android: {
     allowMixedContent: true,
+    backgroundColor: "#F4F1EA",
   },
   ios: {
     contentInset: "never",
-    backgroundColor: "#F5F5F7",
+    backgroundColor: "#F4F1EA",
     allowsLinkPreview: false,
   },
   server: {

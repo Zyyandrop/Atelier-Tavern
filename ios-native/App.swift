@@ -8,7 +8,7 @@ struct CapacitorApp: App {
     var body: some Scene {
         WindowGroup {
             ZStack {
-                Color(red: 245.0 / 255.0, green: 245.0 / 255.0, blue: 247.0 / 255.0)
+                Color(red: 244.0 / 255.0, green: 241.0 / 255.0, blue: 234.0 / 255.0)
                     .ignoresSafeArea()
                 CapacitorView()
             }

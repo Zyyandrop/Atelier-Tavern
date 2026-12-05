@@ -19,7 +19,7 @@ final class AtelierBridgeViewController: CAPBridgeViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        let surface = UIColor(red: 245.0 / 255.0, green: 245.0 / 255.0, blue: 247.0 / 255.0, alpha: 1.0)
+        let surface = UIColor(red: 244.0 / 255.0, green: 241.0 / 255.0, blue: 234.0 / 255.0, alpha: 1.0)
         view.backgroundColor = surface
         webView?.isOpaque = false
         webView?.backgroundColor = surface

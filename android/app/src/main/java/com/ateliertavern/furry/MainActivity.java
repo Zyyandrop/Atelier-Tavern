@@ -1,6 +1,5 @@
 package com.ateliertavern.furry;
 
-import android.graphics.Color;
 import android.os.Bundle;
 import android.view.View;
 import androidx.activity.OnBackPressedCallback;
@@ -23,7 +22,7 @@ public class MainActivity extends BridgeActivity {
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
 
         // Clean light status/navigation bar with dark readable icons
-        int surfaceBg = Color.parseColor("#F5F5F7");
+        int surfaceBg = getColor(R.color.atelier_launch_paper);
         getWindow().setStatusBarColor(surfaceBg);
         getWindow().setNavigationBarColor(surfaceBg);
         WindowInsetsControllerCompat controller =

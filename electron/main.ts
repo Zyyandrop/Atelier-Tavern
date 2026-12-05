@@ -140,7 +140,7 @@ async function createMainWindow(port: number): Promise<void> {
     minWidth: 420,
     minHeight: 640,
     title: "Atelier Tavern",
-    backgroundColor: "#F5F5F7",
+    backgroundColor: "#F4F1EA",
     autoHideMenuBar: true,
     show: false,
     icon: iconPath,
