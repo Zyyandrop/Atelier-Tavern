@@ -1,53 +1,66 @@
 @import "tailwindcss";
 
+@theme inline {
+  --color-rose-500: var(--danger);
+}
+
+:root {
+  --font-ui: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", -apple-system, "Segoe UI", sans-serif;
+  --font-serif: "Source Serif 4 Variable", "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", serif;
+  --font-wenkai: "LXGW WenKai", var(--font-serif);
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 :root,
 :root[data-theme="light"] {
-  --bg: #f6f7f9;
-  --surface: #ffffff;
-  --surface-2: #f1f2f6;
-  --surface-3: #e7e9f0;
-  --glass: rgba(255, 255, 255, 0.82);
-  --glass-strong: rgba(255, 255, 255, 0.92);
-  --border: rgba(15, 23, 42, 0.08);
-  --border-strong: rgba(15, 23, 42, 0.14);
-  --text: #111318;
-  --text-2: #4b5563;
-  --muted: #7c8596;
-  --accent: #5b5ce6;
-  --accent-hover: #4a4bd4;
-  --accent-soft: rgba(91, 92, 230, 0.1);
-  --accent-border: rgba(91, 92, 230, 0.28);
-  --success: #10b981;
-  --warn: #d97706;
-  --danger: #e11d48;
-  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
-  --shadow-md: 0 12px 32px -12px rgba(15, 23, 42, 0.12);
-  --shadow-lg: 0 24px 60px -20px rgba(15, 23, 42, 0.18);
+  --bg: #f4f1ea;
+  --surface: #fbf9f4;
+  --surface-2: #efebe2;
+  --surface-3: #e6e0d4;
+  --glass: rgba(251, 249, 244, 0.88);
+  --glass-strong: rgba(251, 249, 244, 0.95);
+  --border: rgba(60, 48, 32, 0.10);
+  --border-strong: rgba(60, 48, 32, 0.18);
+  --text: #2b2722;
+  --text-2: #5a5249;
+  --muted: #797064;
+  --accent: #a64e34;
+  --accent-hover: #9c4830;
+  --accent-soft: rgba(166, 78, 52, 0.10);
+  --accent-border: rgba(166, 78, 52, 0.30);
+  --on-accent: #ffffff;
+  --success: #5e7d4f;
+  --warn: #b8862f;
+  --danger: #a63d32;
+  --shadow-sm: 0 1px 2px rgba(60, 45, 25, 0.05);
+  --shadow-md: 0 10px 28px -14px rgba(60, 45, 25, 0.16);
+  --shadow-lg: 0 22px 56px -22px rgba(60, 45, 25, 0.22);
   color-scheme: light;
 }
 
 :root[data-theme="dark"] {
-  --bg: #0b0c10;
-  --surface: #13151b;
-  --surface-2: #1a1d26;
-  --surface-3: #232734;
-  --glass: rgba(19, 21, 27, 0.82);
-  --glass-strong: rgba(22, 25, 33, 0.92);
-  --border: rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(255, 255, 255, 0.15);
-  --text: #f3f4f8;
-  --text-2: #b4bac8;
-  --muted: #7a8194;
-  --accent: #818cf8;
-  --accent-hover: #6366f1;
-  --accent-soft: rgba(129, 140, 248, 0.14);
-  --accent-border: rgba(129, 140, 248, 0.32);
-  --success: #34d399;
-  --warn: #fbbf24;
-  --danger: #fb7185;
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.28);
-  --shadow-md: 0 14px 36px -12px rgba(0, 0, 0, 0.52);
-  --shadow-lg: 0 28px 64px -18px rgba(0, 0, 0, 0.72);
+  --bg: #1f1d1a;
+  --surface: #282521;
+  --surface-2: #312d28;
+  --surface-3: #3b3631;
+  --glass: rgba(40, 37, 33, 0.88);
+  --glass-strong: rgba(40, 37, 33, 0.95);
+  --border: rgba(240, 228, 210, 0.08);
+  --border-strong: rgba(240, 228, 210, 0.15);
+  --text: #ece6da;
+  --text-2: #c2b9aa;
+  --muted: #8e8578;
+  --accent: #d98a68;
+  --accent-hover: #e39b7b;
+  --accent-soft: rgba(217, 138, 104, 0.14);
+  --accent-border: rgba(217, 138, 104, 0.32);
+  --on-accent: #1f1d1a;
+  --success: #93ae82;
+  --warn: #d9b26a;
+  --danger: #d8796b;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
+  --shadow-md: 0 12px 32px -14px rgba(0, 0, 0, 0.50);
+  --shadow-lg: 0 26px 60px -20px rgba(0, 0, 0, 0.62);
   color-scheme: dark;
 }
 
@@ -63,9 +76,16 @@ body,
   padding: 0;
   background: var(--bg);
   color: var(--text);
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
+  font-family: var(--font-ui);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+}
+
+h1,
+h2,
+h3,
+.novel-prose {
+  font-family: var(--font-serif);
 }
 
 .atelier-bg {
@@ -84,9 +104,15 @@ body,
 
 .glass-bar {
   background: var(--glass);
-  backdrop-filter: blur(20px) saturate(1.25);
-  -webkit-backdrop-filter: blur(20px) saturate(1.25);
   border-color: var(--border);
+}
+
+nav.glass-bar {
+  background: var(--glass-strong);
+}
+
+nav.glass-bar > button {
+  box-shadow: none !important;
 }
 
 .atelier-input {
@@ -95,7 +121,7 @@ body,
   color: var(--text);
   border-radius: 10px;
   outline: none;
-  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+  transition: border-color 180ms ease, box-shadow 180ms ease;
 }
 
 .atelier-input:focus {
@@ -115,7 +141,7 @@ body,
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
-  transition: background-color 0.16s ease, border-color 0.16s ease, opacity 0.16s ease, transform 0.12s ease;
+  transition: background-color 180ms ease, border-color 180ms ease, opacity 180ms ease, transform 180ms ease;
 }
 
 .atelier-btn:hover:not(:disabled) {
@@ -123,7 +149,7 @@ body,
 }
 
 .atelier-btn:active:not(:disabled) {
-  transform: scale(0.985);
+  transform: scale(0.98);
 }
 
 .atelier-btn:disabled {
@@ -134,7 +160,7 @@ body,
 .atelier-btn-primary {
   background: var(--accent);
   border-color: transparent;
-  color: #ffffff;
+  color: var(--on-accent);
 }
 
 .atelier-btn-primary:hover:not(:disabled) {
@@ -188,14 +214,6 @@ body,
 
 ::-webkit-scrollbar-thumb:hover {
   background: var(--muted);
-}
-
-/* ============================================================
-   Apple Liquid-Glass Spring Micro-Animation System (60fps GPU)
-   ============================================================ */
-:root {
-  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-bounce: cubic-bezier(0.34, 1.4, 0.64, 1);
 }
 
 @keyframes atelierFadeIn {
@@ -283,7 +301,7 @@ body,
 @keyframes atelierToastDrop {
   from {
     opacity: 0;
-    transform: translate(-50%, -14px) scale(0.92);
+    transform: translate(-50%, -8px) scale(0.98);
   }
   to {
     opacity: 1;
@@ -302,22 +320,13 @@ body,
   }
 }
 
-@keyframes atelierShimmer {
-  0% {
-    background-position: -200% 0;
-  }
-  100% {
-    background-position: 200% 0;
-  }
-}
-
-@keyframes atelierStreamGlow {
+@keyframes atelierStreamBorder {
   0%,
   100% {
-    box-shadow: 0 0 0 1px var(--accent-border), 0 4px 20px -6px rgba(91, 92, 230, 0.22);
+    border-color: var(--border-strong);
   }
   50% {
-    box-shadow: 0 0 0 2px var(--accent), 0 8px 28px -4px rgba(91, 92, 230, 0.36);
+    border-color: var(--accent-border);
   }
 }
 
@@ -331,7 +340,7 @@ body,
 }
 
 .anim-sheet-up {
-  animation: atelierSheetUp 280ms var(--ease-spring) both;
+  animation: atelierSheetUp 260ms var(--ease-spring) both;
   will-change: transform, opacity;
 }
 
@@ -352,27 +361,22 @@ body,
 }
 
 .anim-msg-enter {
-  animation: atelierMsgEnter 280ms var(--ease-spring) both;
+  animation: atelierMsgEnter 260ms var(--ease-spring) both;
 }
 
 .anim-card-enter {
   animation: atelierCardEnter 260ms var(--ease-spring) both;
-  transition: transform 200ms var(--ease-spring), box-shadow 200ms ease, border-color 180ms ease;
+  transition: border-color 180ms ease;
 }
 
 @media (hover: hover) {
   .anim-card-enter:hover {
-    transform: translateY(-2px);
-    box-shadow: var(--shadow-md);
+    border-color: var(--border-strong);
   }
 }
 
-.anim-card-enter:active {
-  transform: scale(0.985);
-}
-
 .anim-toast-drop {
-  animation: atelierToastDrop 300ms var(--ease-bounce) both;
+  animation: atelierToastDrop 240ms var(--ease-spring) both;
   will-change: transform, opacity;
 }
 
@@ -381,29 +385,25 @@ body,
 }
 
 .anim-shimmer {
-  background: linear-gradient(
-    90deg,
-    var(--surface-2) 25%,
-    var(--surface-3) 50%,
-    var(--surface-2) 75%
-  );
-  background-size: 200% 100%;
-  animation: atelierShimmer 1.4s ease-in-out infinite;
+  background: var(--surface-3);
 }
 
 .anim-streaming-glow {
-  animation: atelierStreamGlow 2.2s ease-in-out infinite;
+  animation: atelierStreamBorder 2.2s ease-in-out infinite;
 }
 
 .anim-press {
-  transition: transform 140ms var(--ease-spring), background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+  transition: transform 180ms var(--ease-spring), background-color 180ms ease, border-color 180ms ease, color 180ms ease;
 }
 
 .anim-press:active:not(:disabled) {
-  transform: scale(0.96);
+  transform: scale(0.98);
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .atelier-input,
+  .atelier-btn,
+  .anim-press,
   .anim-fade-in,
   .anim-modal-pop,
   .anim-sheet-up,
@@ -418,5 +418,10 @@ body,
   .anim-streaming-glow {
     animation: none !important;
     transition: none !important;
+  }
+
+  .atelier-btn:active:not(:disabled),
+  .anim-press:active:not(:disabled) {
+    transform: none;
   }
 }
