@@ -2,19 +2,15 @@ import { groupChatSessions } from "../engine/chat-session-groups";
 import React, { useRef, useState } from "react";
 import {
   BookOpen,
-  Compass,
   Download,
   FileJson,
   Globe2,
   Image as ImageIcon,
   Lock,
-  MessageSquare,
   Moon,
   PanelLeftClose,
-  PenTool,
   Plus,
   Settings,
-  Sparkles,
   Sun,
   Trash2,
   Upload,
@@ -24,6 +20,7 @@ import type { CharacterCard, ChatSession, ThemeMode } from "../types/models";
 import { useAssetUrl } from "../hooks/useAssetUrl";
 import { isSealedCard } from "../engine/card-crypto";
 import { APP_VERSION } from "../version";
+import { useUiLanguage } from "./UiLanguage";
 
 export type MainSection = "chat" | "studio" | "discover";
 export type SidebarTab = "sessions" | "cards";
@@ -116,13 +113,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onCloseMobile,
   onCollapseDesktop,
 }) => {
+  const { t } = useUiLanguage();
   const [tab, setTab] = useState<SidebarTab>("sessions");
   const [dragging, setDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const cardMap = new Map(cards.map((c) => [c.id, c]));
 
-  const handleDrop = (e: React.DragEvent) => {
+  const handleDrop = (e: React.DragEvent<HTMLButtonElement>) => {
     e.preventDefault();
     setDragging(false);
     if (e.dataTransfer.files?.length) {
@@ -132,7 +130,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   return (
     <aside
-      className="h-full flex flex-col border-r select-none"
+      className="h-full flex flex-col border-r select-none pb-[env(safe-area-inset-bottom)] lg:pb-0"
       style={{
         background: "var(--surface)",
         borderColor: "var(--border)",
@@ -140,41 +138,32 @@ export const Sidebar: React.FC<SidebarProps> = ({
     >
       {/* Top brand bar */}
       <div
-        className="px-4 py-3.5 flex items-center justify-between border-b shrink-0"
-        style={{ borderColor: "var(--border)" }}
+        className="px-4 py-3.5 flex items-center justify-between gap-1 shrink-0"
       >
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div
-            className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0"
-            style={{ background: "var(--accent)", color: "#fff" }}
-          >
-            <Sparkles className="w-4 h-4" />
+        <div className="min-w-0">
+          <div className="shell-brand">
+            Atelier Tavern
           </div>
-          <div className="min-w-0">
-            <div className="t-body font-semibold tracking-tight truncate">
-              Atelier Tavern
-            </div>
-            <div className="t-note truncate" style={{ color: "var(--muted)" }}>
-              Furry 本地长篇叙事酒馆
-            </div>
+          <div className="t-meta" style={{ color: "var(--muted)" }}>
+            {t("本地长篇叙事酒馆", "Local story tavern")}
           </div>
         </div>
-        <div className="flex items-center gap-1">
+        <div className="flex items-center shrink-0">
           <button
             type="button"
             onClick={onToggleTheme}
-            className="p-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 cursor-pointer"
+            className="grid size-10 lg:size-8 place-items-center rounded-lg hover:bg-[var(--surface-2)] cursor-pointer"
             style={{ color: "var(--text-2)" }}
-            title={theme === "light" ? "切换深色主题" : "切换浅色主题"}
+            title={theme === "light" ? t("切换深色主题", "Switch to dark theme") : t("切换浅色主题", "Switch to light theme")}
           >
             {theme === "light" ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
           </button>
           <button
             type="button"
             onClick={onOpenSettings}
-            className="p-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 cursor-pointer"
+            className="grid size-10 lg:size-8 place-items-center rounded-lg hover:bg-[var(--surface-2)] cursor-pointer"
             style={{ color: "var(--text-2)" }}
-            title="全局设置与 API 节点"
+            title={t("全局设置与 API 节点", "Settings and API endpoints")}
           >
             <Settings className="w-4 h-4" />
           </button>
@@ -182,9 +171,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <button
               type="button"
               onClick={onCollapseDesktop}
-              className="hidden lg:inline-flex p-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 cursor-pointer"
+              className="hidden lg:grid size-8 place-items-center rounded-lg hover:bg-[var(--surface-2)] cursor-pointer"
               style={{ color: "var(--text-2)" }}
-              title="收起左侧栏"
+              title={t("收起左侧栏", "Collapse sidebar")}
             >
               <PanelLeftClose className="w-4 h-4" />
             </button>
@@ -192,16 +181,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
       </div>
 
-      {/* Primary 3-mode nav pills */}
-      <div className="px-3 pt-3 pb-2 shrink-0 space-y-2">
-        <div
-          className="grid grid-cols-3 p-1 rounded-xl gap-1"
-          style={{ background: "var(--surface-2)" }}
-        >
+      <div className="px-3 pb-2 shrink-0 space-y-3">
+        <div className="grid grid-cols-3 gap-1">
           {[
-            { id: "chat" as const, label: "对话", icon: <MessageSquare className="w-3.5 h-3.5" /> },
-            { id: "studio" as const, label: "创作站", icon: <PenTool className="w-3.5 h-3.5" /> },
-            { id: "discover" as const, label: "工坊", icon: <Compass className="w-3.5 h-3.5" /> },
+            { id: "chat" as const, label: t("对话", "Chats") },
+            { id: "studio" as const, label: t("创作站", "Studio") },
+            { id: "discover" as const, label: t("工坊", "Workshop") },
           ].map((nav) => (
             <button
               key={nav.id}
@@ -210,21 +195,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 onSelectSection(nav.id);
                 onCloseMobile?.();
               }}
-              className="flex items-center justify-center gap-1 py-1.5 rounded-lg t-body font-medium transition-all cursor-pointer"
-              style={{
-                background: activeSection === nav.id ? "var(--surface)" : "transparent",
-                color: activeSection === nav.id ? "var(--accent)" : "var(--text-2)",
-                boxShadow: activeSection === nav.id ? "var(--shadow-sm)" : "none",
-              }}
+              aria-pressed={activeSection === nav.id}
+              className="shell-tab min-h-10 t-body font-medium cursor-pointer"
             >
-              {nav.icon}
-              <span>{nav.label}</span>
+              {nav.label}
             </button>
           ))}
         </div>
 
         {/* Drag & drop import zone */}
-        <div
+        <button
+          type="button"
           onDragOver={(e) => {
             e.preventDefault();
             setDragging(true);
@@ -232,30 +213,25 @@ export const Sidebar: React.FC<SidebarProps> = ({
           onDragLeave={() => setDragging(false)}
           onDrop={handleDrop}
           onClick={() => fileInputRef.current?.click()}
-          className="rounded-xl border border-dashed px-3 py-2 text-center cursor-pointer transition-colors"
-          style={{
-            borderColor: dragging ? "var(--accent)" : "var(--border-strong)",
-            background: dragging ? "var(--accent-soft)" : "var(--surface-2)",
-          }}
+          data-dragging={dragging}
+          className="shell-import flex min-h-10 w-full items-center justify-center gap-1.5 rounded-lg border border-dashed px-2 py-2 t-note cursor-pointer transition-colors"
         >
-          <input
-            ref={fileInputRef}
-            type="file"
-            multiple
-            accept=".png,.json,.charx,image/png,application/json"
-            className="hidden"
-            onChange={(e) => {
-              if (e.target.files?.length) {
-                onImportFiles(e.target.files);
-                e.target.value = "";
-              }
-            }}
-          />
-          <div className="flex items-center justify-center gap-1.5 t-note font-medium">
-            <Upload className="w-3.5 h-3.5" style={{ color: "var(--accent)" }} />
-            <span>拖拽导入 PNG · JSON · .charx</span>
-          </div>
-        </div>
+          <Upload className="size-3.5 shrink-0" />
+          <span>{t("拖拽导入 PNG · JSON · .charx", "Drop PNG, JSON or .charx")}</span>
+        </button>
+        <input
+          ref={fileInputRef}
+          type="file"
+          multiple
+          accept=".png,.json,.charx,image/png,application/json"
+          className="hidden"
+          onChange={(e) => {
+            if (e.target.files?.length) {
+              onImportFiles(e.target.files);
+              e.target.value = "";
+            }
+          }}
+        />
 
         {/* Sub-tabs: Sessions (+ WeChat Group Chat!) / Card Library */}
         <div className="flex items-center justify-between pt-1">
@@ -329,11 +305,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     onSelectSection("chat");
                     onCloseMobile?.();
                   }}
-                  className="group flex items-center gap-2.5 p-2 rounded-xl cursor-pointer transition-colors border"
-                  style={{
-                    background: isActive ? "var(--accent-soft)" : "transparent",
-                    borderColor: isActive ? "var(--accent-border)" : "transparent",
-                  }}
+                  aria-current={isActive ? "true" : undefined}
+                  className="session-row group flex items-center gap-2.5 p-2 cursor-pointer transition-colors"
                 >
                   {entries.length === 1 && <CardAvatar
                     assetId={card?.avatarAssetId}
@@ -343,7 +316,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   />}
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-1.5">
-                      <span className="t-card-title truncate">{sess.title}</span>
+                      <span className="t-session-title truncate">{sess.title}</span>
                       {sess.branchLabel && (
                         <span
                           className="t-meta px-1.5 py-0.2 rounded-full shrink-0"
@@ -366,7 +339,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       e.stopPropagation();
                       onDeleteSession(sess.id);
                     }}
-                    className="opacity-0 group-hover:opacity-100 p-1 rounded-md hover:bg-rose-500/10 cursor-pointer transition-opacity"
+                    className="danger-hover grid size-10 lg:size-8 place-items-center rounded-md lg:opacity-0 lg:group-hover:opacity-100 focus-visible:opacity-100 cursor-pointer transition-opacity shrink-0"
                     style={{ color: "var(--danger)" }}
                     title="删除会话"
                   >
@@ -523,10 +496,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       {/* Footer status */}
       <div
-        className="px-3.5 py-2.5 border-t flex items-center justify-between t-meta-detail shrink-0"
+        className="px-3.5 py-2.5 border-t flex items-center justify-between t-meta shrink-0"
         style={{ borderColor: "var(--border)", color: "var(--muted)" }}
       >
-        <span>v{APP_VERSION} · 本地 IndexedDB</span>
+        <span>v{APP_VERSION} · {t("本地 IndexedDB", "Local IndexedDB")}</span>
         <button
           type="button"
           onClick={onOpenSettings}

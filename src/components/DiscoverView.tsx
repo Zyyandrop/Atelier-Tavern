@@ -996,7 +996,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
       {/* Main Text-First Feed */}
       <div
         ref={listScrollRef}
-        className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 py-5 pb-20 lg:pb-6"
+        className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 py-5 pb-6"
       >
         <div className="max-w-[980px] mx-auto space-y-3">
           {error && (
@@ -1349,7 +1349,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                 type="button"
                 disabled={page <= 1 || loading}
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="atelier-btn px-3 py-1.5 t-body"
+                className="atelier-btn min-h-10 px-3 py-1.5 t-body"
               >
                 {t("上一页", "Previous")}
               </button>
@@ -1367,7 +1367,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                 type="button"
                 disabled={loading || page >= totalPages}
                 onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                className="atelier-btn px-3 py-1.5 t-body"
+                className="atelier-btn min-h-10 px-3 py-1.5 t-body"
               >
                 {t("下一页", "Next")}
               </button>
@@ -1387,12 +1387,12 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                   value={jumpPageInput}
                   onChange={(e) => setJumpPageInput(e.target.value)}
                   placeholder="页码"
-                  className="atelier-input w-14 px-2 py-1 t-body text-center tabular-nums"
+                  className="atelier-input min-h-10 w-14 px-2 py-1 t-body text-center tabular-nums"
                 />
                 <button
                   type="submit"
                   disabled={loading || !jumpPageInput.trim()}
-                  className="atelier-btn px-2 py-1 t-body"
+                  className="atelier-btn min-h-10 px-2 py-1 t-body"
                 >
                   跳转
                 </button>

@@ -8,6 +8,7 @@ import {
   Check,
   Copy,
   FileJson,
+  Feather,
   GitBranch,
   Globe2,
   Image as ImageIcon,
@@ -15,6 +16,7 @@ import {
   Lock,
   Menu,
   PanelLeftOpen,
+  PenLine,
   Play,
   Plus,
   RotateCcw,
@@ -396,7 +398,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
   };
 
   return (
-    <div className="flex-1 min-w-0 h-full flex flex-col overflow-y-auto pb-[calc(5rem+env(safe-area-inset-bottom))] md:overflow-hidden md:pb-0">
+    <div className="flex-1 min-w-0 h-full flex flex-col overflow-y-auto md:overflow-hidden">
       {seriesDialog && (
         <ChatDialog title={t("角色卡系列", "Card series")} onClose={() => { if (!seriesSaving) setSeriesDialog(null); }}>
           <form className="space-y-3" onSubmit={async (event) => {
@@ -457,7 +459,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
               <PanelLeftOpen className="w-4 h-4" />
             </button>
           )}
-          <Sparkles className="w-4 h-4 shrink-0" style={{ color: "var(--accent)" }} />
+          <Feather className="w-4 h-4 shrink-0" style={{ color: "var(--accent)" }} />
           <div>
             <h1 className="t-display">长篇剧本与 Furry 创作站</h1>
             <div className="t-note" style={{ color: "var(--muted)" }}>
@@ -525,7 +527,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                       color: polishOpen ? "#ffffff" : "var(--accent)",
                     }}
                   >
-                    <Wand2 className="w-3.5 h-3.5" /> AI 润色/生态适配
+                    <PenLine className="w-3.5 h-3.5" /> AI 润色/生态适配
                   </button>
                   {undoSnapshot && undoSnapshot.id === card.id && (
                     <button
@@ -711,7 +713,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
             {polishOpen && (
               <div
                 data-ai-polish-panel="true"
-                className="border-b px-4 sm:px-6 py-3.5 space-y-3 md:min-h-0 md:max-h-[62vh] md:shrink md:overflow-y-auto md:pb-24 lg:pb-3.5"
+                className="border-b px-4 sm:px-6 py-3.5 space-y-3 md:min-h-0 md:max-h-[62vh] md:shrink md:overflow-y-auto"
                 style={{ background: "var(--surface-2)", borderColor: "var(--border)" }}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1108,7 +1110,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
               ))}
             </div>
 
-            <div className="flex-1 p-4 sm:p-6 md:overflow-y-auto md:pb-24 lg:pb-6">
+            <div className="flex-1 p-4 sm:p-6 md:overflow-y-auto">
               <div className="max-w-[820px] mx-auto space-y-5 pb-12">
                 {/* 1. BASE TAB */}
                 {subTab === "base" && (

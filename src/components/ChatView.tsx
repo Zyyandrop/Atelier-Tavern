@@ -19,6 +19,7 @@ import {
   Lock,
   LogOut,
   Menu,
+  MoreHorizontal,
   MessageSquarePlus,
   PanelLeftOpen,
   PanelRight,
@@ -62,6 +63,7 @@ import { getArchiveCandidateMessages, normalizeSessionMemory } from "../engine/m
 import { useChatAppearance } from "../hooks/useChatAppearance";
 import { useLongPress } from "../hooks/useLongPress";
 import { ChatBackgroundDialog } from "./ChatBackgroundDialog";
+import { ChatEmptyState } from "./ChatHomeList";
 import { ChatDialog } from "./ChatDialog";
 import { useAssetUrl } from "../hooks/useAssetUrl";
 import {
@@ -570,15 +572,18 @@ export const ChatView: React.FC<ChatViewProps> = ({
   const choicePress = useLongPress();
   const infoAvatarUrl = useAssetUrl(messageInfo?.assetId);
   const { appearance, customUrl, save: saveAppearance } = useChatAppearance(session?.id);
+  const [headerToolsOpen, setHeaderToolsOpen] = useState(false);
+  const [sessionCostOpen, setSessionCostOpen] = useState(false);
   useEffect(() => {
     setChatDialog(null);
     setMessageInfo(undefined);
+    setHeaderToolsOpen(false);
+    setSessionCostOpen(false);
   }, [session?.id]);
   const emptyImportInputRef = useRef<HTMLInputElement | null>(null);
   const [editingMsgId, setEditingMsgId] = useState<string | null>(null);
   const [editBuffer, setEditBuffer] = useState("");
   const [preferredSpeakerId, setPreferredSpeakerId] = useState<string>("");
-  const [sessionCostOpen, setSessionCostOpen] = useState(false);
   const [elapsedSec, setElapsedSec] = useState(0);
   const [personaModalOpen, setPersonaModalOpen] = useState(false);
   const [personaAiMode, setPersonaAiMode] = useState(false);
@@ -587,6 +592,8 @@ export const ChatView: React.FC<ChatViewProps> = ({
   const [cpNameInput, setCpNameInput] = useState("");
   const [confirmLoadCpId, setConfirmLoadCpId] = useState<string | null>(null);
   const [confirmEndChat, setConfirmEndChat] = useState(false);
+  const headerRef = useRef<HTMLElement | null>(null);
+  const headerMoreRef = useRef<HTMLButtonElement | null>(null);
   const sessionCostRef = useRef<HTMLDivElement | null>(null);
   const scrollEndRef = useRef<HTMLDivElement | null>(null);
 
@@ -614,15 +621,19 @@ export const ChatView: React.FC<ChatViewProps> = ({
     openRouterCredits !== null && openRouterCredits.remainingUsd < 1;
 
   useEffect(() => {
-    if (!sessionCostOpen) return;
-    const onDocClick = (e: MouseEvent) => {
-      if (sessionCostRef.current && !sessionCostRef.current.contains(e.target as Node)) {
+    if (!sessionCostOpen && !headerToolsOpen) return;
+    const handleOutsidePress = (event: PointerEvent) => {
+      const target = event.target as Node;
+      if (!sessionCostRef.current?.contains(target)) {
         setSessionCostOpen(false);
       }
+      if (!headerRef.current?.contains(target)) {
+        setHeaderToolsOpen(false);
+      }
     };
-    document.addEventListener("mousedown", onDocClick);
-    return () => document.removeEventListener("mousedown", onDocClick);
-  }, [sessionCostOpen]);
+    document.addEventListener("pointerdown", handleOutsidePress);
+    return () => document.removeEventListener("pointerdown", handleOutsidePress);
+  }, [sessionCostOpen, headerToolsOpen]);
 
   const sessionBilling = useMemo(
     () => computeSessionBillingSummary(messages, modelPriceTable),
@@ -687,7 +698,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                 <PanelLeftOpen className="w-4 h-4" />
               </button>
             )}
-            <span className="t-title">Atelier Tavern · 纯净空白</span>
+            <span className="t-session-title">Atelier Tavern</span>
           </div>
           <button
             type="button"
@@ -695,74 +706,30 @@ export const ChatView: React.FC<ChatViewProps> = ({
             className="atelier-btn px-2.5 py-1.5 t-body"
           >
             <SlidersHorizontal className="w-3.5 h-3.5" />
-            <span>OpenRouter 设置</span>
+            <span>{t("API 设置", "API settings")}</span>
           </button>
         </header>
 
-        <div className="flex-1 flex flex-col items-center justify-center p-6 pb-24 text-center">
-          <div className="max-w-md w-full space-y-5">
-            <div className="space-y-1.5">
-              <div className="t-title">当前暂无角色卡与会话</div>
-              <p className="t-note" style={{ color: "var(--muted)" }}>
-                零内置预设 · 数据仅存本机。去 Furry 广场挑卡、导入你的本地卡，或从零创作新角色。
-              </p>
-            </div>
-
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-              <button
-                type="button"
-                onClick={onGoDiscover}
-                className="atelier-btn atelier-btn-primary py-2.5 px-3 t-body justify-center"
-              >
-                <Sparkles className="w-3.5 h-3.5" /> 去 Furry 广场
-              </button>
-              <button
-                type="button"
-                onClick={onOpenFbMigrate}
-                className="atelier-btn py-2.5 px-3 t-body justify-center"
-                style={{ borderColor: "var(--accent-border)", color: "var(--accent)" }}
-              >
-                FB → TA 迁移
-              </button>
-              <button
-                type="button"
-                onClick={() => emptyImportInputRef.current?.click()}
-                className="atelier-btn py-2.5 px-3 t-body justify-center"
-              >
-                导入本地卡
-              </button>
-              <button
-                type="button"
-                onClick={onGoStudio}
-                className="atelier-btn py-2.5 px-3 t-body justify-center"
-              >
-                从零创作卡
-              </button>
-            </div>
-
-            <input
-              ref={emptyImportInputRef}
-              type="file"
-              accept=".png,.json,.charx"
-              multiple
-              className="hidden"
-              onChange={(e) => {
-                if (e.target.files?.length && onImportFiles) {
-                  onImportFiles(e.target.files);
-                  e.target.value = "";
-                }
-              }}
-            />
-
-            <button
-              type="button"
-              onClick={onOpenBillingSettings}
-              className="t-body hover:underline cursor-pointer"
-              style={{ color: "var(--accent)" }}
-            >
-              前往「设置 → API 与计费」填入你的 OpenRouter Key →
-            </button>
-          </div>
+        <div className="flex-1 overflow-y-auto px-3 py-3">
+          <ChatEmptyState
+            onGoDiscover={onGoDiscover}
+            onOpenFbMigrate={onOpenFbMigrate}
+            onImport={() => emptyImportInputRef.current?.click()}
+            onGoStudio={onGoStudio}
+          />
+          <input
+            ref={emptyImportInputRef}
+            type="file"
+            accept=".png,.json,.charx"
+            multiple
+            className="hidden"
+            onChange={(e) => {
+              if (e.target.files?.length && onImportFiles) {
+                onImportFiles(e.target.files);
+                e.target.value = "";
+              }
+            }}
+          />
         </div>
       </div>
     );
@@ -888,17 +855,26 @@ export const ChatView: React.FC<ChatViewProps> = ({
         </ChatDialog>
       )}
 
-      {/* Top Glass Header */}
-      <header className="glass-bar border-b px-2.5 sm:px-5 py-2.5 flex items-center justify-between gap-1.5 sm:gap-2 z-20 shrink-0">
+      <header
+        ref={headerRef}
+        className="chat-shell glass-bar relative z-20 shrink-0 border-b px-3 sm:px-5 py-2 flex items-center justify-between gap-2"
+        onKeyDown={(event) => {
+          if (event.key !== "Escape" || (!headerToolsOpen && !sessionCostOpen)) return;
+          event.stopPropagation();
+          setHeaderToolsOpen(false);
+          setSessionCostOpen(false);
+          headerMoreRef.current?.focus();
+        }}
+      >
         <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0 flex-1">
           {onBackToChatList ? (
             <button
               type="button"
               data-back-chat-list-btn="true"
               onClick={onBackToChatList}
-              className="p-1.5 -ml-1 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 cursor-pointer shrink-0"
+              className="grid size-10 -ml-1 place-items-center rounded-lg hover:bg-[var(--surface-2)] cursor-pointer shrink-0"
               style={{ color: "var(--text-2)" }}
-              title="返回 AI 聊天列表"
+              title={t("返回 AI 聊天列表", "Back to chats")}
             >
               <ChevronLeft className="w-5 h-5" />
             </button>
@@ -906,8 +882,9 @@ export const ChatView: React.FC<ChatViewProps> = ({
             <button
               type="button"
               onClick={onOpenMobileSidebar}
-              className="lg:hidden p-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 cursor-pointer shrink-0"
+              className="lg:hidden grid size-10 place-items-center rounded-lg hover:bg-[var(--surface-2)] cursor-pointer shrink-0"
               style={{ color: "var(--text-2)" }}
+              title={t("打开侧边菜单", "Open sidebar")}
             >
               <Menu className="w-4 h-4" />
             </button>
@@ -925,7 +902,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
           )}
           {session.isGroup ? (
             <div
-              className="hidden sm:flex w-9 h-9 rounded-xl items-center justify-center shrink-0 border"
+              className="chat-header-avatar hidden w-9 h-9 rounded-xl items-center justify-center shrink-0 border"
               style={{
                 background: "var(--accent-soft)",
                 color: "var(--accent)",
@@ -938,20 +915,20 @@ export const ChatView: React.FC<ChatViewProps> = ({
             <img
               src={avatarUrl}
               alt={card.name}
-              className="hidden sm:block w-9 h-9 rounded-xl object-cover shrink-0 border"
+              className="chat-header-avatar hidden w-9 h-9 rounded-xl object-cover shrink-0 border"
               style={{ borderColor: "var(--border)" }}
             />
           ) : (
             <div
-              className="hidden sm:flex w-9 h-9 rounded-xl items-center justify-center t-body font-semibold shrink-0"
+              className="chat-header-avatar hidden w-9 h-9 rounded-xl items-center justify-center t-body font-semibold shrink-0"
               style={{ background: "var(--accent-soft)", color: "var(--accent)" }}
             >
               {card.name.slice(0, 1)}
             </div>
           )}
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
-              <h1 className="t-card-title truncate">
+              <h1 className="t-card-title min-w-[min(8em,100%)] truncate" title={session.isGroup ? session.title : card.name}>
                 {session.isGroup ? session.title : card.name}
               </h1>
               {!session.isGroup && isSealedCard(card) && (
@@ -965,49 +942,65 @@ export const ChatView: React.FC<ChatViewProps> = ({
                   }}
                   title="Lv.1 作者保护卡（核心设定与世界书已加密，仅限本地游玩）"
                 >
-                  <Lock className="w-2.5 h-2.5" /> 保护卡
+                  <Lock className="size-3" /> <span className="hidden md:inline">{t("保护卡", "Protected")}</span>
                 </span>
               )}
               {session.branchLabel && (
                 <span
-                  className="hidden sm:inline-flex items-center gap-0.5 t-meta px-1.5 py-0.5 rounded-full shrink-0"
+                  className="chat-header-branch hidden items-center gap-0.5 t-meta px-1.5 py-0.5 rounded-full min-w-0"
                   style={{ background: "var(--surface-2)", color: "var(--muted)" }}
                 >
-                  <GitBranch className="w-2.5 h-2.5" /> {session.branchLabel}
+                  <GitBranch className="size-2.5 shrink-0" /> <span className="truncate">{session.branchLabel}</span>
                 </span>
               )}
             </div>
-            <div className="flex items-center gap-1.5 t-note" style={{ color: "var(--muted)" }}>
-              <button
-                type="button"
-                data-persona-trigger="true"
-                onClick={() => {
-                  setEditingPersona(null);
-                  setPersonaAiMode(false);
-                  setPersonaModalOpen(true);
-                }}
-                className="inline-flex items-center gap-1 px-1.5 py-0.5 -ml-1.5 rounded-md hover:bg-black/5 dark:hover:bg-white/5 cursor-pointer transition-colors max-w-full"
-                style={{ color: "var(--text-2)" }}
-                title="点击管理「我在故事里扮演的身份」（玩家自设 / Persona）"
-              >
-                <User className="w-3 h-3 shrink-0" style={{ color: "var(--accent)" }} />
-                <span className="truncate font-medium">
-                  我：{activePersona?.name || "旅人"}
-                </span>
-                <ChevronDown className="w-2.5 h-2.5 shrink-0 opacity-60" />
-              </button>
-              {session.isGroup && (
-                <span className="hidden sm:inline truncate">
-                  · {(session.memberCardIds || []).length} 角色 +{" "}
-                  {(session.worldCardIds || []).length} 大世界
-                </span>
-              )}
-            </div>
+            {session.isGroup && (
+              <p className="t-meta truncate text-[var(--muted)]">
+                {t(`${session.memberCardIds?.length ?? 0} 个角色 · ${session.worldCardIds?.length ?? 0} 个世界`,
+                  `${session.memberCardIds?.length ?? 0} characters · ${session.worldCardIds?.length ?? 0} worlds`)}
+              </p>
+            )}
           </div>
         </div>
 
-        {/* Right Quick Controls: Session Cost Pill + Quick Top-Up + Model Pill + Bookmark + CN Lossless + Workbench */}
-        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+        <button
+          ref={headerMoreRef}
+          type="button"
+          aria-expanded={headerToolsOpen}
+          aria-controls="chat-header-tools"
+          aria-label={t("更多聊天工具", "More chat tools")}
+          title={t("更多聊天工具", "More chat tools")}
+          onClick={() => {
+            setHeaderToolsOpen(!headerToolsOpen);
+            if (headerToolsOpen) setSessionCostOpen(false);
+          }}
+          className="chat-header-more size-10 shrink-0 items-center justify-center rounded-lg hover:bg-[var(--surface-2)] cursor-pointer"
+        >
+          <MoreHorizontal className="size-5" />
+        </button>
+        <div
+          id="chat-header-tools"
+          role="group"
+          aria-label={t("聊天工具", "Chat tools")}
+          data-open={headerToolsOpen}
+          className="chat-toolbar flex items-center gap-1.5 shrink-0"
+        >
+          <span className="chat-toolbar-title t-meta">{t("聊天工具", "Chat tools")}</span>
+          <button
+            type="button"
+            data-persona-trigger="true"
+            onClick={() => {
+              setHeaderToolsOpen(false);
+              setEditingPersona(null);
+              setPersonaAiMode(false);
+              setPersonaModalOpen(true);
+            }}
+            className="atelier-btn px-2 py-1.5"
+            title={t("管理玩家自设", "Manage persona")}
+          >
+            <User className="size-3.5 shrink-0" />
+            <span className="chat-toolbar-label truncate">{t("扮演身份", "Persona")} · {activePersona?.name || t("旅人", "Traveler")}</span>
+          </button>
           {/* Session Cumulative Cost Minimalist Pill */}
           <div ref={sessionCostRef} className="relative">
             <button
@@ -1020,16 +1013,17 @@ export const ChatView: React.FC<ChatViewProps> = ({
                 }
               }}
               data-session-cost-pill="true"
-              className="inline-flex items-center gap-1 px-1.5 sm:px-2 py-1.5 rounded-full t-body font-mono tabular-nums border cursor-pointer transition-colors"
+              aria-expanded={sessionCostOpen}
+              className="chat-cost-trigger inline-flex items-center gap-1 px-2 py-1.5 rounded-lg t-body tabular-nums border cursor-pointer transition-colors"
               style={{
                 background: sessionCostOpen ? "var(--accent-soft)" : "var(--surface)",
                 borderColor: sessionCostOpen ? "var(--accent-border)" : "var(--border)",
                 color: sessionBilling.turns > 0 ? "var(--text-2)" : "var(--muted)",
               }}
-              title="点击查看本场对话累计 Token、缓存命中率与账号余额"
+              title={t("点击查看本场对话累计 Token、缓存命中率与账号余额", "Show chat tokens, cache hit rate and balance")}
             >
-              <span className="hidden sm:inline">本场</span>
-              <span className="font-medium">
+              <span>{t("费用", "Cost")}</span>
+              <span className="ml-auto font-mono font-medium">
                 {formatMoney(
                   sessionBilling.totalCostUsd,
                   displayCurrency,
@@ -1045,12 +1039,10 @@ export const ChatView: React.FC<ChatViewProps> = ({
             {sessionCostOpen && (
               <div
                 data-session-cost-popover="true"
-                className="fixed left-3 right-3 top-14 sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-2 z-40 sm:w-72 rounded-2xl border p-3.5 shadow-xl t-note space-y-2.5 anim-popover-drop"
+                className="chat-cost-popover z-40 rounded-xl border p-3.5 shadow-lg t-note space-y-2.5 anim-popover-drop"
                 style={{
-                  background: "var(--glass-strong)",
+                  background: "var(--surface)",
                   borderColor: "var(--border-strong)",
-                  backdropFilter: "blur(20px)",
-                  WebkitBackdropFilter: "blur(20px)",
                   color: "var(--text)",
                 }}
               >
@@ -1251,6 +1243,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                   <button
                     type="button"
                     onClick={() => {
+                      setHeaderToolsOpen(false);
                       setSessionCostOpen(false);
                       onOpenBillingSettings();
                     }}
@@ -1271,7 +1264,8 @@ export const ChatView: React.FC<ChatViewProps> = ({
               target="_blank"
               rel="noopener noreferrer"
               data-header-topup-pill="true"
-              className="hidden md:inline-flex items-center gap-1 px-2 py-1.5 rounded-full t-body tabular-nums border transition-colors hover:border-[var(--accent)]"
+              onClick={() => setHeaderToolsOpen(false)}
+              className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg t-body tabular-nums border transition-colors hover:border-[var(--accent)]"
               style={{
                 background: isLowBalance
                   ? "rgba(224, 90, 62, 0.08)"
@@ -1303,7 +1297,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                 className="font-sans font-medium inline-flex items-center gap-0.5"
                 style={{ color: isLowBalance ? "#e05a3e" : "var(--accent)" }}
               >
-                去充值
+                {t("去充值", "Top up")}
                 <ArrowUpRight className="w-3 h-3" />
               </span>
             </a>
@@ -1313,14 +1307,17 @@ export const ChatView: React.FC<ChatViewProps> = ({
           {activeApiPreset && (
             <button
               type="button"
-              onClick={onOpenModelPicker}
-              className="inline-flex items-center gap-1 sm:gap-1.5 px-1.5 sm:px-2.5 py-1.5 rounded-full t-body sm:t-body font-medium border cursor-pointer transition-colors max-w-[82px] sm:max-w-[190px]"
+              onClick={() => {
+                setHeaderToolsOpen(false);
+                onOpenModelPicker();
+              }}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg t-body font-medium border cursor-pointer transition-colors max-w-36"
               style={{
                 background: "var(--surface-2)",
                 borderColor: "var(--border-strong)",
                 color: "var(--text)",
               }}
-              title="点此打开模型、思考程度与回复长度快捷切换面板"
+              title={t("点此打开模型、思考程度与回复长度快捷切换面板", "Choose a model and reply settings")}
             >
               <span
                 className="w-2 h-2 rounded-full shrink-0"
@@ -1330,11 +1327,12 @@ export const ChatView: React.FC<ChatViewProps> = ({
               />
               {activeApiPreset.protocol === "openrouter" &&
                 activeApiPreset.openRouterPureLock && (
-                  <ShieldCheck className="hidden sm:inline w-3 h-3 shrink-0" style={{ color: "var(--success)" }} />
+                  <ShieldCheck className="w-3 h-3 shrink-0" style={{ color: "var(--success)" }} />
                 )}
               {activeApiPreset.enablePromptCaching && (
-                <Zap className="hidden sm:inline w-3 h-3 shrink-0" style={{ color: "var(--accent)" }} />
+                <Zap className="w-3 h-3 shrink-0" style={{ color: "var(--accent)" }} />
               )}
+              <span className="chat-toolbar-label shrink-0">{t("模型", "Model")}</span>
               <span className="truncate">
                 {activeApiPreset.shortLabel || activeApiPreset.model}
               </span>
@@ -1353,7 +1351,10 @@ export const ChatView: React.FC<ChatViewProps> = ({
               <button
                 type="button"
                 data-memory-trigger="true"
-                onClick={onOpenMemoryPanel}
+                onClick={() => {
+                  setHeaderToolsOpen(false);
+                  onOpenMemoryPanel();
+                }}
                 className="relative inline-flex items-center gap-1 px-1.5 sm:px-2 py-1.5 rounded-lg t-body font-medium border cursor-pointer transition-colors"
                 style={{
                   background: hasMemoryData ? "var(--accent-soft)" : "var(--surface)",
@@ -1363,7 +1364,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                 title="防吞细节记忆库（增量章节 + 细节钉子户保险库）"
               >
                 <Brain className="w-3.5 h-3.5" />
-                <span className="hidden md:inline">记忆</span>
+                <span className="chat-toolbar-command">{t("记忆", "Memory")}</span>
                 {activeAnchorCount > 0 && (
                   <span
                     className="t-meta px-1 py-0.5 rounded-full"
@@ -1388,6 +1389,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
             type="button"
             data-checkpoint-trigger="true"
             onClick={() => {
+              setHeaderToolsOpen(false);
               setConfirmLoadCpId(null);
               setConfirmEndChat(false);
               setCheckpointModalOpen(true);
@@ -1406,7 +1408,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
             title="剧情存档 / 读档 / 新开一局 / 结束当前对话"
           >
             <Bookmark className="w-3.5 h-3.5" />
-            <span className="hidden md:inline">存档</span>
+            <span className="chat-toolbar-command">{t("存档", "Checkpoints")}</span>
             {(session.checkpoints?.length || 0) > 0 && (
               <span
                 className="t-meta px-1 py-0.5 rounded-full"
@@ -1419,7 +1421,11 @@ export const ChatView: React.FC<ChatViewProps> = ({
 
           <button
             type="button"
-            onClick={onToggleLosslessCn}
+            onClick={() => {
+              setHeaderToolsOpen(false);
+              onToggleLosslessCn();
+            }}
+            aria-pressed={Boolean(card.englishLosslessCn)}
             className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg t-body font-medium border cursor-pointer transition-colors"
             style={{
               background: card.englishLosslessCn ? "var(--accent-soft)" : "var(--surface)",
@@ -1429,14 +1435,17 @@ export const ChatView: React.FC<ChatViewProps> = ({
             title="英文底卡 + 简体中文无损输出模式"
           >
             <Languages className="w-3.5 h-3.5" />
-            <span className="hidden md:inline">
-              {card.englishLosslessCn ? "英卡中出 · 开" : "英卡中出"}
+            <span className="chat-toolbar-command">
+              {card.englishLosslessCn ? t("英卡中出 · 开", "Chinese output · On") : t("英卡中出", "Chinese output")}
             </span>
           </button>
 
           <button
             type="button"
-            onClick={onToggleRight}
+            onClick={() => {
+              setHeaderToolsOpen(false);
+              onToggleRight();
+            }}
             className="inline-flex items-center gap-1.5 px-2 py-1.5 rounded-lg t-body font-medium border cursor-pointer"
             style={{
               background: rightOpen ? "var(--accent-soft)" : "var(--surface)",
@@ -1446,16 +1455,20 @@ export const ChatView: React.FC<ChatViewProps> = ({
             title="展开/收起设定、世界书与上下文调试抽屉"
           >
             <PanelRight className="w-3.5 h-3.5" />
-            <span className="hidden md:inline">{t("工作台", "Workspace")}</span>
+            <span className="chat-toolbar-command">{t("工作台", "Workspace")}</span>
           </button>
           <button
             type="button"
-            onClick={() => setChatDialog("background")}
+            onClick={() => {
+              setHeaderToolsOpen(false);
+              setChatDialog("background");
+            }}
             className="atelier-btn shrink-0 p-1.5"
             aria-label={t("聊天背景", "Chat background")}
             title={t("聊天背景", "Chat background")}
           >
             <ImageIcon className="h-4 w-4" />
+            <span className="chat-toolbar-label">{t("聊天背景", "Chat background")}</span>
           </button>
         </div>
       </header>
@@ -1894,7 +1907,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
       </div>
 
       {/* Bottom Floating Glass Composer + WeChat-Style Group Member Speak Bar */}
-      <div className="glass-bar border-t px-3 sm:px-6 py-2.5 pb-16 lg:pb-3 shrink-0 z-10">
+      <div className="glass-bar border-t px-3 sm:px-6 py-2.5 shrink-0 z-10">
         <div className="max-w-[760px] mx-auto space-y-2">
           {/* Group Chat Speaker Selector Bar */}
           {session.isGroup && groupParticipants.length > 0 && (

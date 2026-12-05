@@ -1696,10 +1696,10 @@ export function App() {
   }
 
   return (
-    <div className="h-full w-full flex overflow-hidden relative atelier-bg">
+    <div className="h-full w-full flex flex-col lg:flex-row overflow-hidden relative atelier-bg">
       {/* Desktop Left Sidebar */}
       {!leftCollapsed && (
-        <div className="hidden lg:block w-[276px] shrink-0 h-full">
+        <div className="hidden lg:block w-[285px] shrink-0 h-full">
           <Sidebar
             cards={cards}
             sessions={sessions}
@@ -1819,7 +1819,7 @@ export function App() {
       )}
 
       {/* Center Stage: AI Chat Home List / Chat Room / Creator Studio / Furry Plaza & Workshop */}
-      {activeSection === "chat" && chatViewMode === "list" ? (
+      <main className="min-h-0 min-w-0 flex flex-1">{activeSection === "chat" && chatViewMode === "list" ? (
         <ChatHomeList
           cards={cards}
           sessions={sessions}
@@ -2063,7 +2063,7 @@ export function App() {
           onImportFromUrl={handleImportFromUrl}
           onNotify={notify}
         />
-      )}
+      )}</main>
 
       {/* Desktop Right Inspector Drawer */}
       {activeSection === "chat" && rightOpen && (
@@ -2282,16 +2282,16 @@ export function App() {
         </div>
       )}
 
-      {/* Mobile Floating Glass Bottom Navigation Capsule */}
+      {/* Keep the mobile navigation in layout so every view ends above it. */}
       <nav
-        className="lg:hidden fixed bottom-2.5 left-1/2 -translate-x-1/2 z-30 glass-bar border rounded-full px-2 py-1.5 flex items-center gap-1 shadow-lg"
-        style={{ borderColor: "var(--border-strong)" }}
+        aria-label={t("主导航", "Main navigation")}
+        className="mobile-nav lg:hidden grid grid-cols-5 shrink-0 z-30 border-t"
       >
         {[
           {
             id: "chat",
             label: t("对话", "Chats"),
-            icon: <MessageSquare className="w-4 h-4" />,
+            icon: <MessageSquare className="size-[22px]" />,
             active: activeSection === "chat",
             onClick: () => {
               if (activeSection === "chat") {
@@ -2304,28 +2304,28 @@ export function App() {
           {
             id: "group",
             label: t("拉群", "Group"),
-            icon: <Users className="w-4 h-4" />,
+            icon: <Users className="size-[22px]" />,
             active: false,
             onClick: () => setGroupModalOpen(true),
           },
           {
             id: "studio",
             label: t("创作", "Studio"),
-            icon: <PenTool className="w-4 h-4" />,
+            icon: <PenTool className="size-[22px]" />,
             active: activeSection === "studio",
             onClick: () => setActiveSection("studio"),
           },
           {
             id: "discover",
             label: t("工坊", "Workshop"),
-            icon: <Compass className="w-4 h-4" />,
+            icon: <Compass className="size-[22px]" />,
             active: activeSection === "discover",
             onClick: () => setActiveSection("discover"),
           },
           {
             id: "settings",
             label: t("设置", "Settings"),
-            icon: <Settings className="w-4 h-4" />,
+            icon: <Settings className="size-[22px]" />,
             active: settingsOpen,
             onClick: () => {
               setSettingsTab("api");
@@ -2337,16 +2337,12 @@ export function App() {
             key={item.id}
             type="button"
             aria-label={item.label}
+            aria-current={item.active ? "true" : undefined}
             onClick={item.onClick}
-            className="flex items-center gap-1 px-3 py-1.5 rounded-full t-body font-medium cursor-pointer anim-press"
-            style={{
-              background: item.active ? "var(--accent)" : "transparent",
-              color: item.active ? "#ffffff" : "var(--text-2)",
-              boxShadow: item.active ? "0 4px 12px -2px rgba(91, 92, 230, 0.45)" : "none",
-            }}
+            className="flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 t-meta font-medium cursor-pointer anim-press"
           >
             {item.icon}
-            <span className="hidden xs:inline sm:inline">{item.label}</span>
+            <span>{item.label}</span>
           </button>
         ))}
       </nav>
@@ -2539,17 +2535,11 @@ export function App() {
         onNotify={notify}
       />
 
-      {/* Minimalist Floating Toast */}
       {toast && (
         <div
           key={toast}
-          className="fixed top-16 left-1/2 z-50 px-4 py-2 rounded-full t-meta font-medium shadow-lg border max-w-[90vw] truncate pointer-events-none anim-toast-drop"
-          style={{
-            background: "var(--glass-strong)",
-            borderColor: "var(--accent-border)",
-            color: "var(--text)",
-            backdropFilter: "blur(16px)",
-          }}
+          role="status"
+          className="shell-toast fixed top-[calc(1rem+env(safe-area-inset-top))] left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-lg t-note border w-max max-w-[90vw] wrap-anywhere pointer-events-none anim-toast-drop"
         >
           {toast}
         </div>

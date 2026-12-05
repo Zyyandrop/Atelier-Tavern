@@ -1,3 +1,4 @@
+import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -9,13 +10,14 @@ if (!["localhost", "127.0.0.1"].includes(baseUrl.hostname)) {
   throw new Error("The screenshot suite requires an isolated local Atelier dev server.");
 }
 
-const output = path.resolve(process.env.ATELIER_UI_SHOTS_DIR || "ui-shots/before");
+const output = path.resolve(process.env.ATELIER_UI_SHOTS_DIR || "ui-shots/phase3");
 const viewports = [
   { width: 390, height: 844 },
   { width: 1366, height: 820 },
   { width: 1920, height: 1080 },
 ];
 const title = "海雾邮局";
+const longCardName = "海雾渡口的守夜邮差";
 const dialogue = [
   ["assistant", "雨把渡口的灯晕开了一圈。狐狸邮差从门里探出头，把挂着门铃的绳子往旁边拨了拨。\n\n“进来吧。今晚收不到信的人，都可以先喝一杯热茶。”"],
   ["user", "我把信放在窗边，请他看看信封上的船名。"],
@@ -35,6 +37,7 @@ const catalogCards = ["海雾邮局", "石桥钟表铺", "林间寄宿簿"].map(
   hasLorebook: true, lorebookCount: 1, firstMesLength: 122, coverUrl: "", likes: 8,
   downloadFormat: "json", safetyReport: { nsfwFlag: false, passedBlacklist: true, passedQualityGate: true },
 }));
+const secondPageCard = { ...catalogCards[0], remoteId: "ui-fixtures/book-4", name: "暮色灯塔" };
 
 async function seedAppearance(page, theme, includeChat) {
   await page.evaluate(async ({ theme, includeChat, title, dialogue }) => {
@@ -78,6 +81,107 @@ async function seedAppearance(page, theme, includeChat) {
   await page.locator(`html[data-theme="${theme}"]`).waitFor({ state: "attached" });
 }
 
+async function checkMobilePagination(page, save) {
+  const pagination = page.locator("[data-pagination-bar]");
+  await pagination.scrollIntoViewIfNeeded();
+  const next = pagination.getByRole("button", { name: "下一页", exact: true });
+  const isClearOfNavigation = () => next.evaluate(button => {
+    const area = button.getBoundingClientRect();
+    const nav = document.querySelector(".mobile-nav").getBoundingClientRect();
+    const hit = document.elementFromPoint(area.x + area.width / 2, area.y + area.height / 2);
+    return area.bottom <= nav.top && area.height >= 40 && button.contains(hit);
+  });
+  assert.ok(await isClearOfNavigation(), "The bottom navigation must leave the page button clickable");
+  await save("09-discover-pagination");
+  // Simulate the extra height of a device safe area in Chromium.
+  const inset = await page.addStyleTag({ content: ".mobile-nav { padding-bottom: 34px; }" });
+  await pagination.scrollIntoViewIfNeeded();
+  assert.ok(await isClearOfNavigation(), "Growing the navigation for a safe area must still leave paging accessible");
+  await next.click();
+  await page.getByRole("heading", { name: secondPageCard.name, exact: true }).waitFor();
+  await pagination.getByRole("button", { name: "上一页", exact: true }).click();
+  await page.getByRole("heading", { name: catalogCards[1].name, exact: true }).waitFor();
+  await inset.evaluate(el => el.remove());
+}
+
+async function captureMobileChat(page, save) {
+  await page.evaluate(async (name) => {
+    const { db } = await import("/src/db/database.ts");
+    await db.cards.update("ui-fixture-card", { name });
+  }, longCardName);
+  await page.reload();
+  const chatRow = page.locator("[data-chat-list-item]").filter({ hasText: title });
+  await chatRow.click();
+  await page.getByTitle("返回 AI 聊天列表").click();
+  await chatRow.waitFor();
+  await save("14-home-chat-list");
+  await page.getByTitle("打开侧边菜单").click();
+  const sidebarChat = page.locator("aside").filter({ visible: true }).getByText(title, { exact: true });
+  await sidebarChat.waitFor();
+  await save("15-sidebar-sessions");
+  await sidebarChat.click();
+  const heading = page.getByRole("heading", { name: longCardName, exact: true });
+  await heading.waitFor();
+  const fitsTitle = () => heading.evaluate(el => {
+    const fontSize = parseFloat(getComputedStyle(el).fontSize);
+    return el.clientWidth >= fontSize * 8 && el.scrollWidth <= el.clientWidth;
+  });
+  assert.ok(await fitsTitle(), "The chat title must display at least eight Chinese characters");
+  await save("10-chat-mobile-header");
+  const viewport = page.viewportSize();
+  await page.setViewportSize({ width: 320, height: 700 });
+  assert.ok(await fitsTitle(), "The chat title must also fit at 320px");
+  await save("13-chat-header-320px");
+  await page.setViewportSize(viewport);
+
+  const menu = page.getByRole("button", { name: "更多聊天工具", exact: true });
+  const tools = page.getByRole("group", { name: "聊天工具", exact: true });
+  await tools.waitFor({ state: "hidden" });
+  await menu.click();
+  await save("11-chat-mobile-tools");
+  const cost = tools.locator("[data-session-cost-pill]");
+  await cost.click();
+  await tools.locator("[data-session-cost-popover]").waitFor();
+  assert.ok(await tools.locator("[data-header-topup-pill]").getAttribute("href"));
+  await page.keyboard.press("Escape");
+  await tools.waitFor({ state: "hidden" });
+  assert.equal(await menu.getAttribute("aria-expanded"), "false");
+
+  for (const [trigger, dialog] of [
+    ["[data-persona-trigger]", "[data-persona-modal]"],
+    ["[data-checkpoint-trigger]", "[data-checkpoint-modal]"],
+  ]) {
+    await menu.click();
+    await tools.locator(trigger).click();
+    const panel = page.locator(dialog);
+    await panel.waitFor();
+    await panel.locator("button:has(svg.lucide-x)").first().click();
+    await panel.waitFor({ state: "hidden" });
+  }
+
+  for (const name of ["记忆", "工作台"]) {
+    await menu.click();
+    await tools.getByRole("button", { name, exact: true }).click();
+    const inspector = page.getByText("设定与引擎工作台", { exact: true });
+    await inspector.waitFor();
+    await inspector.locator("..").locator("button:has(svg.lucide-x)").click();
+    await inspector.waitFor({ state: "hidden" });
+  }
+
+  await menu.click();
+  await tools.getByRole("button", { name: "聊天背景", exact: true }).click();
+  const background = page.getByRole("dialog", { name: "聊天背景" });
+  await background.getByRole("button", { name: "关闭", exact: true }).click();
+  await background.waitFor({ state: "hidden" });
+
+  await menu.click();
+  await tools.getByRole("button", { name: "英卡中出", exact: true }).click();
+  await page.getByRole("status").filter({ hasText: "已开启" }).waitFor();
+  await save("12-chat-toast");
+  await menu.click();
+  await tools.getByRole("button", { name: "英卡中出 · 开", exact: true }).click();
+}
+
 async function capture(browser, viewport, theme, manifest) {
   const context = await browser.newContext({ viewport, colorScheme: theme, reducedMotion: "reduce",
     isMobile: viewport.width < 600, hasTouch: viewport.width < 600, deviceScaleFactor: 1,
@@ -87,9 +191,11 @@ async function capture(browser, viewport, theme, manifest) {
       const requestUrl = new URL(route.request().url());
       if (requestUrl.origin !== baseUrl.origin) return route.abort();
       if (requestUrl.pathname === "/api/discover/search") {
+        const currentPage = requestUrl.searchParams.get("page") === "2" ? 2 : 1;
+        const items = currentPage === 2 ? [secondPageCard] : catalogCards;
         return route.fulfill({ json: {
-          items: catalogCards, total: catalogCards.length, totalPages: 1, currentPage: 1, filteredOutCount: 0,
-          sources: [{ source: "chub", label: "Chub.ai", ok: true, count: catalogCards.length }],
+          items, total: catalogCards.length + 1, totalPages: 2, currentPage, filteredOutCount: 0,
+          sources: [{ source: "chub", label: "Chub.ai", ok: true, count: items.length }],
           filterConfig: { minTokens: 400, minFirstMesLength: 60, requireFurryOnly: true },
         } });
       }
@@ -102,6 +208,7 @@ async function capture(browser, viewport, theme, manifest) {
     const byButton = (name) => page.getByRole("button", { name, exact: true }).filter({ visible: true }).first();
     const save = async (scene) => {
       const file = path.join(folder, `${scene}.png`);
+      await page.evaluate(() => document.fonts.ready);
       await page.screenshot({ path: file, animations: "disabled" });
       const metrics = await page.evaluate(() => ({
         horizontalOverflow: document.documentElement.scrollWidth > innerWidth,
@@ -118,7 +225,7 @@ async function capture(browser, viewport, theme, manifest) {
 
     await page.goto(baseUrl.href);
     await seedAppearance(page, theme, false);
-    await page.getByText("当前暂无进行中的 AI 聊天", { exact: true }).waitFor();
+    await page.getByRole("heading", { name: "还没有开始的故事", exact: true }).waitFor();
     await save("01-home-empty");
     if (viewport.width < 600) {
       await page.locator("button:has(svg.lucide-menu)").filter({ visible: true }).first().click();
@@ -134,6 +241,7 @@ async function capture(browser, viewport, theme, manifest) {
     await byButton("工坊").click();
     await page.getByRole("heading", { name: "石桥钟表铺", exact: true }).waitFor();
     await save("04-discover");
+    if (viewport.width < 600) await checkMobilePagination(page, save);
 
     await goHome();
     await byButton(viewport.width < 600 ? "设置" : "全局设置与 API 节点").click();
@@ -152,6 +260,9 @@ async function capture(browser, viewport, theme, manifest) {
       await page.locator("p").filter({ hasText: message.split("\n")[0] }).first().waitFor({ state: "attached" });
     }
     await save("08-chat-eight-messages");
+    if (viewport.width < 600) await captureMobileChat(page, save);
+    const more = page.getByRole("button", { name: "更多聊天工具", exact: true });
+    if (await more.isVisible()) await more.click();
     await page.getByTitle("点此打开模型、思考程度与回复长度快捷切换面板").click();
     await page.locator("[data-model-picker-sheet]").waitFor();
     await save("06-model-picker");
@@ -170,7 +281,7 @@ try {
     for (const theme of ["light", "dark"]) await capture(browser, viewport, theme, manifest);
   }
   await writeFile(path.join(output, "manifest.json"), JSON.stringify(manifest, null, 2));
-  console.log(`Captured ${manifest.length} baseline screenshots under ${output}`);
+  console.log(`Captured ${manifest.length} screenshots under ${output}`);
 } finally {
   await browser.close();
 }

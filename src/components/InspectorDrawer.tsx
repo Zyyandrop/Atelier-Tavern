@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useUiLanguage } from "./UiLanguage";
 import {
   ArrowDown,
   ArrowUp,
@@ -172,6 +173,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
   onAddGreetingToSession,
   onNotify,
 }) => {
+  const { t } = useUiLanguage();
   const [tab, setTab] = useState<InspectorTab>(requestedTab || "card");
   useEffect(() => {
     if (requestedTab) setTab(requestedTab);
@@ -618,7 +620,8 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
       }
       const brief = formatUsageBriefText(res.usage, displayCurrency, currencyRates);
       onNotify(
-        `✨ AI 已完成「${sectionLabel}」局部改写${brief ? `（${brief}）` : ""}，确认满意后点「保存修改」即可生效！`
+        t(`AI 已改写「${sectionLabel}」${brief ? `（${brief}）` : ""}。确认后点「保存修改」。`,
+          `AI rewrote “${sectionLabel}”${brief ? ` (${brief})` : ""}. Review and select Save changes.`)
       );
     } catch (err: unknown) {
       if ((err as { name?: string })?.name !== "AbortError") {
