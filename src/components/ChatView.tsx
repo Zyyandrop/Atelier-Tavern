@@ -10,7 +10,7 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  EyeOff,
+  BookOpen,
   GitBranch,
   Globe2,
   Image as ImageIcon,
@@ -32,7 +32,6 @@ import {
   Send,
   ShieldCheck,
   SlidersHorizontal,
-  Sparkles,
   Square,
   Trash2,
   User,
@@ -53,7 +52,6 @@ import type {
   ModelPriceEntry,
   Persona,
   RegexScript,
-  ThemeMode,
   TokenUsage,
 } from "../types/models";
 import { makeId } from "../db/database";
@@ -62,6 +60,7 @@ import { isSealedCard } from "../engine/card-crypto";
 import { getArchiveCandidateMessages, normalizeSessionMemory } from "../engine/memory-utils";
 import { useChatAppearance } from "../hooks/useChatAppearance";
 import { useLongPress } from "../hooks/useLongPress";
+import { useComposerViewport } from "../hooks/useComposerViewport";
 import { ChatBackgroundDialog } from "./ChatBackgroundDialog";
 import { ChatEmptyState } from "./ChatHomeList";
 import { ChatDialog } from "./ChatDialog";
@@ -92,7 +91,6 @@ interface ChatViewProps {
   activePersona: Persona | null;
   activeApiPreset: ApiPreset | null;
   regexScripts: RegexScript[];
-  theme: ThemeMode;
   displayCurrency: DisplayCurrency;
   currencyRates: CurrencyRates;
   showMessageCostBar: boolean;
@@ -138,6 +136,7 @@ interface ChatViewProps {
   onToggleLosslessCn: () => void;
   onOpenMemoryPanel?: () => void;
   onOpenModelPicker: () => void;
+  onOpenReadingSettings: () => void;
   onOpenBillingSettings: () => void;
   onRefreshCredits: () => void;
   onGoDiscover?: () => void;
@@ -146,25 +145,27 @@ interface ChatViewProps {
   onImportFiles?: (files: FileList) => void;
 }
 
-const SmallAvatar: React.FC<{ assetId?: string; name: string; isWorld?: boolean }> = ({
+const SmallAvatar: React.FC<{ assetId?: string; name: string; isWorld?: boolean; size?: "message" }> = ({
   assetId,
   name,
   isWorld,
+  size,
 }) => {
   const url = useAssetUrl(assetId);
+  const dimensions = size === "message" ? "size-7" : "size-6";
   if (url) {
     return (
       <img
         src={url}
         alt={name}
-        className="w-6 h-6 rounded-full object-cover shrink-0 border"
+        className={dimensions + " rounded-full object-cover shrink-0 border"}
         style={{ borderColor: "var(--border)" }}
       />
     );
   }
   return (
     <div
-      className="w-6 h-6 rounded-full flex items-center justify-center t-meta font-semibold shrink-0"
+      className={dimensions + " rounded-full flex items-center justify-center t-meta font-semibold shrink-0"}
       style={{ background: "var(--accent-soft)", color: "var(--accent)" }}
     >
       {isWorld ? <Globe2 className="w-3 h-3" /> : name.slice(0, 1)}
@@ -173,9 +174,15 @@ const SmallAvatar: React.FC<{ assetId?: string; name: string; isWorld?: boolean 
 };
 
 function renderNovelParagraphs(text: string): React.ReactNode {
-  const blocks = text.split(/\n\n+/).filter((b) => b.trim().length > 0);
+  const sceneBreak = /^[ \t]*(?:\*(?:[ \t]*\*){2,}|-(?:[ \t]*-){2,})[ \t]*$/;
+  const blocks = text.replace(/\r\n/g, "\n")
+    .split(/(^[ \t]*(?:\*(?:[ \t]*\*){2,}|-(?:[ \t]*-){2,})[ \t]*$)|\n\n+/m)
+    .filter(block => block?.trim());
   return blocks.map((block, idx) => {
     const trimmed = block.trim();
+    if (sceneBreak.test(trimmed)) {
+      return <div key={idx} className="scene-break" role="separator">· · ·</div>;
+    }
     if (trimmed.startsWith("> ")) {
       return <blockquote key={idx}>{trimmed.replace(/^>\s?/gm, "")}</blockquote>;
     }
@@ -232,92 +239,35 @@ function renderNovelParagraphs(text: string): React.ReactNode {
   });
 }
 
-const ThinkingBlock: React.FC<{ thinking: string; live?: boolean }> = ({
-  thinking,
-  live = false,
-}) => {
-  const [open, setOpen] = useState(live);
+const ThinkingBlock: React.FC<{ thinking: string; live?: boolean }> = ({ thinking, live = false }) => {
+  const { t } = useUiLanguage();
   if (!thinking.trim()) return null;
+
   return (
-    <div
-      className="mb-2.5 rounded-xl border t-note"
-      style={{
-        background: "var(--surface-2)",
-        borderColor: "var(--border)",
-      }}
-    >
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        className="w-full flex items-center justify-between px-3 py-1.5 cursor-pointer select-none"
-        style={{ color: "var(--muted)" }}
-      >
-        <span className="inline-flex items-center gap-1.5">
-          <Brain className="w-3.5 h-3.5" style={{ color: "var(--accent)" }} />
-          <span>{live ? "正在深度思考…" : `思考过程（${thinking.length} 字）`}</span>
-        </span>
-        {open ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
-      </button>
-      {open && (
-        <div
-          className="px-3 pb-2.5 pt-1.5 border-t whitespace-pre-wrap font-mono t-meta-detail max-h-60 overflow-y-auto"
-          style={{ borderColor: "var(--border)", color: "var(--text-2)" }}
-        >
-          {thinking}
-        </div>
-      )}
-    </div>
+    <details className="reading-disclosure">
+      <summary className="reading-disclosure-trigger">
+        <ChevronRight className="size-3" />
+        {live ? t("思考中", "Thinking") : t("思考过程", "Reasoning")}
+      </summary>
+      <div className="reading-disclosure-body whitespace-pre-wrap max-h-60 overflow-y-auto">{thinking}</div>
+    </details>
   );
 };
 
 const HiddenNotesBlock: React.FC<{ notes: ExtractedHiddenNote[] }> = ({ notes }) => {
-  const [open, setOpen] = useState(false);
+  const { t } = useUiLanguage();
   if (!notes.length) return null;
+
   return (
-    <div
-      className="mb-2.5 rounded-xl border t-note"
-      style={{
-        background: "var(--surface-2)",
-        borderColor: "var(--border)",
-      }}
-    >
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        className="w-full flex items-center justify-between px-3 py-1.5 cursor-pointer select-none"
-        style={{ color: "var(--muted)" }}
-      >
-        <span className="inline-flex items-center gap-1.5">
-          <EyeOff className="w-3.5 h-3.5" style={{ color: "var(--accent)" }} />
-          <span>
-            {notes.length === 1 ? notes[0].label : `隐藏后台推演（${notes.length} 块）`}
-          </span>
-          <span
-            className="t-meta px-1.5 py-0.5 rounded-full"
-            style={{ background: "var(--surface)", color: "var(--muted)" }}
-          >
-            已隐藏
-          </span>
-        </span>
-        {open ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
-      </button>
-      {open && (
-        <div
-          className="px-3 pb-2.5 pt-2 border-t space-y-2 max-h-64 overflow-y-auto"
-          style={{ borderColor: "var(--border)" }}
-        >
-          {notes.map((n, i) => (
-            <pre
-              key={i}
-              className="m-0 whitespace-pre-wrap break-words font-mono t-meta-detail"
-              style={{ color: "var(--text-2)" }}
-            >
-              {n.content}
-            </pre>
-          ))}
-        </div>
-      )}
-    </div>
+    <details className="reading-disclosure">
+      <summary className="reading-disclosure-trigger">
+        <ChevronRight className="size-3" />
+        {t("隐藏笔记", "Hidden notes")} · {notes.length}
+      </summary>
+      <div className="reading-disclosure-body max-h-64 overflow-y-auto space-y-3">
+        {notes.map((note, i) => <p key={i} className="whitespace-pre-wrap">{note.content}</p>)}
+      </div>
+    </details>
   );
 };
 
@@ -373,7 +323,8 @@ const MessageCostBar: React.FC<{
         type="button"
         onClick={() => setPinned((v) => !v)}
         data-cost-bar="true"
-        className="w-full text-left font-mono t-body tabular-nums tracking-tight cursor-pointer transition-opacity hover:opacity-100 opacity-85 flex flex-wrap items-center gap-x-1.5 gap-y-0.5"
+        aria-expanded={open}
+        className="message-cost-line w-full text-left t-meta tabular-nums truncate cursor-pointer"
         style={{ color: "var(--muted)" }}
         title="悬停或点击查看本轮 Token、路由节点与账单拆解"
       >
@@ -507,7 +458,6 @@ export const ChatView: React.FC<ChatViewProps> = ({
   activePersona,
   activeApiPreset,
   regexScripts,
-  theme,
   displayCurrency,
   currencyRates,
   showMessageCostBar,
@@ -553,6 +503,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
   onToggleLosslessCn,
   onOpenMemoryPanel,
   onOpenModelPicker,
+  onOpenReadingSettings,
   onOpenBillingSettings,
   onRefreshCredits,
   onGoDiscover,
@@ -574,11 +525,17 @@ export const ChatView: React.FC<ChatViewProps> = ({
   const { appearance, customUrl, save: saveAppearance } = useChatAppearance(session?.id);
   const [headerToolsOpen, setHeaderToolsOpen] = useState(false);
   const [sessionCostOpen, setSessionCostOpen] = useState(false);
+  const [messageToolsFor, setMessageToolsFor] = useState<string | null>(null);
+  const chatScrollRef = useRef<HTMLDivElement>(null);
+  const followChat = useRef(true);
+  const composerRef = useComposerViewport();
   useEffect(() => {
     setChatDialog(null);
     setMessageInfo(undefined);
     setHeaderToolsOpen(false);
     setSessionCostOpen(false);
+    setMessageToolsFor(null);
+    followChat.current = true;
   }, [session?.id]);
   const emptyImportInputRef = useRef<HTMLInputElement | null>(null);
   const [editingMsgId, setEditingMsgId] = useState<string | null>(null);
@@ -595,7 +552,16 @@ export const ChatView: React.FC<ChatViewProps> = ({
   const headerRef = useRef<HTMLElement | null>(null);
   const headerMoreRef = useRef<HTMLButtonElement | null>(null);
   const sessionCostRef = useRef<HTMLDivElement | null>(null);
-  const scrollEndRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!messageToolsFor) return;
+    const closeOutside = (event: PointerEvent) => {
+      const message = (event.target as Element).closest("[data-message-id]");
+      if (message?.getAttribute("data-message-id") !== messageToolsFor) setMessageToolsFor(null);
+    };
+    document.addEventListener("pointerdown", closeOutside);
+    return () => document.removeEventListener("pointerdown", closeOutside);
+  }, [messageToolsFor]);
 
   useEffect(() => {
     if (!isStreaming) {
@@ -644,6 +610,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
   const avatarUrl = useAssetUrl(card?.avatarAssetId);
   const defaultBgUrl = useAssetUrl(card?.backgroundAssetId);
   const bgUrl = customUrl || defaultBgUrl;
+  const hasBackground = Boolean(bgUrl && (appearance?.enabled ?? true));
   const details = messages.find((message) => message.id === messageInfo?.id);
   const detailSwipe = details?.swipes[details.activeSwipeIndex] ?? details?.swipes[0];
 
@@ -664,12 +631,14 @@ export const ChatView: React.FC<ChatViewProps> = ({
   );
 
   useEffect(() => {
-    scrollEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
-  }, [sortedMessages.length, isStreaming, Boolean(lastGenError)]);
+    const scroll = chatScrollRef.current;
+    if (scroll && followChat.current) scroll.scrollTop = scroll.scrollHeight;
+  }, [session?.id, sortedMessages.length, isStreaming, streamingText, streamingThinking, lastGenError]);
 
   const handleSubmit = (overrideText?: string) => {
     const trimmed = (overrideText ?? draft).trim();
     if (!trimmed || isStreaming) return;
+    followChat.current = true;
     if (!overrideText) setDraft("");
     onSendMessage(trimmed, preferredSpeakerId || undefined);
   };
@@ -737,7 +706,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
 
   return (
     <div className="flex-1 min-w-0 h-full flex flex-col relative overflow-hidden">
-      {bgUrl && (appearance?.enabled ?? true) && (
+      {bgUrl && hasBackground && (
         <img
           src={bgUrl}
           alt=""
@@ -1474,8 +1443,15 @@ export const ChatView: React.FC<ChatViewProps> = ({
       </header>
 
       {/* Main Long-Form Reading Stream */}
-      <div className="flex-1 overflow-y-auto px-3 sm:px-6 py-6 relative z-[1]">
-        <div className="max-w-[760px] mx-auto space-y-5 pb-8">
+      <div
+        ref={chatScrollRef}
+        onScroll={event => {
+          const { scrollHeight, scrollTop, clientHeight } = event.currentTarget;
+          followChat.current = scrollHeight - scrollTop - clientHeight < 80;
+        }}
+        className="flex-1 min-h-0 overflow-y-auto px-3 sm:px-6 py-6 relative z-[1]"
+      >
+        <div className="chat-reading-column chat-reader mx-auto pb-2" data-chat-background={hasBackground}>
           {sortedMessages.map((msg, msgIdx) => {
             const activeSwipe = msg.swipes[msg.activeSwipeIndex] || msg.swipes[0];
             if (!activeSwipe) return null;
@@ -1483,6 +1459,10 @@ export const ChatView: React.FC<ChatViewProps> = ({
             const isEditing = editingMsgId === msg.id;
             const isLastMessage = msgIdx === sortedMessages.length - 1;
             const speakerCard = msg.speakerCardId ? cardMap.get(msg.speakerCardId) : card;
+            const previous = sortedMessages[msgIdx - 1];
+            const showSpeakerAvatar = !previous || previous.role !== msg.role ||
+              (previous.speakerCardId || card.id) !== (msg.speakerCardId || card.id) ||
+              previous.speakerName !== msg.speakerName;
             const displayName = isUser
               ? msg.speakerName || activePersona?.name || "旅人"
               : msg.speakerName || speakerCard?.name || card.name;
@@ -1505,83 +1485,66 @@ export const ChatView: React.FC<ChatViewProps> = ({
               <article
                 key={msg.id}
                 {...messagePress.bind<HTMLElement>(showMessage, true)}
-                className={`group rounded-2xl border px-4 sm:px-6 py-4 sm:py-5 transition-colors anim-msg-enter ${
-                  isUser ? "ml-6 sm:ml-14" : ""
-                }`}
-                style={{
-                  background: isUser ? "var(--surface-2)" : "var(--surface)",
-                  borderColor: "var(--border)",
-                  boxShadow: isUser ? "none" : "var(--shadow-sm)",
+                data-message-id={msg.id}
+                data-tools-open={messageToolsFor === msg.id}
+                data-message-role={msg.role}
+                className={isUser ? "chat-message player-message anim-msg-enter" : "chat-message anim-msg-enter"}
+                onKeyDown={(event) => {
+                  if (event.key === "Escape" && messageToolsFor === msg.id) {
+                    setMessageToolsFor(null);
+                    event.currentTarget.querySelector<HTMLButtonElement>(".message-more")?.focus();
+                  }
                 }}
               >
-                {/* Author + Action Bar */}
-                <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <button type="button" onClick={showMessage} aria-label={t(`查看 ${displayName} 的消息与头像`, `View message and avatar for ${displayName}`)}>
-                      <SmallAvatar
-                        assetId={isUser ? undefined : speakerCard?.avatarAssetId}
-                        name={displayName}
-                        isWorld={!isUser && speakerCard?.cardKind === "world"}
-                      />
-                    </button>
-                    <span
-                      className="t-card-title wrap-break-word"
-                      style={{ color: isUser ? "var(--accent)" : "var(--text)" }}
+                <div className="message-heading flex flex-wrap items-center justify-between gap-x-2">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <button
+                      type="button"
+                      onClick={showMessage}
+                      className={isUser ? "message-author player-author" : "message-author"}
+                      aria-label={t("查看 " + displayName + " 的消息与头像", "View message and avatar for " + displayName)}
                     >
-                      {displayName}
-                    </span>
+                      {!isUser && showSpeakerAvatar && (
+                        <SmallAvatar assetId={speakerCard?.avatarAssetId} name={displayName}
+                          isWorld={speakerCard?.cardKind === "world"} size="message" />
+                      )}
+                      <span className="wrap-anywhere">{displayName}</span>
+                    </button>
                     {!isUser && speakerCard?.cardKind === "world" && (
-                      <span
-                        className="t-meta px-1.5 py-0.5 rounded-full shrink-0"
-                        style={{ background: "var(--accent-soft)", color: "var(--accent)" }}
-                      >
-                        {t("大世界旁白", "Narrator")}
-                      </span>
+                      <span className="t-meta text-[var(--muted)]">{t("旁白", "Narrator")}</span>
                     )}
-                    <span className="t-meta-detail shrink-0" style={{ color: "var(--muted)" }}>
-                      #{msg.seq + 1}
-                    </span>
+                    <span className="t-meta shrink-0 text-[var(--muted)]">#{msg.seq + 1}</span>
                   </div>
-
-                  {/* Conversation Tree Controls */}
-                  <div className="flex items-center gap-0.5 opacity-80 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
-                    {!isUser && msg.swipes.length > 1 && (
-                      <div
-                        className="inline-flex items-center gap-0.5 mr-1 px-1 py-0.5 rounded-lg t-meta-detail"
-                        style={{ background: "var(--surface-2)", color: "var(--text-2)" }}
-                      >
-                        <button
-                          type="button"
-                          onClick={() => onSwipe(msg.id, -1)}
-                          className="p-0.5 hover:text-[var(--accent)] cursor-pointer"
-                          title={t("上一个版本", "Previous version")}
-                        >
-                          <ChevronLeft className="w-3.5 h-3.5" />
-                        </button>
-                        <span className="px-1 tabular-nums">
-                          {msg.activeSwipeIndex + 1}/{msg.swipes.length}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => onSwipe(msg.id, 1)}
-                          className="p-0.5 hover:text-[var(--accent)] cursor-pointer"
-                          title={t("下一个版本", "Next version")}
-                        >
-                          <ChevronRight className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    )}
-
+                  <button
+                    type="button"
+                    className="message-more message-action"
+                    aria-label={t("更多消息操作", "More message actions")}
+                    aria-expanded={messageToolsFor === msg.id}
+                    aria-controls={"message-tools-" + msg.id}
+                    onClick={() => setMessageToolsFor(current => current === msg.id ? null : msg.id)}
+                  >
+                    <MoreHorizontal className="size-4" />
+                  </button>
+                  <div
+                    id={"message-tools-" + msg.id}
+                    role="group"
+                    aria-label={t("消息操作", "Message actions")}
+                    className="message-tools"
+                    onClick={event => {
+                      if ((event.target as Element).closest("button")) setMessageToolsFor(null);
+                    }}
+                  >
                     {!isUser && msg.seq > 0 && (
                       <button
                         type="button"
                         disabled={isStreaming}
                         onClick={() => onRegenerateMessage(msg.id)}
-                        className="p-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 cursor-pointer disabled:opacity-40"
+                        className="message-action"
                         style={{ color: "var(--text-2)" }}
-                        title="重 Roll 新版本 (Swipe)"
+                        title={t("重写", "Regenerate")}
                       >
                         <RefreshCw className="w-3.5 h-3.5" />
+                        <span>{t("重写", "Regenerate")}</span>
                       </button>
                     )}
 
@@ -1591,52 +1554,57 @@ export const ChatView: React.FC<ChatViewProps> = ({
                         setEditingMsgId(msg.id);
                         setEditBuffer(activeSwipe.content);
                       }}
-                      className="p-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 cursor-pointer"
+                      className="message-action"
                       style={{ color: "var(--text-2)" }}
-                      title="原地编辑"
+                      title={t("编辑", "Edit")}
                     >
                       <Pencil className="w-3.5 h-3.5" />
+                      <span>{t("编辑", "Edit")}</span>
                     </button>
 
                     <button
                       type="button"
                       onClick={() => onSaveCheckpoint(undefined, msg.id)}
-                      className="p-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 cursor-pointer"
+                      className="message-action"
                       style={{ color: "var(--accent)" }}
-                      title="将截至此楼的剧情存为存档点（随时可读档回到这里）"
+                      title={t("存档到此处", "Save checkpoint here")}
                     >
                       <BookmarkPlus className="w-3.5 h-3.5" />
+                      <span>{t("存档", "Checkpoint")}</span>
                     </button>
 
                     <button
                       type="button"
                       disabled={isStreaming}
                       onClick={showMessage}
-                      className="p-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 cursor-pointer"
+                      className="message-action"
                       style={{ color: "var(--text-2)" }}
                       title={t("从此处新开分支", "Branch from here")}
                     >
                       <GitBranch className="w-3.5 h-3.5" />
+                      <span>{t("分支", "Branch")}</span>
                     </button>
 
                     <button
                       type="button"
                       onClick={() => onTruncateAfter(msg.id)}
-                      className="p-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 cursor-pointer"
+                      className="message-action"
                       style={{ color: "var(--text-2)" }}
-                      title="截断此楼之后的后续楼层"
+                      title={t("剪切后续消息", "Trim following messages")}
                     >
                       <Scissors className="w-3.5 h-3.5" />
+                      <span>{t("剪切", "Trim")}</span>
                     </button>
 
                     <button
                       type="button"
                       onClick={() => onDeleteMessage(msg.id)}
-                      className="p-1.5 rounded-lg hover:bg-rose-500/10 cursor-pointer"
+                      className="message-action danger-hover"
                       style={{ color: "var(--danger)" }}
-                      title="删除此单楼"
+                      title={t("删除消息", "Delete message")}
                     >
                       <Trash2 className="w-3.5 h-3.5" />
+                      <span>{t("删除", "Delete")}</span>
                     </button>
                   </div>
                 </div>
@@ -1682,62 +1650,79 @@ export const ChatView: React.FC<ChatViewProps> = ({
                   </div>
                 ) : (
                   <>
-                    <div className="novel-prose">
+                    <div className={isUser ? "novel-prose player-prose" : "novel-prose"}>
                       {renderNovelParagraphs(transformed.cleanNarrative)}
                     </div>
 
                     {/* One-Tap Action Choices (extracted from numbered RPG options) */}
                     {!isUser && isLastMessage && !isStreaming && transformed.actionChoices.length > 0 && (
-                      <div className="mt-3.5 pt-3 border-t space-y-1.5" style={{ borderColor: "var(--border)" }}>
-                        <div className="t-note font-medium flex items-center gap-1" style={{ color: "var(--muted)" }}>
-                          <Sparkles className="w-3 h-3" style={{ color: "var(--accent)" }} />
-                          <span>{t("快捷行动 · 轻点发送，长按编辑", "Quick actions \u00b7 Tap to send, hold to edit")}</span>
-                        </div>
-                        <div className="flex flex-col gap-1.5">
+                      <div className="mt-4">
+                        <p className="t-meta text-[var(--muted)]">
+                          {t("快捷行动 · 轻点发送，长按编辑", "Quick actions · Tap to send, hold to edit")}
+                        </p>
+                        <ol className="mt-1">
                           {transformed.actionChoices.map((choice, cIdx) => {
                             const editChoice = () => {
                               setChoiceDraft(choice);
                               setChatDialog("choice");
                             };
                             return (
-                              <div key={cIdx} className="flex gap-1">
+                              <li key={cIdx} className="flex items-start gap-1">
                                 <button
                                   type="button"
                                   {...choicePress.bind<HTMLButtonElement>(editChoice)}
                                   onClick={(event) => {
                                     if (!choicePress.consumeClick(event)) handleSubmit(choice);
                                   }}
-                                  className="min-w-0 flex-1 select-none text-left px-3 py-2 rounded-xl border t-body cursor-pointer"
-                                  style={{ background: "var(--surface-2)", borderColor: "var(--border)" }}
+                                  className="action-choice min-w-0 flex-1 select-none text-left py-2 min-h-10 t-body cursor-pointer"
                                 >
-                                  <span className="font-semibold mr-1.5" style={{ color: "var(--accent)" }}>
-                                    {cIdx + 1}.
-                                  </span>
-                                  {choice}
+                                  <span aria-hidden="true" className="mr-2">—</span>{choice}
                                 </button>
-                                <button type="button" className="atelier-btn shrink-0 px-2" onClick={editChoice}
+                                <button type="button" className="message-action shrink-0" onClick={editChoice}
                                   aria-label={t(`编辑行动 ${cIdx + 1}`, `Edit action ${cIdx + 1}`)}>
                                   <Pencil className="h-3.5 w-3.5" />
                                 </button>
-                              </div>
+                              </li>
                             );
                           })}
-                        </div>
+                        </ol>
                       </div>
                     )}
 
                     {/* Shadow DOM Isolated Collapsible State Panel */}
                     {!isUser && transformed.stateBlocks.length > 0 && (
-                      <ShadowStatePanel
-                        blocks={transformed.stateBlocks}
-                        theme={theme}
-                        defaultOpen={msg.seq === 0}
-                      />
+                      <ShadowStatePanel blocks={transformed.stateBlocks} />
                     )}
                   </>
                 )}
 
-                {/* Minimalist Real Cost & Cache Savings Line */}
+                {!isUser && msg.swipes.length > 1 && (
+                  <div
+                    className="message-swipes flex items-center justify-end gap-1 t-meta tabular-nums text-[var(--muted)]"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => onSwipe(msg.id, -1)}
+                      className="message-action"
+                      title={t("上一个版本", "Previous version")}
+                    >
+                      <ChevronLeft className="w-3.5 h-3.5" />
+                    </button>
+                    <span className="px-1 tabular-nums">
+                      {msg.activeSwipeIndex + 1} / {msg.swipes.length}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => onSwipe(msg.id, 1)}
+                      className="message-action"
+                      title={t("下一个版本", "Next version")}
+                    >
+                      <ChevronRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                )}
+
+                {/* Per-message usage and cost */}
                 {!isUser && showMessageCostBar && activeSwipe.usage && (
                   <MessageCostBar
                     rawUsage={activeSwipe.usage}
@@ -1750,35 +1735,17 @@ export const ChatView: React.FC<ChatViewProps> = ({
             );
           })}
 
-          {/* Live Streaming Assistant Bubble with Real-Time Timer & Phase Indicator */}
+          {/* Live narrative */}
           {isStreaming && (
             <article
               data-live-streaming-card="true"
-              className="rounded-2xl border px-4 sm:px-6 py-4 sm:py-5 anim-msg-enter anim-streaming-glow"
-              style={{
-                background: "var(--surface)",
-                borderColor: "var(--accent)",
-              }}
+              className="chat-message anim-msg-enter"
             >
-              <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                <span className="t-note font-semibold flex items-center gap-2">
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" style={{ color: "var(--accent)" }} />
+              <div className="message-heading flex flex-wrap items-center justify-between gap-2">
+                <span className="message-author">
                   <span>{streamingSpeakerName || card.name}</span>
-                  <span
-                    className="t-meta font-mono px-1.5 py-0.5 rounded-md"
-                    style={{ background: "var(--surface-2)", color: "var(--muted)" }}
-                  >
-                    {activeApiPreset?.shortLabel || activeApiPreset?.model || "AI"}
-                  </span>
                 </span>
-                <span
-                  className="inline-flex items-center gap-1.5 t-meta-detail font-medium px-2 py-0.5 rounded-full tabular-nums"
-                  style={{ background: "var(--accent-soft)", color: "var(--accent)" }}
-                >
-                  <span
-                    className="w-1.5 h-1.5 rounded-full animate-pulse"
-                    style={{ background: "var(--accent)" }}
-                  />
+                <span className="t-meta tabular-nums text-[var(--muted)]">
                   {streamingText.length > 0
                     ? `流式输出中 · ${elapsedSec.toFixed(1)}s · ${streamingText.length} 字`
                     : streamingThinking.length > 0
@@ -1797,9 +1764,12 @@ export const ChatView: React.FC<ChatViewProps> = ({
                       {liveTrans.hiddenNotes.length > 0 && (
                         <HiddenNotesBlock notes={liveTrans.hiddenNotes} />
                       )}
-                      <div className="novel-prose">
-                        {renderNovelParagraphs(liveTrans.cleanNarrative || streamingText)}
-                      </div>
+                      {liveTrans.cleanNarrative.trim() && (
+                        <div className="novel-prose" data-live="true">
+                          {renderNovelParagraphs(liveTrans.cleanNarrative)}
+                        </div>
+                      )}
+                      {liveTrans.stateBlocks.length > 0 && <ShadowStatePanel blocks={liveTrans.stateBlocks} />}
                     </>
                   );
                 })()
@@ -1902,13 +1872,12 @@ export const ChatView: React.FC<ChatViewProps> = ({
               </div>
             )}
 
-          <div ref={scrollEndRef} />
         </div>
       </div>
 
-      {/* Bottom Floating Glass Composer + WeChat-Style Group Member Speak Bar */}
-      <div className="glass-bar border-t px-3 sm:px-6 py-2.5 shrink-0 z-10">
-        <div className="max-w-[760px] mx-auto space-y-2">
+      {/* Composer */}
+      <div className="chat-composer glass-bar border-t px-3 sm:px-6 py-2 shrink-0 z-10" data-chat-composer="true">
+        <div className="chat-reading-column mx-auto space-y-1">
           {/* Group Chat Speaker Selector Bar */}
           {session.isGroup && groupParticipants.length > 0 && (
             <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
@@ -1958,28 +1927,9 @@ export const ChatView: React.FC<ChatViewProps> = ({
             </div>
           )}
 
-          <button type="button" className="atelier-btn px-2.5 py-1 t-body"
-            aria-label={t("剧情控制", "Story direction")}
-            onClick={() => {
-              setDirectionDraft(session.storyDirection ?? "");
-              setDialogError("");
-              setChatDialog("story");
-            }}>
-            <SlidersHorizontal className="h-3.5 w-3.5" />
-            {t("剧情控制", "Story direction")}
-            {session.storyDirection && <span className="t-meta" style={{ color: "var(--accent)" }}>
-              {t("已启用", "On")}
-            </span>}
-          </button>
-          <div
-            className="flex items-end gap-2 rounded-2xl border px-3 py-2 transition-shadow focus-within:ring-2"
-            style={{
-              background: "var(--surface)",
-              borderColor: "var(--border-strong)",
-              boxShadow: "var(--shadow-sm)",
-            }}
-          >
+          <div className="chat-input-box">
             <textarea
+              ref={composerRef}
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               onKeyDown={(e) => {
@@ -1989,93 +1939,89 @@ export const ChatView: React.FC<ChatViewProps> = ({
                 }
               }}
               rows={2}
-              placeholder={
-                isStreaming
-                  ? `模型运行中（已耗时 ${elapsedSec.toFixed(1)}s），点右侧「停止」可中止…`
-                  : `以「${activePersona?.name || "旅人"}」的身份继续推进剧情…（Enter 发送，Shift+Enter 换行）`
-              }
-              className="flex-1 bg-transparent resize-none outline-none t-body max-h-40 py-1"
-              style={{ color: "var(--text)" }}
+              aria-label={t("你的下一步", "Your next move")}
+              placeholder={t("写下你的下一步……", "What do you do next?")}
+              className="chat-editor"
             />
-            {isStreaming ? (
-              <button
-                type="button"
-                onClick={onAbortStream}
-                className="atelier-btn px-3.5 py-2 t-body shrink-0 tabular-nums"
-                style={{
-                  background: "rgba(225,29,72,0.12)",
-                  borderColor: "rgba(225,29,72,0.3)",
-                  color: "var(--danger)",
-                }}
-              >
-                <Square className="w-3.5 h-3.5 fill-current" /> {t("停止", "Stop")} {elapsedSec.toFixed(0)}s
-              </button>
-            ) : (
-              <button
-                type="button"
-                disabled={!draft.trim()}
-                onClick={() => handleSubmit()}
-                className="atelier-btn atelier-btn-primary px-3.5 py-2 t-body shrink-0"
-              >
-                <Send className="w-3.5 h-3.5" /> {t("发送", "Send")}
-              </button>
-            )}
-          </div>
-
-          <div
-            className="px-1 flex flex-wrap items-center justify-between gap-y-1.5 gap-x-2 t-note"
-            style={{ color: "var(--muted)" }}
-          >
-            {/* 4-Tier Content Rating Selector synced across Chat / Studio / Plaza */}
-            <div
-              data-chat-rating-bar="true"
-              className="inline-flex items-center gap-1 rounded-full p-0.5 border max-w-full overflow-x-auto"
-              style={{
-                background: "var(--surface)",
-                borderColor: "var(--border)",
-              }}
-              title="切换全站内容尺度分级（同步影响对话回复、Furry 广场与 AI 润色）"
-            >
-              {CONTENT_RATING_OPTIONS.map((opt) => {
-                const active = contentRating === opt.id;
-                const activeBg =
-                  opt.caution
-                    ? "#e11d48"
-                    : opt.id === "18+"
-                    ? "#d97706"
-                    : "var(--accent)";
-                return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    onClick={() => onChangeContentRating(opt.id)}
-                    className="px-2 py-0.5 rounded-full t-body font-medium cursor-pointer transition-colors shrink-0"
-                    style={{
-                      background: active ? activeBg : "transparent",
-                      color: active ? "#ffffff" : "var(--text-2)",
-                    }}
-                    title={opt.desc}
-                  >
-                    {opt.shortLabel}
+            <div className="flex items-end justify-between gap-1">
+              <div className="flex flex-wrap items-center min-w-0">
+                <button type="button" className="composer-tool"
+                  title={t("剧情控制", "Story direction")}
+                  aria-label={t("剧情控制", "Story direction")}
+                  onClick={() => {
+                    setDirectionDraft(session.storyDirection ?? "");
+                    setDialogError("");
+                    setChatDialog("story");
+                  }}>
+                  <SlidersHorizontal className="size-[18px] shrink-0" />
+                  <span className="hidden min-[380px]:inline">{t("剧情控制", "Story direction")}</span>
+                  {session.storyDirection && <span className="size-1.5 rounded-full bg-[var(--accent)]" aria-hidden="true" />}
+                </button>
+                <button type="button" className="composer-tool" title={t("模型", "Model")}
+                  aria-label={t("模型", "Model")} onClick={onOpenModelPicker}>
+                  <SlidersHorizontal className="size-[18px] rotate-90" />
+                </button>
+                {onOpenMemoryPanel && (
+                  <button type="button" className="composer-tool" title={t("记忆", "Memory")}
+                    aria-label={t("记忆", "Memory")} onClick={onOpenMemoryPanel}>
+                    <Brain className="size-[18px]" />
                   </button>
-                );
-              })}
+                )}
+                <button type="button" className="composer-tool" title={t("阅读设置", "Reading settings")}
+                  aria-label={t("阅读设置", "Reading settings")} onClick={onOpenReadingSettings}>
+                  <BookOpen className="size-[18px]" />
+                </button>
+                <button type="button" className="composer-tool" title={t("上下文预览", "Context preview")}
+                  aria-label={t("上下文预览", "Context preview")} onClick={onToggleRight}>
+                  <PanelRight className="size-[18px]" />
+                </button>
+              </div>
+              {isStreaming ? (
+                <button
+                  type="button"
+                  onClick={onAbortStream}
+                  className="composer-send composer-stop"
+                  aria-label={t("停止生成", "Stop generating")}
+                  title={t("停止生成", "Stop generating")}
+                >
+                  <Square className="size-4 fill-current" />
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={!draft.trim()}
+                  onClick={() => handleSubmit()}
+                  className="composer-send"
+                  aria-label={t("发送", "Send")}
+                  title={t("发送", "Send")}
+                >
+                  <Send className="size-4" />
+                </button>
+              )}
             </div>
-
-            <div className="flex items-center gap-2.5 ml-auto min-w-0">
-              <span className="truncate hidden sm:inline max-w-[190px]">
-                {activeApiPreset?.apiKey
-                  ? `直连：${activeApiPreset.name}`
-                  : "未填 API Key"}
-              </span>
-              <button
-                type="button"
-                onClick={onToggleRight}
-                className="inline-flex items-center gap-1 hover:underline cursor-pointer shrink-0"
-              >
-                <SlidersHorizontal className="w-3 h-3" /> 上下文预览
-              </button>
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-x-2 t-meta text-[var(--muted)]">
+            <div data-chat-rating-bar="true" className="flex flex-wrap items-center gap-1"
+              role="group" aria-label={t("内容分级", "Content rating")}>
+              {CONTENT_RATING_OPTIONS.map(opt => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => onChangeContentRating(opt.id)}
+                  aria-pressed={contentRating === opt.id}
+                  className="composer-rating"
+                  data-caution={opt.caution || undefined}
+                  title={opt.desc}
+                >
+                  {opt.caution ? t("18+ 慎选", "18+ Caution") : opt.shortLabel}
+                </button>
+              ))}
             </div>
+            <span className="hidden sm:inline truncate">
+              {activeApiPreset?.apiKey
+                ? t("节点", "Endpoint") + " · " + activeApiPreset.name
+                : t("未填 API Key", "No API key")}
+            </span>
           </div>
         </div>
       </div>

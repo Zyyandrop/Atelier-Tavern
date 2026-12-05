@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import type {
   ApiPreset,
+  ReadingPreferences,
   ApiProtocol,
   CacheTtl,
   ContentRating,
@@ -63,11 +64,13 @@ import {
   resolveProviderBillingInfo,
 } from "../engine/billing";
 
-export type SettingsTab = "api" | "filter" | "backup";
+export type SettingsTab = "api" | "filter" | "backup" | "reading";
 
 interface SettingsModalProps {
   open: boolean;
   initialTab?: SettingsTab;
+  reading: ReadingPreferences;
+  onUpdateReading: (patch: Partial<ReadingPreferences>) => void;
   apiPresets: ApiPreset[];
   activePresetId: string;
   allowEnglishThinkingGlobal: boolean;
@@ -99,6 +102,8 @@ interface SettingsModalProps {
 export const SettingsModal: React.FC<SettingsModalProps> = ({
   open,
   initialTab = "api",
+  reading,
+  onUpdateReading,
   apiPresets,
   activePresetId,
   allowEnglishThinkingGlobal,
@@ -513,6 +518,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           </button>
           <button
             type="button"
+            onClick={() => setTab("reading")}
+            aria-pressed={tab === "reading"}
+            className="shell-tab pb-2.5 min-h-10 cursor-pointer"
+          >
+            {t("阅读", "Reading")}
+          </button>
+          <button
+            type="button"
             onClick={() => setTab("filter")}
             className="pb-2.5 border-b-2 inline-flex items-center gap-1.5 cursor-pointer"
             style={{
@@ -537,6 +550,48 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
         {/* Content */}
         <div className="flex-1 overflow-y-auto p-5">
+          {tab === "reading" && (
+            <section aria-label={t("阅读设置", "Reading settings")} className="space-y-4">
+              <h3 className="t-title">{t("聊天正文", "Chat text")}</h3>
+              <div className="grid gap-3 sm:grid-cols-3">
+                <label className="flex min-w-0 flex-col gap-1">
+                  <span>{t("正文字体", "Font")}</span>
+                  <select className="atelier-input min-h-10 px-2 py-1.5" value={reading.readingFont}
+                    onChange={event => onUpdateReading({ readingFont: event.currentTarget.value as ReadingPreferences["readingFont"] })}>
+                    <option value="serif">{t("宋体", "Serif")}</option>
+                    <option value="wenkai">{t("文楷", "WenKai")}</option>
+                    <option value="sans">{t("黑体", "Sans serif")}</option>
+                  </select>
+                </label>
+                <label className="flex min-w-0 flex-col gap-1">
+                  <span>{t("正文字号", "Text size")}</span>
+                  <select className="atelier-input min-h-10 px-2 py-1.5" value={reading.readingSize}
+                    onChange={event => onUpdateReading({ readingSize: Number(event.currentTarget.value) as ReadingPreferences["readingSize"] })}>
+                    <option value={16}>{t("小 · 16", "Small · 16")}</option>
+                    <option value={17}>{t("中 · 17", "Medium · 17")}</option>
+                    <option value={18.5}>{t("大 · 18.5", "Large · 18.5")}</option>
+                    <option value={20}>{t("特大 · 20", "Extra large · 20")}</option>
+                  </select>
+                </label>
+                <label className="flex min-w-0 flex-col gap-1">
+                  <span>{t("正文行宽", "Line width")}</span>
+                  <select className="atelier-input min-h-10 px-2 py-1.5" value={reading.readingWidth}
+                    onChange={event => onUpdateReading({ readingWidth: Number(event.currentTarget.value) as ReadingPreferences["readingWidth"] })}>
+                    <option value={34}>{t("窄 · 34em", "Narrow · 34em")}</option>
+                    <option value={38}>{t("中 · 38em", "Medium · 38em")}</option>
+                    <option value={46}>{t("宽 · 46em", "Wide · 46em")}</option>
+                  </select>
+                </label>
+              </div>
+              <div className="px-4 py-4 rounded-lg bg-[var(--surface-2)]">
+                <p className="t-meta mb-2 text-[var(--muted)]">{t("预览", "Preview")}</p>
+                <div className="chat-reading-column novel-prose mx-auto">
+                  <p>{t("雨停了。邮差推开窗，听见末班渡船的铃声越过了堤岸。",
+                    "The rain had stopped. The postman opened the window and heard the last ferry’s bell carry over the seawall.")}</p>
+                </div>
+              </div>
+            </section>
+          )}
           {/* API TAB */}
           {tab === "api" && (
             <div className="space-y-4">

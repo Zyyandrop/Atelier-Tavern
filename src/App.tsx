@@ -12,6 +12,7 @@ import { ensureSeedData } from "./db/seed";
 import type {
   ApiPreset,
   AppSettings,
+  ReadingPreferences,
   AssembledPromptPreview,
   CardExportProtectionOptions,
   CharacterCard,
@@ -84,6 +85,19 @@ import { buildWorkshopExportTags } from "./engine/workshop-tags";
 export function App() {
   const [ready, setReady] = useState(false);
   const [settings, setSettings] = useState<AppSettings | null>(null);
+  const savedFont = settings?.readingFont;
+  const savedSize = settings?.readingSize;
+  const savedWidth = settings?.readingWidth;
+  const readingFont = savedFont === "wenkai" || savedFont === "sans" ? savedFont : "serif";
+  const readingSize = savedSize === 16 || savedSize === 18.5 || savedSize === 20 ? savedSize : 17;
+  const readingWidth = savedWidth === 34 || savedWidth === 46 ? savedWidth : 38;
+  const reading: ReadingPreferences = { readingFont, readingSize, readingWidth };
+  useEffect(() => {
+    const root = document.documentElement;
+    root.dataset.proseFont = readingFont;
+    root.style.setProperty("--prose-size", readingSize + "px");
+    root.style.setProperty("--prose-measure", readingWidth + "em");
+  }, [readingFont, readingSize, readingWidth]);
   const [cards, setCards] = useState<CharacterCard[]>([]);
   const [sessions, setSessions] = useState<ChatSession[]>([]);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -593,9 +607,12 @@ export function App() {
 
   const updateSettings = async (patch: Partial<AppSettings>) => {
     if (!settings) return;
-    const next: AppSettings = { ...settings, ...patch };
-    await db.settings.put(next);
-    setSettings(next);
+    await db.transaction("rw", db.settings, async () => {
+      if (!(await db.settings.update("singleton", patch))) {
+        await db.settings.put({ ...settings, ...patch });
+      }
+    });
+    setSettings(current => current && { ...current, ...patch });
     if (patch.theme) document.documentElement.dataset.theme = patch.theme;
   };
 
@@ -1696,7 +1713,7 @@ export function App() {
   }
 
   return (
-    <div className="h-full w-full flex flex-col lg:flex-row overflow-hidden relative atelier-bg">
+    <div className="app-shell h-full w-full flex flex-col lg:flex-row overflow-hidden relative atelier-bg">
       {/* Desktop Left Sidebar */}
       {!leftCollapsed && (
         <div className="hidden lg:block w-[285px] shrink-0 h-full">
@@ -1862,7 +1879,6 @@ export function App() {
           activePersona={activePersona}
           activeApiPreset={activeApiPreset}
           regexScripts={chatDisplayRegex}
-          theme={settings?.theme || "light"}
           displayCurrency={settings?.displayCurrency || "EUR"}
           currencyRates={settings?.currencyRates || DEFAULT_CURRENCY_RATES}
           showMessageCostBar={settings?.showMessageCostBar ?? true}
@@ -1954,6 +1970,10 @@ export function App() {
           }}
           onOpenMemoryPanel={() => openInspectorOnTab("memory")}
           onOpenModelPicker={() => setModelPickerOpen(true)}
+          onOpenReadingSettings={() => {
+            setSettingsTab("reading");
+            setSettingsOpen(true);
+          }}
           onOpenBillingSettings={() => {
             setSettingsTab("api");
             setSettingsOpen(true);
@@ -2488,6 +2508,8 @@ export function App() {
       <SettingsModal
         open={settingsOpen}
         initialTab={settingsTab}
+        reading={reading}
+        onUpdateReading={updateSettings}
         apiPresets={apiPresets}
         activePresetId={settings?.activePresetId || ""}
         allowEnglishThinkingGlobal={settings?.allowEnglishThinkingGlobal ?? true}

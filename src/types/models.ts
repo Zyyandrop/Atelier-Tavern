@@ -435,7 +435,13 @@ export interface ChatSession {
   updatedAt: number;
 }
 
-export interface AppSettings {
+export interface ReadingPreferences {
+  readingFont: "serif" | "wenkai" | "sans";
+  readingSize: 16 | 17 | 18.5 | 20;
+  readingWidth: 34 | 38 | 46;
+}
+
+export interface AppSettings extends Partial<ReadingPreferences> {
   id: "singleton";
   theme: ThemeMode;
   activePresetId: string;
