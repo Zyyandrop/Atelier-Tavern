@@ -1,6 +1,6 @@
 import { ChatDialog } from "./ChatDialog";
 import { useUiLanguage } from "./UiLanguage";
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowRightLeft,
   BookOpen,
@@ -15,6 +15,7 @@ import {
   Loader2,
   Lock,
   Menu,
+  MoreHorizontal,
   PanelLeftOpen,
   PenLine,
   Play,
@@ -22,12 +23,10 @@ import {
   RotateCcw,
   Share2,
   ShieldCheck,
-  Sparkles,
   Square,
   Trash2,
   Unlock,
   Upload,
-  Wand2,
   X,
 } from "lucide-react";
 import type {
@@ -131,10 +130,10 @@ const HIDDEN_STATE_TEMPLATE = `<hidden_state>
   </div>
 </div>
 <style>
-  .stat-panel { font-size: 12px; }
+  .stat-panel { font-size: 13px; }
   .stat-head { display:flex; justify-content:space-between; font-weight:600; opacity:.8; margin-bottom:8px; padding-bottom:6px; border-bottom:1px solid rgba(128,128,160,.25); }
   .stat-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:8px 12px; }
-  .stat-grid label { display:block; font-size:11px; opacity:.62; }
+  .stat-grid label { display:block; font-size:12.5px; opacity:.62; }
 </style>
 </hidden_state>`;
 
@@ -189,6 +188,15 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
   onOpenFbMigrate,
   onNotify,
 }) => {
+  const studioMenu = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    const dismiss = (event: PointerEvent) => {
+      const menu = studioMenu.current;
+      if (menu?.open && !menu.contains(event.target as Node)) menu.open = false;
+    };
+    document.addEventListener("pointerdown", dismiss);
+    return () => document.removeEventListener("pointerdown", dismiss);
+  }, []);
   const [selectedCardId, setSelectedCardId] = useState<string>(cards[0]?.id || "");
   const { t } = useUiLanguage();
   const [subTab, setSubTab] = useState<"base" | "script" | "lorebook">("base");
@@ -307,7 +315,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
     if (!card) return;
     if (!activeApiPreset || (presetNeedsApiKey(activeApiPreset) && !activeApiPreset.apiKey.trim())) {
       setPolishError(
-        "请先在「设置 → API 与计费」填入 API Key（本地 Ollama 可留空）；或直接点下方「离线套用大师骨架」零消耗生成四段式架构！"
+        t("请配置 API 密钥，或使用本地 Ollama 和离线模板。", "Set an API key, or use local Ollama or the offline template.")
       );
       return;
     }
@@ -315,7 +323,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
     polishAbortRef.current = ctrl;
     setPolishing(true);
     setPolishChars(0);
-    setPolishStatus("正在将内置 FurryBar 大师架构规范注入模型…");
+    setPolishStatus(t("正在准备润色请求…", "Preparing the polish request…"));
     setPolishError(null);
     setPolishPreview(null);
     try {
@@ -338,7 +346,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
       setApplySuggestedLorebooks(Boolean(res.suggestedLorebooks?.length));
       const brief = formatUsageBriefText(res.usage, displayCurrency, currencyRates);
       onNotify(
-        `AI 大师架构润色完成${brief ? `（${brief}）` : ""}，请预览后一键应用！`
+        t("润色完成" + (brief ? `（${brief}）` : "") + "，可预览后应用。", "Polish complete" + (brief ? `（${brief}）` : "") + ". Preview the changes before applying.")
       );
     } catch (err: unknown) {
       if ((err as { name?: string })?.name !== "AbortError") {
@@ -357,7 +365,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
     setPolishError(null);
     setPolishPreview(scaffold);
     setApplySuggestedLorebooks(Boolean(scaffold.suggestedLorebooks?.length));
-    onNotify("已离线生成四段式大师架构骨架与世界书种子，点「一键应用」即可微调！");
+    onNotify(t("已离线生成模板和世界书草稿。", "Created a template and lorebook draft offline."));
   };
 
   const handleApplyPolish = () => {
@@ -392,8 +400,8 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
     setSubTab("script");
     onNotify(
       addedLoreCount > 0
-        ? `已应用大师级四段式架构 + 写入 ${addedLoreCount} 条模块化世界书（顶部随时可撤销）！`
-        : "已将 AI 润色与大师级四段式架构应用到角色卡（顶部随时可撤销）！"
+        ? t("已应用模板并添加 " + (addedLoreCount) + " 条世界书，可撤销。", "Applied the template and added " + (addedLoreCount) + " lorebook entries. You can undo it.")
+        : t("已应用润色和模板，可撤销。", "Applied the polish and template. You can undo it.")
     );
   };
 
@@ -461,32 +469,17 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
           )}
           <Feather className="w-4 h-4 shrink-0" style={{ color: "var(--accent)" }} />
           <div>
-            <h1 className="t-display">长篇剧本与 Furry 创作站</h1>
-            <div className="t-note" style={{ color: "var(--muted)" }}>
-              <span className="inline-block">
-                <strong style={{ color: "var(--accent)" }}>{stats.chars.toLocaleString()}</strong>{" "}
-                {t("字", "characters")} · {t("约", "approx.")} {stats.tokens.toLocaleString()} tokens
-              </span>{" · "}
-              <span className="inline-block">{t("自动保存草稿", "Drafts autosave")}</span>
-            </div>
+            <h1 className="t-display">{t("长篇剧本与 Furry 创作站", "Furry Writing Studio")}</h1>
+            <p className="t-meta-detail text-[var(--muted)]">
+              {t(
+                "不限字数 · 已写 " + stats.chars.toLocaleString() + " 字（约 " + stats.tokens.toLocaleString() + " tokens）· 自动保存",
+                "No length limit · " + stats.chars.toLocaleString() + " characters (about " + stats.tokens.toLocaleString() + " tokens) · Autosaved",
+              )}
+            </p>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
-          <button
-            type="button"
-            data-open-fb-migrate-btn="true"
-            onClick={onOpenFbMigrate}
-            className="atelier-btn px-2.5 py-1.5 t-body"
-            style={{
-              background: "var(--accent-soft)",
-              borderColor: "var(--accent-border)",
-              color: "var(--accent)",
-            }}
-            title="把 FurryBar 原卡内容一股脑粘贴进来，由 AI 或本地开源模型一键无损拆分成标准角色卡与世界书"
-          >
-            <ArrowRightLeft className="w-3.5 h-3.5" /> FB → TA 迁移
-          </button>
+        <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={async () => {
@@ -494,81 +487,85 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
               setSelectedCardId(created.id);
               setSubTab("base");
             }}
-            className="atelier-btn px-2.5 py-1.5 t-body"
+            className="atelier-btn min-h-10 px-3 t-body"
+            title={t("新建角色卡", "Create a character card")}
           >
-            <Plus className="w-3.5 h-3.5" /> 新建兽人角色
-          </button>
-          <button
-            type="button"
-            onClick={async () => {
-              const created = await onCreateCard("world");
-              setSelectedCardId(created.id);
-              setSubTab("base");
-            }}
-            className="atelier-btn px-2.5 py-1.5 t-body"
-          >
-            <Globe2 className="w-3.5 h-3.5" /> 新建大世界卡
+            <Plus className="size-4" /> {t("新建", "New")}
           </button>
           {card && (
-            <>
-              {!isSealedCard(card) && (
+            <button type="button" onClick={() => onPlayCard(card)} className="atelier-btn atelier-btn-primary min-h-10 px-3 t-body">
+              <Play className="size-4" /> {t("立即开玩", "Play")}
+            </button>
+          )}
+          <details
+            ref={studioMenu}
+            className="relative"
+            onKeyDown={(event) => {
+              if (event.key === "Escape" && event.currentTarget.open) {
+                event.stopPropagation();
+                event.currentTarget.open = false;
+                event.currentTarget.querySelector("summary")?.focus();
+              }
+            }}
+          >
+            <summary data-studio-more="true" className="atelier-btn min-h-10 list-none px-3 t-body">
+              <MoreHorizontal className="size-4" /> {t("更多", "More")}
+            </summary>
+            <div
+              className="modal-surface absolute right-0 z-30 mt-1 grid w-56 gap-1 border p-1.5"
+              onClick={(event) => {
+                if ((event.target as Element).closest("button") && studioMenu.current) studioMenu.current.open = false;
+              }}
+            >
+              <button type="button" data-open-fb-migrate-btn="true" onClick={onOpenFbMigrate}
+                className="studio-menu-action" title={t("粘贴 FurryBar 原卡，由 AI 或本地模型整理为 AT 角色卡和世界书。", "Paste the original FurryBar card to organize it and its lorebook using AI or a local model.")}>
+                <ArrowRightLeft className="size-4" /> {t("FurryBar → AT", "FurryBar → AT")}
+              </button>
+              <button type="button" className="studio-menu-action" onClick={async () => {
+                const created = await onCreateCard("world");
+                setSelectedCardId(created.id);
+                setSubTab("base");
+              }}>
+                <Globe2 className="size-4" /> {t("新建世界卡", "New world card")}
+              </button>
+              {card && (
                 <>
-                  <button
-                    type="button"
-                    data-ai-polish-open="true"
-                    onClick={() => {
-                      setPolishModel(activeApiPreset?.model || "anthropic/claude-sonnet-5.5");
-                      setPolishOpen((v) => !v);
-                    }}
-                    className="atelier-btn px-2.5 py-1.5 t-body"
-                    style={{
-                      background: polishOpen ? "var(--accent)" : "var(--accent-soft)",
-                      borderColor: "var(--accent-border)",
-                      color: polishOpen ? "#ffffff" : "var(--accent)",
-                    }}
-                  >
-                    <PenLine className="w-3.5 h-3.5" /> AI 润色/生态适配
-                  </button>
-                  {undoSnapshot && undoSnapshot.id === card.id && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onSaveCard({ ...undoSnapshot, updatedAt: Date.now() });
-                        setUndoSnapshot(null);
-                        onNotify("已撤销上次 AI 润色，恢复原角色卡设定。");
-                      }}
-                      className="atelier-btn px-2.5 py-1.5 t-body"
-                    >
-                      <RotateCcw className="w-3.5 h-3.5" /> 撤销润色
-                    </button>
+                  {!isSealedCard(card) && (
+                    <>
+                      <button type="button" data-ai-polish-open="true" className="studio-menu-action"
+                        aria-expanded={polishOpen} onClick={() => {
+                          setPolishModel(activeApiPreset?.model || "anthropic/claude-sonnet-5.5");
+                          setPolishOpen(v => !v);
+                        }}>
+                        <PenLine className="size-4" /> {t("AI 润色与适配", "AI polish and adaptation")}
+                      </button>
+                      {undoSnapshot && undoSnapshot.id === card.id && (
+                        <button type="button" className="studio-menu-action" onClick={() => {
+                          onSaveCard({ ...undoSnapshot, updatedAt: Date.now() });
+                          setUndoSnapshot(null);
+                          onNotify(t("已恢复润色前的设定。", "Restored the card before polishing."));
+                        }}>
+                          <RotateCcw className="size-4" /> {t("撤销润色", "Undo polish")}
+                        </button>
+                      )}
+                      <button type="button" data-open-publish-btn="true" className="studio-menu-action" onClick={() => {
+                        setPublishPrivacyConfirmed(false);
+                        setPublishPrivacyChecked(false);
+                        setPublishOpen(true);
+                      }}>
+                        <Share2 className="size-4" /> {t("发布与导出", "Publish & export")}
+                      </button>
+                    </>
                   )}
-                  <button
-                    type="button"
-                    data-open-publish-btn="true"
-                    onClick={() => {
-                      setPublishPrivacyConfirmed(false);
-                      setPublishPrivacyChecked(false);
-                      setPublishOpen(true);
-                    }}
-                    className="atelier-btn px-2.5 py-1.5 t-body"
-                  >
-                    <Share2 className="w-3.5 h-3.5" /> {t("发布与导出", "Publish & export")}
+                  <button type="button" className="studio-menu-action"
+                    title={card.seriesName}
+                    onClick={() => setSeriesDialog({ cardId: card.id, name: card.seriesName ?? "" })}>
+                    <Layers className="size-4" /> {t("角色卡系列", "Card series")}
                   </button>
                 </>
               )}
-              <button type="button" className="atelier-btn px-2.5 py-1.5 t-body"
-                onClick={() => setSeriesDialog({ cardId: card.id, name: card.seriesName ?? "" })}>
-                <Layers className="h-3.5 w-3.5" /> {card.seriesName || t("角色卡系列", "Card series")}
-              </button>
-              <button
-                type="button"
-                onClick={() => onPlayCard(card)}
-                className="atelier-btn atelier-btn-primary px-3 py-1.5 t-body"
-              >
-                <Play className="w-3.5 h-3.5 fill-current" /> 立即开玩
-              </button>
-            </>
-          )}
+            </div>
+          </details>
         </div>
       </header>
 
@@ -611,7 +608,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                   <div className="flex items-center gap-1 mt-0.5 t-meta" style={{ color: "var(--muted)" }}>
                     <span>
                       {cSealed
-                        ? "🔒 Lv.1 保护卡"
+                        ? t("一级保护卡", "Level 1 protected card")
                         : c.cardKind === "world"
                         ? "大世界卡"
                         : c.species || "角色卡"}
@@ -713,17 +710,17 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
             {polishOpen && (
               <div
                 data-ai-polish-panel="true"
-                className="border-b px-4 sm:px-6 py-3.5 space-y-3 md:min-h-0 md:max-h-[62vh] md:shrink md:overflow-y-auto"
+                className="editor-form border-b px-4 sm:px-6 py-3.5 space-y-3 md:min-h-0 md:max-h-[62vh] md:shrink md:overflow-y-auto"
                 style={{ background: "var(--surface-2)", borderColor: "var(--border)" }}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <div className="t-title flex items-center gap-1.5">
-                      <Wand2 className="w-3.5 h-3.5" style={{ color: "var(--accent)" }} />
-                      <span>AI 角色卡润色与 FurryBar 大师架构适配（当前卡：{card.name}）</span>
+                      <PenLine className="w-3.5 h-3.5" style={{ color: "var(--accent)" }} />
+                      <span>{t("润色与适配", "Polish and adapt")} · {card.name}</span>
                     </div>
                     <div className="t-note mt-0.5" style={{ color: "var(--muted)" }}>
-                      已内置「四段式标杆架构」（隐藏导演推演+Body Check防人化+分镜+记忆归档 → &lt;small&gt;进度条状态栏 → 剧情演绎 → 六维选项），失败时自动学习并修复，生成后只需微调细节
+                      {t("可按内置四段式模板重写，也可只润色文字。", "Rewrite with the four-part template or polish the prose.")}
                     </div>
                   </div>
                   <button
@@ -757,7 +754,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                           polishOptions.mode === "master_blueprint" ? "#fff" : "var(--text-2)",
                       }}
                     >
-                      大师级四段式重塑（内置标杆范本）
+                      {t("四段式重塑", "Four-part rewrite")}
                     </button>
                     <button
                       type="button"
@@ -771,7 +768,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                         color: polishOptions.mode === "light_polish" ? "#fff" : "var(--text-2)",
                       }}
                     >
-                      轻量文笔润色
+                      {t("轻量润色", "Light polish")}
                     </button>
                   </div>
 
@@ -782,8 +779,8 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                     style={{ color: "var(--accent)" }}
                   >
                     {showBlueprintInspector
-                      ? "收起内置范本与额外参考例"
-                      : "查看内置大师规范 / 粘贴额外参考例 ▾"}
+                      ? t("收起参考", "Hide references")
+                      : t("查看参考", "Show references")}
                   </button>
                 </div>
 
@@ -794,7 +791,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                   >
                     <div>
                       <div className="font-semibold mb-1" style={{ color: "var(--text)" }}>
-                        软件内置学习规范（自动传给 AI + 失败自愈兜底）：
+                        {t("内置模板", "Built-in template")}
                       </div>
                       <pre
                         className="p-2 rounded-lg border max-h-36 overflow-y-auto whitespace-pre-wrap font-sans leading-relaxed"
@@ -809,7 +806,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                     </div>
                     <div className="space-y-1">
                       <label className="font-semibold block" style={{ color: "var(--text)" }}>
-                        额外参考范例（可选，若你还想让 AI 参考另一份自定义写法可贴在这里）：
+                        {t("其他参考（选填）", "Additional reference (optional)")}
                       </label>
                       <textarea
                         rows={3}
@@ -820,7 +817,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                             extraReferenceExample: e.target.value,
                           }))
                         }
-                        placeholder="可留空（默认已内置你的四段式大师范本规范）…"
+                        placeholder={t("粘贴你想参考的写法", "Paste a writing sample")}
                         className="atelier-input w-full p-2 t-body"
                       />
                     </div>
@@ -959,16 +956,18 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                         onClick={handleOfflineMasterScaffold}
                         className="atelier-btn px-3 py-1.5 t-body shrink-0"
                         style={{ borderColor: "var(--accent-border)", color: "var(--accent)" }}
-                        title="零消耗离线直接生成四段式大师架构骨架与核心世界书种子，方便你直接微调"
+                        title={t("离线生成四段式模板与世界书草稿。", "Create a four-part template and lorebook draft offline.")}
                       >
-                        <Sparkles className="w-3.5 h-3.5" /> 离线套用大师骨架
+                        <BookOpen className="w-3.5 h-3.5" />
+ {t("离线套用", "Apply offline")}
                       </button>
                       <button
                         type="button"
                         onClick={handleRunAiPolish}
                         className="atelier-btn atelier-btn-primary px-3.5 py-1.5 t-body shrink-0"
                       >
-                        <Wand2 className="w-3.5 h-3.5" /> AI 按大师架构重塑
+                        <PenLine className="w-3.5 h-3.5" />
+ {t("开始适配", "Start adapting")}
                       </button>
                     </>
                   )}
@@ -1031,7 +1030,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                           onClick={handleApplyPolish}
                           className="atelier-btn atelier-btn-primary px-3 py-1 t-body"
                         >
-                          一键应用到当前角色卡
+                          {t("应用到角色卡", "Apply to card")}
                         </button>
                       </div>
                     </div>
@@ -1111,11 +1110,11 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
             </div>
 
             <div className="flex-1 p-4 sm:p-6 md:overflow-y-auto">
-              <div className="max-w-[820px] mx-auto space-y-5 pb-12">
+              <div className="editor-form max-w-[820px] mx-auto space-y-5 pb-12">
                 {/* 1. BASE TAB */}
                 {subTab === "base" && (
                   <>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                       <label className="space-y-1">
                         <span className="t-note font-medium" style={{ color: "var(--muted)" }}>
                           角色 / 大世界名称
@@ -1272,7 +1271,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                       style={{ background: "var(--surface-2)", borderColor: "var(--border)" }}
                     >
                       <div className="t-note font-semibold">
-                        原生隐藏块与 RPG 四段式模板（一键插入）
+                        {t("隐藏块与 RPG 模板", "Hidden-block and RPG templates")}
                       </div>
                       <p className="t-note" style={{ color: "var(--text-2)" }}>
                         本酒馆原生识别 <code className="font-mono">&lt;!-- ... --&gt;</code> 后台推演块（如 Lorebook Index / Plot Basis / Event_Pool）、
@@ -1522,18 +1521,18 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
       {/* Bulk Lorebook Import Modal */}
       {bulkOpen && card && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/35"
+          className="modal-overlay fixed inset-0 z-50 flex items-center justify-center p-4"
           onClick={() => setBulkOpen(false)}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-[540px] rounded-2xl border p-5 space-y-3 shadow-2xl"
+            className="modal-surface editor-form w-full max-w-[540px] border p-5 space-y-3"
             style={{ background: "var(--surface)", borderColor: "var(--border)" }}
           >
             <div className="flex items-center justify-between">
               <div className="t-title flex items-center gap-1.5">
                 <BookOpen className="w-4 h-4" style={{ color: "var(--accent)" }} />
-                <span>批量粘贴导入世界书（兼容 FurryBar 格式）</span>
+                <span>{t("批量导入世界书", "Import lorebook entries")}</span>
               </div>
               <button type="button" onClick={() => setBulkOpen(false)} className="cursor-pointer">
                 <X className="w-4 h-4" />
@@ -1564,7 +1563,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                   onBulkAddLorebooks(parsed);
                   setBulkText("");
                   setBulkOpen(false);
-                  onNotify(`已成功批量导入 ${parsed.length} 条世界书！`);
+                  onNotify(t("已导入 " + (parsed.length) + " 条世界书。", "Imported " + (parsed.length) + " lorebook entries."));
                 }}
                 className="atelier-btn atelier-btn-primary px-4 py-1.5 t-body"
               >
@@ -1578,13 +1577,13 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
       {/* 2-Step Publish to Furry Workshop Modal with Lv.0 / Lv.1 Protection Selector */}
       {publishOpen && card && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 backdrop-blur-sm anim-fade-in"
+          className="modal-overlay fixed inset-0 z-50 flex items-center justify-center p-4 anim-fade-in"
           onClick={() => { if (!workshopPosting) setPublishOpen(false); }}
         >
           <div
             data-publish-modal="true"
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-[540px] max-h-[88vh] overflow-y-auto rounded-2xl border p-5 space-y-3.5 shadow-2xl anim-modal-pop"
+            className="modal-surface w-full max-w-[540px] max-h-[88vh] overflow-y-auto border p-5 space-y-3.5 anim-modal-pop"
             style={{ background: "var(--surface)", borderColor: "var(--border-strong)" }}
           >
             {!publishPrivacyConfirmed ? (
@@ -1601,7 +1600,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                     ) : (
                       <Share2 className="w-4 h-4" />
                     )}
-                    <span>公开发布前保护级别与须知</span>
+                    <span>{t("发布保护选项", "Publishing protection")}</span>
                   </div>
                   <button type="button" disabled={workshopPosting} onClick={() => setPublishOpen(false)} className="cursor-pointer">
                     <X className="w-4 h-4" />
@@ -1664,7 +1663,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                       )}
                     </div>
                     <p className="t-note" style={{ color: "var(--text-2)" }}>
-                      AES-256-GCM 加密核心设定、规则、世界书与正则。导入本 App 后锁死只读，禁看源码、禁二改、禁明文导出！
+                      {t("使用 AES-256-GCM 加密设定、规则、世界书和正则，导入后只读。", "AES-256-GCM encrypts the settings, rules, lorebook, and regex. Imported cards are read-only.")}
                     </p>
                   </button>
                 </div>
@@ -1768,13 +1767,13 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                     </div>
                     <ul className="list-disc pl-4 space-y-1.5 t-note" style={{ color: "var(--text-2)" }}>
                       <li>
-                        <strong>✅ 有效防护</strong>：核心设定、导演规则、回复格式、故事线、全部世界书与正则均以 AES-256-GCM 密文封包；他人导入后无法看源码、无法在创作站编辑或 AI 魔改、无法明文导出，上下文预览自动脱敏。
+                        <strong>{t("保护范围", "Protection")}</strong>：核心设定、导演规则、回复格式、故事线、全部世界书与正则均以 AES-256-GCM 密文封包；他人导入后无法看源码、无法在创作站编辑或 AI 魔改、无法明文导出，上下文预览自动脱敏。
                       </li>
                       <li>
-                        <strong>⚠️ 技术边界</strong>：由于采用玩家自有 API Key 直连模式，发对话时仍需在玩家手机内存瞬时解密，因此无法绝对阻止专业抓包或逆向。请依然勿在卡内写入个人隐私或 API Key。
+                        <strong>{t("使用限制", "Limits")}</strong>：由于采用玩家自有 API Key 直连模式，发对话时仍需在玩家手机内存瞬时解密，因此无法绝对阻止专业抓包或逆向。请依然勿在卡内写入个人隐私或 API Key。
                       </li>
                       <li>
-                        <strong>💡 原稿安全</strong>：加密只作用于本次导出的分享文件，你本地卡库里的原稿始终保持未加密可编辑。
+                        <strong>{t("本机原稿", "Local original")}</strong>：加密只作用于本次导出的分享文件，你本地卡库里的原稿始终保持未加密可编辑。
                       </li>
                     </ul>
                   </div>
@@ -1844,8 +1843,8 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                     当前打包模式：
                     <strong>
                       {exportProtectionLevel === "sealed"
-                        ? "🔒 Lv.1 防看源码保护卡"
-                        : "🔓 Lv.0 完全公开明文卡"}
+                        ? t("一级保护卡", "Level 1 protected card")
+                        : t("公开卡", "Public card")}
                     </strong>
                   </span>
                   <button
@@ -1973,8 +1972,8 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                         onExportPng(card.id, cleanWorkshopTag, prot);
                         onNotify(
                           exportProtectionLevel === "sealed"
-                            ? `已打上工坊标签并导出 🔒 Lv.1 加密 PNG 卡！`
-                            : `已自动打上 #${ATELIER_WORKSHOP_MARKER_TAG} & #${cleanWorkshopTag} 并导出 PNG 卡！`
+                            ? t("已添加工坊标签并导出加密 PNG。", "Exported an encrypted PNG with workshop tags.")
+                            : t("已导出 PNG，附标签 #" + (ATELIER_WORKSHOP_MARKER_TAG) + " 和 #" + (cleanWorkshopTag) + "。", "Exported a PNG with tags #" + (ATELIER_WORKSHOP_MARKER_TAG) + " and #" + (cleanWorkshopTag) + ".")
                         );
                       }}
                       className="atelier-btn atelier-btn-primary py-2 t-body"
@@ -1998,8 +1997,8 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                         onExportJson(card.id, cleanWorkshopTag, prot);
                         onNotify(
                           exportProtectionLevel === "sealed"
-                            ? `已打上工坊标签并导出 🔒 Lv.1 加密 JSON 卡！`
-                            : `已自动打上 #${ATELIER_WORKSHOP_MARKER_TAG} & #${cleanWorkshopTag} 并导出 V3 JSON！`
+                            ? t("已添加工坊标签并导出加密 JSON。", "Exported encrypted JSON with workshop tags.")
+                            : t("已导出 V3 JSON，附标签 #" + (ATELIER_WORKSHOP_MARKER_TAG) + " 和 #" + (cleanWorkshopTag) + "。", "Exported V3 JSON with tags #" + (ATELIER_WORKSHOP_MARKER_TAG) + " and #" + (cleanWorkshopTag) + ".")
                         );
                       }}
                       className="atelier-btn py-2 t-body"
@@ -2015,7 +2014,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                         await navigator.clipboard?.writeText(
                           `标题：${card.name}\n简介：${card.tagline}\n标签：${tagList}`
                         );
-                        onNotify("已复制标题、简介与专属工坊标签到剪贴板！");
+                        onNotify(t("已复制标题、简介和工坊标签。", "Copied the title, summary, and workshop tags."));
                       }}
                       className="flex-1 atelier-btn py-1.5 t-body"
                     >

@@ -51,7 +51,7 @@ export const LOCAL_OPEN_SOURCE_MODELS: LocalOpenSourceModelDownload[] = [
     name: "Qwen3 8B（中文叙事/拆卡主力）",
     sizeHint: "约 5.2 GB",
     vramHint: "8GB 显存 / 12GB 手机内存",
-    desc: "2025-2026 中文理解与 JSON 格式拆解最稳的轻量开源模型，FB→TA 迁移与自设生成表现极佳。",
+    desc: "支持中文和 JSON 输出，可用于 FurryBar → AT 迁移和创建身份。",
     ollamaCommand: "ollama pull qwen3:8b",
     ggufUrl: "https://huggingface.co/Qwen/Qwen3-8B-GGUF",
     recommended: true,

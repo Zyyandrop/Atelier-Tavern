@@ -22,11 +22,11 @@ import {
   Save,
   Shield,
   ShieldCheck,
-  Sparkles,
+  Lightbulb,
   Square,
   Trash2,
   User,
-  Wand2,
+  PenLine,
   X,
 } from "lucide-react";
 import type {
@@ -87,7 +87,7 @@ const CARD_FIELD_OPTIONS: Array<{
 const PREVIEW_AI_QUICK_CHIPS: string[] = [
   "精简啰嗦重复，保留核心设定与标签",
   "增强兽人毛色、耳尾小动作与感官细节",
-  "改得更有画面感与张力，彻底去翻译腔",
+  "增强画面感和张力，让中文更自然",
   "强化人设反差感与说话口吻特征",
 ];
 
@@ -248,7 +248,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
       onAddGreetingToSession(translated);
       const brief = formatUsageBriefText(usage, displayCurrency, currencyRates);
       onNotify(
-        `已将开场白润色译为简体中文并存为新分支${brief ? `（${brief}）` : ""}！`
+        t("已将中文开场白存为新分支" + (brief ? `（${brief}）` : "") + "。", "Saved the Chinese opening as a branch" + (brief ? `（${brief}）` : "") + ".")
       );
     } catch (err: unknown) {
       onNotify(`翻译失败：${err instanceof Error ? err.message : String(err)}`);
@@ -273,7 +273,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
   };
 
   const tabs: Array<{ id: InspectorTab; label: string; icon: React.ReactNode }> = [
-    { id: "card", label: "角色", icon: <Sparkles className="w-3.5 h-3.5" /> },
+    { id: "card", label: "角色", icon: <User className="w-3.5 h-3.5" /> },
     { id: "memory", label: "记忆", icon: <Brain className="w-3.5 h-3.5" /> },
     { id: "lorebook", label: "书库", icon: <BookOpen className="w-3.5 h-3.5" /> },
     { id: "regex", label: "正则", icon: <Code2 className="w-3.5 h-3.5" /> },
@@ -373,7 +373,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
   ) => {
     if (!target) return;
     if (target.kind === "sealed_locked") {
-      onNotify("🔒 该段落属于 Lv.1 作者加密保护卡，无法直接查看或修改源码。");
+      onNotify(t("此段落受作者加密保护。", "This section is encrypted by the author."));
       return;
     }
     if (previewEditKey === key && !focusAi) {
@@ -480,7 +480,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
       setOriginalText(draftText);
       setPreAiText(null);
       const fMeta = CARD_FIELD_OPTIONS.find((f) => f.key === subCardField);
-      onNotify(`已保存「${targetCard.name} · ${fMeta?.short || subCardField}」，预览上下文已实时更新！`);
+      onNotify(t("已保存「" + (targetCard.name) + " · " + (fMeta?.short || subCardField) + "」。", "Saved “" + (targetCard.name) + " · " + (fMeta?.short || subCardField) + "”."));
       return;
     }
 
@@ -498,7 +498,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
       });
       setOriginalText(draftText);
       setPreAiText(null);
-      onNotify(`已保存世界书条目「${draftTitle.trim() || lb.title}」，预览上下文已实时更新！`);
+      onNotify(t("已保存世界书条目「" + (draftTitle.trim() || lb.title) + "」。", "Saved lorebook entry “" + (draftTitle.trim() || lb.title) + "”."));
       return;
     }
 
@@ -515,7 +515,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
       });
       setOriginalText(draftText);
       setPreAiText(null);
-      onNotify(`已保存玩家身份卡「${draftTitle.trim() || p.name}」，预览上下文已实时更新！`);
+      onNotify(t("已保存玩家身份「" + (draftTitle.trim() || p.name) + "」。", "Saved persona “" + (draftTitle.trim() || p.name) + "”."));
       return;
     }
 
@@ -523,7 +523,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
       updatePromptBlock(previewEditTarget.blockId, { content: draftText });
       setOriginalText(draftText);
       setPreAiText(null);
-      onNotify(`已更新提示词编排模块「${draftTitle}」，预览上下文已实时更新！`);
+      onNotify(t("已更新提示词模块「" + (draftTitle) + "」。", "Updated prompt section “" + (draftTitle) + "”."));
       return;
     }
 
@@ -535,7 +535,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
       onEditMessage(previewEditTarget.messageId, draftText);
       setOriginalText(draftText);
       setPreAiText(null);
-      onNotify(`已修改对话历史 ${draftTitle}，预览上下文已实时更新！`);
+      onNotify(t("已保存对话记录 " + (draftTitle) + "。", "Saved chat entry " + (draftTitle) + "."));
       return;
     }
 
@@ -553,7 +553,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
       });
       setOriginalText(draftText);
       setPreAiText(null);
-      onNotify("已保存长期记忆章节内容，预览上下文已实时更新！");
+      onNotify(t("已保存长期记忆。", "Saved long-term memory."));
       return;
     }
 
@@ -569,7 +569,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
       });
       setOriginalText(draftText);
       setPreAiText(null);
-      onNotify("已保存细节锚点内容，预览上下文已实时更新！");
+      onNotify(t("已保存细节锚点。", "Saved the detail anchor."));
       return;
     }
   };
@@ -941,7 +941,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
         >
           <div className="flex items-center justify-between gap-2">
             <span className="t-note font-semibold flex items-center gap-1" style={{ color: "var(--accent)" }}>
-              <Wand2 className="w-3.5 h-3.5" />
+              <PenLine className="w-3.5 h-3.5" />
               <span>② 让 AI 帮你改不满意的地方</span>
             </span>
             {preAiText !== null && !aiRewriting && (
@@ -975,7 +975,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
                   color: "var(--text-2)",
                 }}
               >
-                <Sparkles className="w-2.5 h-2.5 inline mr-0.5" style={{ color: "var(--accent)" }} />
+                <Lightbulb className="w-2.5 h-2.5 inline mr-0.5" style={{ color: "var(--accent)" }} />
                 {chip}
               </button>
             ))}
@@ -1018,7 +1018,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
                 onClick={() => handleRunPreviewAiRewrite()}
                 className="atelier-btn atelier-btn-primary px-3 py-1.5 t-body shrink-0 disabled:opacity-45"
               >
-                <Wand2 className="w-3 h-3" /> AI 帮改
+                <PenLine className="w-3 h-3" /> AI 帮改
               </button>
             )}
           </div>
@@ -1075,7 +1075,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
 
   return (
     <aside
-      className="h-full flex flex-col border-l"
+      className="editor-form inspector-form h-full flex flex-col border-l"
       style={{
         background: "var(--surface)",
         borderColor: "var(--border)",
@@ -1086,11 +1086,11 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
         className="px-3.5 py-3 border-b flex items-center justify-between shrink-0"
         style={{ borderColor: "var(--border)" }}
       >
-        <div className="t-title tracking-wide">设定与引擎工作台</div>
+        <div className="t-title tracking-wide">{t("设定与引擎工作台", "Settings and engine workbench")}</div>
         <button
           type="button"
           onClick={onClose}
-          className="p-1 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 cursor-pointer"
+          className="modal-close" aria-label={t("关闭", "Close")}
           style={{ color: "var(--text-2)" }}
         >
           <X className="w-4 h-4" />
@@ -2053,7 +2053,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
                     color: personaAiOpen ? "#ffffff" : "var(--accent)",
                   }}
                 >
-                  <Wand2 className="w-3.5 h-3.5" /> AI 辅助生成
+                  <PenLine className="w-3.5 h-3.5" /> AI 辅助生成
                 </button>
                 <button
                   type="button"
@@ -2216,9 +2216,9 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
                   color: "var(--text)",
                 }}
               >
-                <Wand2 className="w-3.5 h-3.5 shrink-0 mt-0.5" style={{ color: "var(--accent)" }} />
+                <PenLine className="w-3.5 h-3.5 shrink-0 mt-0.5" style={{ color: "var(--accent)" }} />
                 <span>
-                  <strong>看哪段不满意直接点：</strong>点击下方任意世界书或 Prompt 段落即可展开，支持<strong>自己手动改</strong>或<strong>让 AI 帮你局部改写</strong>，保存后实时生效！
+                  <strong>{t("编辑上下文", "Edit context")}</strong>{" · "}{t("展开条目后可手动编辑或使用 AI 改写。", "Open an entry to edit it or rewrite it with AI.")}
                 </span>
               </div>
 
@@ -2377,7 +2377,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
                             if (canEdit && !isEditingMsg) {
                               handleOpenPreviewEdit(msgKey, m.editTarget, false);
                             } else if (isLocked) {
-                              onNotify("🔒 该段落受作者 Lv.1 加密保护，不可编辑。");
+                              onNotify(t("此段落受作者加密保护。", "This section is encrypted by the author."));
                             }
                           }}
                           className={`p-2.5 rounded-xl border space-y-1 transition-colors ${
@@ -2428,7 +2428,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
                                       color: "var(--accent)",
                                     }}
                                   >
-                                    <Wand2 className="w-2.5 h-2.5" />
+                                    <PenLine className="w-2.5 h-2.5" />
                                     <span>AI 帮改</span>
                                   </button>
                                 </>

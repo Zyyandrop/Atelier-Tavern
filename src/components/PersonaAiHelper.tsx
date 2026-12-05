@@ -1,3 +1,4 @@
+import { useUiLanguage } from "./UiLanguage";
 import React, { useEffect, useRef, useState } from "react";
 import {
   AlertCircle,
@@ -9,9 +10,9 @@ import {
   Plus,
   RotateCcw,
   Send,
-  Sparkles,
+  Lightbulb,
   Square,
-  Wand2,
+  PenLine,
   X,
 } from "lucide-react";
 import type {
@@ -75,6 +76,7 @@ export const PersonaAiHelper: React.FC<PersonaAiHelperProps> = ({
   onClose,
   onNotify,
 }) => {
+  const { t } = useUiLanguage();
   const [selectedModel, setSelectedModel] = useState<string>(
     activeApiPreset?.model || "anthropic/claude-sonnet-5.5"
   );
@@ -221,7 +223,7 @@ export const PersonaAiHelper: React.FC<PersonaAiHelperProps> = ({
       };
       onSavePersona(updated);
       onSelectPersona(updated.id);
-      onNotify?.(`已将 AI 生成档案写入当前身份「${updated.name}」！${costHint}`);
+      onNotify?.(t("已更新身份「" + (updated.name) + "」。" + (costHint), "Updated persona “" + (updated.name) + "”." + (costHint)));
       onClose?.();
     } else {
       const created: Persona = {
@@ -233,7 +235,7 @@ export const PersonaAiHelper: React.FC<PersonaAiHelperProps> = ({
       };
       onSavePersona(created);
       onSelectPersona(created.id);
-      onNotify?.(`已新建并启用自设身份「${created.name}」！${costHint}`);
+      onNotify?.(t("已创建并启用身份「" + (created.name) + "」。" + (costHint), "Created and activated persona “" + (created.name) + "”." + (costHint)));
       onClose?.();
     }
   };
@@ -250,12 +252,12 @@ export const PersonaAiHelper: React.FC<PersonaAiHelperProps> = ({
       {/* Header */}
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <div className="font-semibold flex items-center gap-1.5">
-            <Wand2 className="w-3.5 h-3.5 shrink-0" style={{ color: "var(--accent)" }} />
-            <span>AI 兽人自设 / 身份卡辅助生成</span>
+          <div className="t-title flex items-center gap-1.5">
+            <PenLine className="w-3.5 h-3.5 shrink-0" style={{ color: "var(--accent)" }} />
+            <span>{t("AI 创建身份", "Create a persona with AI")}</span>
           </div>
           <div className="t-meta mt-0.5" style={{ color: "var(--muted)" }}>
-            内置泛用兽人建档规范：信息不足时最多问 3 个带选项的问题，说「随便」自动补全，实时流式展示生成过程。
+            {t("需要补充信息时，AI 最多提三个问题。", "AI asks up to three questions when it needs more information.")}
           </div>
         </div>
         <div className="flex items-center gap-1 shrink-0">
@@ -268,7 +270,7 @@ export const PersonaAiHelper: React.FC<PersonaAiHelperProps> = ({
               }}
               className="p-1 rounded-lg hover:bg-black/5 cursor-pointer"
               style={{ color: "var(--muted)" }}
-              title="清空对话重新构思"
+              title={t("清空对话", "Clear draft chat")}
             >
               <RotateCcw className="w-3.5 h-3.5" />
             </button>
@@ -482,7 +484,7 @@ export const PersonaAiHelper: React.FC<PersonaAiHelperProps> = ({
                 color: "var(--text-2)",
               }}
             >
-              <Sparkles className="w-2.5 h-2.5 inline mr-1" style={{ color: "var(--accent)" }} />
+              <Lightbulb className="w-2.5 h-2.5 inline mr-1" style={{ color: "var(--accent)" }} />
               {preset}
             </button>
           ))}

@@ -13,30 +13,35 @@ export const MEMORY_ANCHOR_CATEGORIES: Array<{
   id: MemoryAnchorCategory;
   label: string;
   badge: string;
+  badgeEn: string;
   hint: string;
 }> = [
   {
     id: "item_clue",
     label: "物品与线索",
-    badge: "🎁 物品线索",
+    badge: "物品线索",
+    badgeEn: "Items and clues",
     hint: "道具、信物、存放位置、关键物证",
   },
   {
     id: "promise_hook",
     label: "承诺与伏笔",
-    badge: "🤝 承诺伏笔",
+    badge: "承诺伏笔",
+    badgeEn: "Promises and leads",
     hint: "约定时间地点、未兑现承诺、暗线伏笔",
   },
   {
     id: "trait_bond",
     label: "习性与关系微细节",
-    badge: "🐾 习性关系",
+    badge: "习性关系",
+    badgeEn: "Traits and bonds",
     hint: "伤痕、耳尾敏感点、称呼变化、隐秘习惯",
   },
   {
     id: "world_state",
     label: "地点与局势",
-    badge: "🗺️ 局势时间",
+    badge: "局势时间",
+    badgeEn: "World and timeline",
     hint: "当前时间线、伤势状态、阵营与NPC立场",
   },
 ];
@@ -235,7 +240,7 @@ export function buildHiddenBlockDirectorDirective(
 
   if (mode === "smart" && cardHasCustom) {
     return {
-      label: "🤖 TA 智能隐藏块叠加（保留原卡导演引擎 + 自动抓取细节锚点）",
+      label: "AT 智能隐藏块",
       content: `[ATELIER TAVERN — NON-INVASIVE MEMORY & MICRO-DETAIL HOOKS]
 Keep this character card's native <!-- ... --> director format and prose style 100% intact.
 Simply append these lightweight delta lines at the very end INSIDE the <!-- ... --> hidden block on each turn (Atelier Tavern's local engine parses them automatically at 0 cost):
@@ -247,7 +252,7 @@ Simply append these lightweight delta lines at the very end INSIDE the <!-- ... 
 
   if (mode === "slim") {
     return {
-      label: "⚡ TA 黄金瘦身导演协议（保留5大电影级灵魂 · 剥离FB冗余复读）",
+      label: "AT 精简导演指令",
       content: `[ATELIER TAVERN — GOLDEN SLIM DIRECTOR PROTOCOL (HIGH CRAFT · LOW OUTPUT COST)]
 Before writing visible story prose, think concisely inside a single <!-- ... --> hidden block (keep total hidden block around 350-550 Chinese chars).
 CRITICAL TOKEN-SAVING OVERRIDE:
@@ -274,7 +279,7 @@ After closing -->, write the visible story prose, status bar (if used by the car
 
   // "smart" on a normal card without bespoke director block
   return {
-    label: "🤖 TA 黄金电影导演隐藏块协议（默认智能模式）",
+    label: "AT 导演隐藏块",
     content: `[ATELIER TAVERN — GOLDEN CINEMA DIRECTOR & MICRO-DETAIL PROTOCOL]
 Before writing visible story prose, briefly plan the scene inside a hidden <!-- ... --> block (automatically hidden from the story prose, ~300-480 Chinese chars):
 <!--
@@ -385,7 +390,7 @@ export function buildTrailingActionChoicesDirective(
       : "";
 
   return {
-    label: `🎯 内置输出格式 · 尾部行动选项（${clamped} 个差异化分支）`,
+    label: `内置输出格式 · 行动选项（${clamped} 项）`,
     content: `[ATELIER TAVERN — OUTPUT FORMAT: TRAILING ACTION CHOICES (${clamped} OPTIONS)]
 At the VERY END of your visible reply (after the story prose and after any status bar, never inside <!-- ... -->), output EXACTLY ${clamped} distinct, mutually different next-step choices for {{user}} using this exact format (skip duplicating if this card already mandates its own numbered choices):
 ${templateLines}

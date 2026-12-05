@@ -26,7 +26,7 @@ export function ChatDialog({ title, onClose, children, fullScreen = false }: {
       }}
       className={fullScreen
         ? "fixed inset-0 m-0 h-full w-full max-h-none max-w-none overflow-hidden bg-black"
-        : "m-auto w-[calc(100%-2rem)] max-w-lg max-h-[85dvh] rounded-2xl border p-4 shadow-xl backdrop:bg-black/50"}
+        : "m-auto w-[calc(100%-2rem)] max-w-lg max-h-[85dvh] modal-surface border p-4"}
       style={fullScreen ? undefined : {
         background: "var(--surface)", borderColor: "var(--border)", color: "var(--text)",
       }}
@@ -34,7 +34,7 @@ export function ChatDialog({ title, onClose, children, fullScreen = false }: {
       {!fullScreen && (
         <div className="mb-3 flex items-center justify-between gap-2">
           <h2 className="t-title">{title}</h2>
-          <button type="button" className="atelier-btn p-1.5" aria-label={t("关闭", "Close")} onClick={onClose}>
+          <button type="button" className="modal-close" aria-label={t("关闭", "Close")} onClick={onClose}>
             <X className="h-4 w-4" />
           </button>
         </div>

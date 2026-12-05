@@ -47,7 +47,7 @@ Android `versionCode` maps monotonically via `major * 1000 + minor * 10 + patch`
   - Mapped every assembled prompt block and triggered lorebook hit (`card_profile`, `card_field`, `lorebook`, `lorebook_group`, `persona`, `prompt_block`, `history_message`, `memory_chapters`, `memory_anchors`) to an interactive `editTarget` while keeping Lv.1 sealed sections locked.
   - Clicking any block in the **Context Preview** (`预览`) tab expands an inline editor supporting both **direct manual editing** (with sub-field/entry selector pills) and **streaming AI partial rewrite** (`rewriteContextSnippetWithAi` with quick instruction chips, custom instruction input, and 1-click undo), saving straight back to IndexedDB and refreshing the live context preview immediately.
 - **Full Token & Cost Breakdown for Auxiliary AI Tools (`AiUsageBadge`)**:
-  - Displayed input tokens, output tokens, cache hit tokens, and exact/estimated cost (with OpenRouter `/generation` billing reconciliation and multi-pass `mergeTokenUsages` aggregation) across **AI Card Polish & Master Blueprint Reshape**, **AI Persona / Character Builder** (per-turn + cumulative total), **Context Preview AI Partial Rewrite**, **Greeting Literary Translation**, **FB → TA AI Migration**, and **AI Incremental Memory Archiving**.
+  - Displayed input tokens, output tokens, cache hit tokens, and exact/estimated cost (with OpenRouter `/generation` billing reconciliation and multi-pass `mergeTokenUsages` aggregation) across **AI Card Polish & Master Blueprint Reshape**, **AI Persona / Character Builder** (per-turn + cumulative total), **Context Preview AI Partial Rewrite**, **Greeting Literary Translation**, **FurryBar → AT AI Migration**, and **AI Incremental Memory Archiving**.
 
 ### `v2.08.1` (`versionCode 2081`) — 0% Prompt Cache Root Fix, OpenRouter Reasoning & Grok 4.7/4.6 Presets
 - **Fixed 0% Prompt Cache Hit Rate on Claude Sonnet 5.5 / Haiku 5.5 / Opus 5.5**:
@@ -108,7 +108,7 @@ Android `versionCode` maps monotonically via `major * 1000 + minor * 10 + patch`
 - Refactored landing workflow into a clean AI Chat Home List with pin/sort/preview support.
 - Added strict boundary-matched `#atelier-tavern-workshop` tag filtering, pre-publish privacy confirmation, and lossless splitting for ultra-long cards.
 
-### `v2.00.0` (`versionCode 2000`) — Multi-Provider Routing & FB → TA Migration Engine
+### `v2.00.0` (`versionCode 2000`) — Multi-Provider Routing & FurryBar → AT Migration Engine
 - Major architectural expansion supporting **OpenRouter**, **DeepSeek**, **Zhipu GLM / DashScope / Volcengine Ark Coding Plans**, **SiliconFlow**, **Kimi**, **MiniMax**, and **Ollama / LM Studio** via dynamic `/models` discovery.
 - Added **FurryBar → Atelier Tavern Migration Engine** (streaming AI structured splitting + offline zero-token rule splitter).
 

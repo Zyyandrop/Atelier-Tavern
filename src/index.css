@@ -1,9 +1,5 @@
 @import "tailwindcss";
 
-@theme inline {
-  --color-rose-500: var(--danger);
-}
-
 @layer base {
   body,
   button,
@@ -340,6 +336,95 @@ body,
 .atelier-input:focus {
   border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.modal-overlay,
+.modal-surface::backdrop {
+  background: rgba(31, 29, 26, 0.38);
+}
+
+.modal-surface {
+  background: var(--surface);
+  border-color: var(--border);
+  border-radius: 12px;
+  box-shadow: var(--shadow-lg);
+}
+
+.card-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  padding: 1px 5px;
+  color: var(--text-2);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.card-label-danger {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
+.editor-form label {
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 1.55;
+  font-weight: 600;
+}
+
+.editor-form :where(input:not([type="checkbox"], [type="radio"]), select, textarea) {
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.editor-form textarea:not(.font-mono) {
+  font-family: var(--font-serif);
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.settings-choice {
+  display: flex;
+  justify-content: center;
+  font-size: 13px;
+  padding-inline: 3px;
+  align-items: center;
+  gap: 6px;
+  padding-block: 8px;
+  min-height: 40px;
+  cursor: pointer;
+  text-align: start;
+  color: var(--text-2);
+}
+
+.settings-choice[aria-pressed="true"] {
+  color: var(--accent);
+  box-shadow: inset 0 -2px var(--accent);
+}
+
+.settings-content :where(input[type="checkbox"], input[type="radio"], select) {
+  accent-color: var(--accent);
+}
+
+@media (width >= 640px) {
+  .settings-choice { justify-content: flex-start; padding-inline: 8px; white-space: normal; }
+
+  .settings-choice[aria-pressed="true"] {
+    background: var(--surface-2);
+    box-shadow: inset 2px 0 var(--accent);
+  }
+
+  .settings-content:not([data-settings-section="reading"]) label.space-y-1:has(> input:not([type="checkbox"], [type="radio"]), > select) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(8rem, 1fr);
+    align-items: center;
+    column-gap: 12px;
+  }
+
+  .settings-content label.space-y-1 > :is(input, select) { margin-top: 0; }
 }
 
 .atelier-btn {
@@ -896,4 +981,97 @@ button.message-author { cursor: pointer; }
   .anim-press:active:not(:disabled) {
     transform: none;
   }
+}
+
+.library-card {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+}
+
+.library-cover {
+  aspect-ratio: 3 / 4;
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-2);
+  color: var(--muted);
+}
+
+.library-card-copy {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.library-search {
+  min-height: 40px;
+  border-radius: 12px;
+}
+
+.studio-menu-action {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  min-height: 40px;
+  border-radius: 6px;
+  text-align: start;
+  cursor: pointer;
+}
+
+.studio-menu-action:hover,
+.studio-menu-action:focus-visible {
+  background: var(--surface-2);
+}
+
+summary[data-studio-more]::-webkit-details-marker {
+  display: none;
+}
+
+.model-option {
+  display: flex;
+  min-height: 44px;
+  width: 100%;
+  gap: 8px;
+  padding: 8px;
+  align-items: center;
+  justify-content: space-between;
+  text-align: start;
+  cursor: pointer;
+}
+
+.model-option-note {
+  text-align: end;
+  flex: 0 1 54%;
+  overflow-wrap: anywhere;
+  color: var(--muted);
+}
+
+.memory-row {
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+}
+
+.inspector-form label > span:first-child:where(:not(:has(input, button))) {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.modal-close {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  cursor: pointer;
+  color: var(--text-2);
+}
+
+.modal-close:hover {
+  background: var(--surface-2);
 }

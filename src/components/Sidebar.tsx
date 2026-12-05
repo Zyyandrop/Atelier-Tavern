@@ -408,7 +408,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     >
                       {card.tagline ||
                         (sealed
-                          ? "🔒 Lv.1 作者保护卡（核心设定与世界书已加密，仅限本地游玩）"
+                          ? t("作者保护卡，仅限本地游玩", "Protected card for local play")
                           : card.description.slice(0, 80)) ||
                         "暂无简介"}
                     </div>

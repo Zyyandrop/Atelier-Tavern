@@ -1,3 +1,4 @@
+import { useUiLanguage } from "./UiLanguage";
 import React, { useMemo, useState } from "react";
 import {
   Brain,
@@ -7,7 +8,7 @@ import {
   Pin,
   Plus,
   RotateCcw,
-  Sparkles,
+  Archive,
   Trash2,
   Zap,
 } from "lucide-react";
@@ -70,6 +71,7 @@ export const MemoryPanel: React.FC<MemoryPanelProps> = ({
   onUpdateMemory,
   onNotify,
 }) => {
+  const { t } = useUiLanguage();
   const memory = useMemo(
     () => normalizeSessionMemory(session?.memory),
     [session?.memory]
@@ -161,7 +163,7 @@ export const MemoryPanel: React.FC<MemoryPanelProps> = ({
       applyArchiveResult(res.chapter, res.newAnchors, res.resolvedAnchorIds);
       const brief = formatUsageBriefText(res.usage, displayCurrency, currencyRates);
       onNotify(
-        `🧠 已增量归档第 ${res.chapter.fromSeq + 1}-${res.chapter.toSeq + 1} 楼，新增 ${res.newAnchors.length} 条细节锚点${brief ? `（${brief}）` : ""}！`
+        t("已归档第 " + (res.chapter.fromSeq + 1) + " 至 " + (res.chapter.toSeq + 1) + " 条消息，新增 " + (res.newAnchors.length) + " 条锚点" + (brief ? `（${brief}）` : "") + "。", "Archived messages " + (res.chapter.fromSeq + 1) + "–" + (res.chapter.toSeq + 1) + " and added " + (res.newAnchors.length) + " anchors" + (brief ? `（${brief}）` : "") + ".")
       );
     } catch (err: unknown) {
       onNotify(
@@ -187,7 +189,7 @@ export const MemoryPanel: React.FC<MemoryPanelProps> = ({
     );
     applyArchiveResult(res.chapter, res.newAnchors, []);
     onNotify(
-      `⚡ 已离线归档第 ${res.chapter.fromSeq + 1}-${res.chapter.toSeq + 1} 楼（提取 ${res.newAnchors.length} 条候选锚点，0 Token 消耗）。`
+      t("已离线归档第 " + (res.chapter.fromSeq + 1) + " 至 " + (res.chapter.toSeq + 1) + " 条消息，提取 " + (res.newAnchors.length) + " 条候选锚点。", "Archived messages " + (res.chapter.fromSeq + 1) + "–" + (res.chapter.toSeq + 1) + " offline and found " + (res.newAnchors.length) + " candidate anchors.")
     );
   };
 
@@ -206,7 +208,7 @@ export const MemoryPanel: React.FC<MemoryPanelProps> = ({
     };
     savePatch({ anchors: [anchor, ...memory.anchors] });
     setNewFact("");
-    onNotify("📌 已钉入细节锚点，后续压缩永不遗忘！");
+    onNotify(t("已固定细节锚点。", "Pinned the detail anchor."));
   };
 
   const handleDeleteChapter = (chapterId: string) => {
@@ -218,7 +220,7 @@ export const MemoryPanel: React.FC<MemoryPanelProps> = ({
       chapters: remaining,
       archivedUpToSeq: nextMaxSeq,
     });
-    onNotify("已移除该章节并同步回退归档进度（原聊天记录完好无损）。");
+    onNotify(t("已移除章节并回退归档进度，聊天记录仍保留。", "Removed the chapter and rolled back archive progress. Chat history is retained."));
   };
 
   return (
@@ -235,10 +237,10 @@ export const MemoryPanel: React.FC<MemoryPanelProps> = ({
           <div className="min-w-0">
             <div className="t-note font-semibold flex items-center gap-1.5">
               <Brain className="w-3.5 h-3.5" style={{ color: "var(--accent)" }} />
-              <span>防吞细节 · 三层无损记忆引擎</span>
+              <span>{t("记忆", "Memory")}</span>
             </div>
             <p className="t-note mt-1" style={{ color: "var(--text-2)" }}>
-              彻底告别“每 10 轮覆写总结吞掉小细节”：老章节<strong>只追加不覆写</strong>，关键物品/承诺/习性单独锁进<strong>📌 细节钉子户</strong>，近期原文全量直传。
+              {t("近期消息与归档分开保存，可固定需要保留的细节。", "Recent messages and archives are stored separately. Pin details you want to keep.")}
             </p>
           </div>
           <input
@@ -339,7 +341,7 @@ export const MemoryPanel: React.FC<MemoryPanelProps> = ({
               </>
             ) : (
               <>
-                <Sparkles className="w-3.5 h-3.5" /> AI 增量归档
+                <Archive className="w-3.5 h-3.5" /> AI 增量归档
                 {nextBatch.length > 0 ? ` (${nextBatch.length} 楼)` : ""}
               </>
             )}
@@ -371,7 +373,7 @@ export const MemoryPanel: React.FC<MemoryPanelProps> = ({
         <div className="flex items-center justify-between">
           <div className="t-note font-semibold flex items-center gap-1.5">
             <Pin className="w-3.5 h-3.5" style={{ color: "var(--accent)" }} />
-            <span>细节钉子户保险库 ({activeAnchors.length})</span>
+            <span>{t("细节锚点", "Detail anchors")} ({activeAnchors.length})</span>
           </div>
           {resolvedAnchors.length > 0 && (
             <button
@@ -403,7 +405,7 @@ export const MemoryPanel: React.FC<MemoryPanelProps> = ({
                   color: newCategory === cat.id ? "var(--accent)" : "var(--text-2)",
                 }}
               >
-                {cat.badge}
+                {t(cat.badge, cat.badgeEn)}
               </button>
             ))}
           </div>
@@ -439,7 +441,7 @@ export const MemoryPanel: React.FC<MemoryPanelProps> = ({
             className="t-note text-center py-4 rounded-xl border"
             style={{ background: "var(--surface-2)", borderColor: "var(--border)", color: "var(--muted)" }}
           >
-            暂无细节锚点。归档旧楼时 AI 会自动打捞物品/承诺/习性，也可上方手动钉住！
+            {t("还没有细节锚点。可以手动添加，或在归档时提取。", "No detail anchors yet. Add them manually or extract them when archiving.")}
           </div>
         ) : (
           <div className="space-y-1.5">
@@ -449,7 +451,7 @@ export const MemoryPanel: React.FC<MemoryPanelProps> = ({
                 <div
                   key={a.id}
                   data-memory-anchor-item="true"
-                  className="p-2.5 rounded-xl border space-y-1.5"
+                  className="memory-row space-y-1.5"
                   style={{
                     background: "var(--surface-2)",
                     borderColor: a.pinned ? "var(--accent-border)" : "var(--border)",
@@ -461,7 +463,7 @@ export const MemoryPanel: React.FC<MemoryPanelProps> = ({
                         className="px-1.5 py-0.5 rounded-md font-medium shrink-0"
                         style={{ background: "var(--surface)", color: "var(--text-2)" }}
                       >
-                        {catMeta?.badge || a.category}
+                        {catMeta ? t(catMeta.badge, catMeta.badgeEn) : a.category}
                       </span>
                       {typeof a.sourceSeq === "number" && (
                         <span style={{ color: "var(--muted)" }}>源自 #{a.sourceSeq + 1}</span>
@@ -537,7 +539,7 @@ export const MemoryPanel: React.FC<MemoryPanelProps> = ({
             {resolvedAnchors.map((a) => (
               <div
                 key={a.id}
-                className="px-2.5 py-2 rounded-xl border flex items-center justify-between gap-2 t-note opacity-65"
+                className="memory-row flex items-center justify-between gap-2 t-note opacity-65"
                 style={{ background: "var(--surface-2)", borderColor: "var(--border)" }}
               >
                 <span className="line-through truncate flex-1">{a.fact}</span>
@@ -565,7 +567,7 @@ export const MemoryPanel: React.FC<MemoryPanelProps> = ({
       {(memory.shortTermSteps?.length || 0) > 0 && (
         <div className="space-y-1.5">
           <div className="t-note font-semibold flex items-center justify-between">
-            <span>📝 逐歩短期记忆（1 步 = 1 条 · 0 消耗自动抓取）</span>
+            <span>{t("近期记忆", "Recent memory")}</span>
             <span className="t-meta" style={{ color: "var(--muted)" }}>
               最近 {memory.shortTermSteps?.length} 步
             </span>
@@ -597,7 +599,7 @@ export const MemoryPanel: React.FC<MemoryPanelProps> = ({
         <div className="flex items-center justify-between">
           <div className="t-note font-semibold flex items-center gap-1.5">
             <Check className="w-3.5 h-3.5" style={{ color: "var(--accent)" }} />
-            <span>长期增量章节线 ({memory.chapters.length})</span>
+            <span>{t("长期归档", "Long-term archive")} ({memory.chapters.length})</span>
           </div>
           {memory.chapters.length > 0 && (
             <button
@@ -619,7 +621,7 @@ export const MemoryPanel: React.FC<MemoryPanelProps> = ({
             className="t-note text-center py-4 rounded-xl border"
             style={{ background: "var(--surface-2)", borderColor: "var(--border)", color: "var(--muted)" }}
           >
-            尚未生成归档章节。对话超过 {memory.keepRecentCount} 楼后，可点上方一键增量归档。
+            {t("还没有归档。超过 " + memory.keepRecentCount + " 条消息后可归档。", "No archives yet. You can archive after " + memory.keepRecentCount + " messages.")}
           </div>
         ) : (
           <div className="space-y-2">
@@ -627,8 +629,7 @@ export const MemoryPanel: React.FC<MemoryPanelProps> = ({
               <div
                 key={ch.id}
                 data-memory-chapter-item="true"
-                className="p-3 rounded-xl border space-y-2"
-                style={{ background: "var(--surface-2)", borderColor: "var(--border)" }}
+                className="memory-row space-y-2"
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="min-w-0 flex items-center gap-1.5">

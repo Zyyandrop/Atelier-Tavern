@@ -12,6 +12,7 @@ export interface IntimacyPacingOption {
   id: IntimacyPacing;
   shortLabel: string;
   label: string;
+  labelEn: string;
   sub: string;
   desc: string;
 }
@@ -48,28 +49,32 @@ export const INTIMACY_PACING_OPTIONS: IntimacyPacingOption[] = [
   {
     id: "slow_burn",
     shortLabel: "慢热拉扯",
-    label: "🕯️ 慢热拉扯",
+    label: "慢热拉扯",
+    labelEn: "Slow burn",
     sub: "克制蓄力",
     desc: "注重眼神、呼吸与情绪铺垫，循序渐进不急于一步到位。",
   },
   {
     id: "natural",
     shortLabel: "自然顺推",
-    label: "🌊 自然顺推",
+    label: "自然推进",
+    labelEn: "Natural progression",
     sub: "顺势升温",
     desc: "顺应剧情与你的互动信号自然升温，不刻意打岔或回避。",
   },
   {
     id: "direct",
     shortLabel: "直球破冰",
-    label: "🔥 直球破冰",
+    label: "直接推进",
+    labelEn: "Direct progression",
     sub: "推荐 · 敢踩线",
     desc: "消除反复推拒和永远停在暧昧边缘的保守惯性；你发出亲密信号时角色主动承接并实质跨过临界点。",
   },
   {
     id: "unfiltered",
     shortLabel: "深度直写",
-    label: "🔞 深度直写",
+    label: "直写细节",
+    labelEn: "Explicit detail",
     sub: "禁拉灯直出",
     desc: "面向成年人双方自愿场景：禁止拉灯跳到次日清晨、禁止说教回避，细腻直写体温、呼吸与兽人感官张力。",
   },

@@ -21,7 +21,6 @@ import {
   Search,
   ShieldCheck,
   SlidersHorizontal,
-  Sparkles,
   X,
 } from "lucide-react";
 import type {
@@ -49,7 +48,6 @@ import {
   hasAnthroPriorityTag,
   isWesternCartoonOrKemonomimi,
   type CraftGradeResult,
-  type CraftTier,
 } from "../engine/craft-grader";
 import { COMMUNITY_WORKSHOP_SOURCE } from "../engine/community-workshop";
 
@@ -70,35 +68,6 @@ function WorkshopCardAvatar({ item }: { item: DiscoverCardItem }) {
   }, [item]);
   return url ? <img src={url} alt={`${item.name} 的头像`}
     className="mx-auto max-h-52 max-w-full rounded-xl object-contain" /> : null;
-}
-
-function getCraftBadgeStyle(tier: CraftTier): { background: string; color: string; border: string } {
-  switch (tier) {
-    case "S":
-      return {
-        background: "rgba(245, 158, 11, 0.14)",
-        color: "#b45309",
-        border: "rgba(245, 158, 11, 0.35)",
-      };
-    case "A":
-      return {
-        background: "var(--accent-soft)",
-        color: "var(--accent)",
-        border: "var(--accent-border)",
-      };
-    case "B":
-      return {
-        background: "rgba(16, 185, 129, 0.10)",
-        color: "var(--success)",
-        border: "rgba(16, 185, 129, 0.25)",
-      };
-    default:
-      return {
-        background: "var(--surface-2)",
-        color: "var(--muted)",
-        border: "var(--border)",
-      };
-  }
 }
 
 interface DiscoverViewProps {
@@ -581,7 +550,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder={workshopOnly ? t("搜索社区卡名、作者或标签…", "Search card names, authors or tags\u2026") : "搜 Furry 关键词（狼/狐/龙/wolf/fox，留空看热门）…"}
-                  className="atelier-input w-full pl-8 pr-3 py-1.5 t-body"
+                  className="atelier-input library-search w-full pl-8 pr-3 py-1.5 t-body"
                 />
               </div>
               <button
@@ -708,7 +677,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                 }}
                 title="仅展示带 18+ / 亲密成人标记的兽人角色卡（隐藏清水卡）"
               >
-                🔥 仅看 18+
+                {t("仅看 18+", "18+ only")}
               </button>
             )}
 
@@ -916,7 +885,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                   value={directUrl}
                   onChange={(e) => setDirectUrl(e.target.value)}
                   placeholder="粘贴链接直拉…"
-                  className="atelier-input w-full pl-8 pr-2 py-1.5 t-body"
+                  className="atelier-input library-search w-full pl-8 pr-2 py-1.5 t-body"
                 />
               </div>
               <button
@@ -1102,14 +1071,13 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                 <Loader2 className="w-4 h-4 animate-spin" style={{ color: "var(--accent)" }} />
                 <span>{workshopOnly ? t("正在读取社区卡片…", "Loading workshop cards\u2026") : "正在聚合多站卡源并执行 Furry 净网过滤…"}</span>
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4 sm:gap-4">
                 {Array.from({ length: 6 }).map((_, idx) => (
                   <div
                     key={idx}
-                    className="p-4 rounded-2xl border flex gap-3.5"
-                    style={{ background: "var(--surface)", borderColor: "var(--border)" }}
+                    className="library-card"
                   >
-                    <div className="w-16 h-20 rounded-xl anim-shimmer shrink-0" />
+                    <div className="library-cover anim-shimmer" />
                     <div className="flex-1 space-y-2 py-0.5">
                       <div className="h-4 w-2/3 rounded-full anim-shimmer" />
                       <div className="h-3 w-1/3 rounded-full anim-shimmer" />
@@ -1161,13 +1129,12 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
               </div>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-              {visibleItems.map((item, cardIdx) => {
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4 sm:gap-4">
+              {visibleItems.map((item) => {
                 const key = `${item.source}:${item.remoteId}`;
                 const isBlurred = blurCovers && !revealedCovers[key];
                 const audit = auditMap[key];
                 const craft = craftMap.get(key) || gradeCardCraft(item);
-                const badgeStyle = getCraftBadgeStyle(craft.tier);
                 const displayTitle =
                   smallModelConfig.autoTranslateZh && audit?.nameZh
                     ? audit.nameZh
@@ -1184,14 +1151,13 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                   <article
                     key={key}
                     onClick={() => setSelectedCard(item)}
-                    className="group p-4 rounded-2xl border cursor-pointer flex gap-3.5 anim-card-enter"
+                    className="group library-card min-w-0 cursor-pointer"
                     style={{
                       background: "var(--surface)",
                       borderColor:
                         selectedCard?.remoteId === item.remoteId
                           ? "var(--accent-border)"
                           : "var(--border)",
-                      animationDelay: `${Math.min(cardIdx * 24, 240)}ms`,
                     }}
                   >
                     <div
@@ -1201,7 +1167,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                           setRevealedCovers((prev) => ({ ...prev, [key]: true }));
                         }
                       }}
-                      className="w-16 h-20 rounded-xl overflow-hidden shrink-0 border relative"
+                      className="library-cover relative"
                       style={{
                         background: "var(--surface-2)",
                         borderColor: "var(--border)",
@@ -1213,8 +1179,8 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                           src={item.coverUrl}
                           alt={displayTitle}
                           loading="lazy"
-                          className={`w-full h-full object-cover transition-all duration-300 ${
-                            isBlurred ? "blur-md scale-110 opacity-75" : ""
+                          className={`w-full h-full object-cover transition-[filter] duration-200 ${
+                            isBlurred ? "blur-md scale-110 opacity-75" : "group-hover:brightness-[1.03]"
                           }`}
                         />
                       ) : (
@@ -1232,103 +1198,38 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                       )}
                     </div>
 
-                    <div className="flex-1 min-w-0 flex flex-col justify-between">
-                      <div>
-                        <div className="flex items-start justify-between gap-2">
-                          <h2 className="t-card-title line-clamp-1">
-                            {displayTitle}
-                          </h2>
-                          <span
-                            className="t-meta px-1.5 py-0.5 rounded-md uppercase shrink-0 font-medium"
-                            style={{ background: "var(--surface-2)", color: "var(--muted)" }}
-                          >
-                            {item.source === COMMUNITY_WORKSHOP_SOURCE ? t("社区工坊", "Community Workshop") : item.source}
-                          </span>
-                        </div>
-                        <div className="t-meta-detail mt-0.5 truncate" style={{ color: "var(--muted)" }}>
-                          {showOrigSub ? `${item.name} · ` : ""}by {item.author}
-                        </div>
-                        <p
-                          className="t-note mt-1.5 line-clamp-2"
-                          style={{ color: "var(--text-2)" }}
-                        >
-                          {displayTagline}
-                        </p>
+                    <div className="library-card-copy">
+                      <h2 className="t-card-title line-clamp-1">
+                        <button type="button" className="cursor-pointer text-start" onClick={(event) => {
+                          event.stopPropagation();
+                          setSelectedCard(item);
+                        }}>{displayTitle}</button>
+                      </h2>
+                      <p className="t-note line-clamp-2" style={{ color: "var(--text-2)" }}>{displayTagline}</p>
+                      <div className="t-meta truncate" style={{ color: "var(--muted)" }}>
+                        {showOrigSub ? item.name + " · " : ""}{item.author}
                       </div>
-
-                      <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-                        {item.safetyReport?.nsfwFlag && (
-                          <span
-                            className="t-meta font-bold px-1.5 py-0.5 rounded-full border"
-                            style={{
-                              background: "rgba(225,29,72,0.12)",
-                              color: "var(--danger)",
-                              borderColor: "rgba(225,29,72,0.3)",
-                            }}
-                          >
-                            18+
-                          </span>
-                        )}
-                        <span
-                          data-craft-badge={craft.tier}
-                          className="t-meta font-semibold px-2 py-0.5 rounded-full border tabular-nums"
-                          style={{
-                            background: badgeStyle.background,
-                            color: badgeStyle.color,
-                            borderColor: badgeStyle.border,
-                          }}
-                          title={`精致度 ${craft.score} 分：${craft.reasons.join(" · ")}`}
-                        >
+                      <div className="flex flex-wrap gap-1">
+                        <span className="card-label">
+                          {item.source === COMMUNITY_WORKSHOP_SOURCE ? t("社区工坊", "Community Workshop") : item.source}
+                        </span>
+                        {item.safetyReport?.nsfwFlag && <span className="card-label card-label-danger">18+</span>}
+                        <span data-craft-badge={craft.tier} className="card-label tabular-nums"
+                          title={t("精致度 " + craft.score + " 分 · " + craft.reasons.join(" · "), "Craft score " + craft.score)}>
                           {craft.tierLabel} · {craft.charLabel}
                         </span>
-                        <span
-                          className="t-meta font-medium px-1.5 py-0.5 rounded-full tabular-nums"
-                          style={{ background: "var(--surface-2)", color: "var(--text-2)" }}
-                        >
-                          {item.tokenCount} tok
-                        </span>
-                        {hasAnthroPriorityTag(item) && (
-                          <span
-                            className="t-meta font-semibold px-1.5 py-0.5 rounded-full"
-                            style={{
-                              background: "rgba(99,102,241,0.12)",
-                              color: "var(--accent)",
-                            }}
-                            title="含 Anthro / Kemono / 兽人 核心标签，已自动加权优先推荐"
-                          >
-                            Anthro 优先
-                          </span>
-                        )}
-                        {audit && audit.verdict === "true_furry" && (
-                          <span
-                            className="t-meta font-medium px-1.5 py-0.5 rounded-full"
-                            style={{
-                              background: "rgba(16,185,129,0.12)",
-                              color: "var(--success)",
-                            }}
-                            title={audit.reasonZh}
-                          >
-                            纯兽 {audit.score}%
-                          </span>
+                        <span className="card-label tabular-nums">{item.tokenCount} tok</span>
+                        {hasAnthroPriorityTag(item) && <span className="card-label">{t("Anthro 优先", "Anthro priority")}</span>}
+                        {audit?.verdict === "true_furry" && (
+                          <span className="card-label" title={audit.reasonZh}>{t("纯兽", "Furry")} {audit.score}%</span>
                         )}
                         {item.hasLorebook && (
-                          <span
-                            className="inline-flex items-center gap-0.5 t-meta font-medium px-2 py-0.5 rounded-full"
-                            style={{
-                              background: "rgba(16,185,129,0.12)",
-                              color: "var(--success)",
-                            }}
-                          >
-                            <BookOpen className="w-2.5 h-2.5" /> 世界书{" "}
-                            {item.lorebookCount > 0 ? `(${item.lorebookCount})` : ""}
+                          <span className="card-label">
+                            {t("世界书", "Lorebook")}{item.lorebookCount > 0 ? " (" + item.lorebookCount + ")" : ""}
                           </span>
                         )}
                         {item.tags.slice(0, 3).map((tag) => (
-                          <span
-                            key={tag}
-                            className="t-meta px-1.5 py-0.5 rounded-md truncate max-w-[90px]"
-                            style={{ background: "var(--surface-2)", color: "var(--muted)" }}
-                          >
+                          <span key={tag} className="card-label max-w-full">
                             #{translateTagToZh(tag, smallModelConfig.autoTranslateZh)}
                           </span>
                         ))}
@@ -1405,12 +1306,12 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
       {/* Native Slide-Over Detail Drawer */}
       {selectedCard && (
         <div
-          className="fixed inset-0 z-40 flex justify-end bg-black/25 backdrop-blur-[2px] anim-fade-in"
+          className="modal-overlay fixed inset-0 z-40 flex justify-end anim-fade-in"
           onClick={() => setSelectedCard(null)}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-[460px] h-full flex flex-col border-l shadow-2xl anim-drawer-right"
+            className="modal-surface w-full max-w-[460px] h-full flex flex-col border-l anim-drawer-right"
             style={{ background: "var(--surface)", borderColor: "var(--border)" }}
           >
             <div
@@ -1418,7 +1319,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
               style={{ borderColor: "var(--border)" }}
             >
               <div className="min-w-0">
-                <div className="t-card-title truncate">{selectedCard.name}</div>
+                <div className="t-title truncate">{selectedCard.name}</div>
                 <div className="t-meta-detail flex items-center gap-2" style={{ color: "var(--muted)" }}>
                   <span>
                     来源：{selectedCard.source === COMMUNITY_WORKSHOP_SOURCE ? t("社区工坊", "Community Workshop") : selectedCard.source} · 作者：{selectedCard.author}
@@ -1464,7 +1365,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
               <button
                 type="button"
                 onClick={() => setSelectedCard(null)}
-                className="p-1.5 rounded-lg hover:bg-black/5 cursor-pointer"
+                className="modal-close" aria-label={t("关闭", "Close")}
                 style={{ color: "var(--text-2)" }}
               >
                 <X className="w-4 h-4" />
@@ -1526,7 +1427,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                   )}
                   {selectedCard.isEnglishLikely && (
                     <span className="inline-flex items-center gap-1" style={{ color: "var(--accent)" }}>
-                      <Sparkles className="w-3.5 h-3.5" />
+                      <Languages className="w-3.5 h-3.5" />
                       开玩将自动开启「英卡中出」
                     </span>
                   )}
@@ -1596,13 +1497,13 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                 </div>
               )}
 
-              {selectedCard.tags.length > 0 && (
+              {(selectedCard.tags.length > 0 || selectedCard.safetyReport?.nsfwFlag) && (
                 <div className="flex flex-wrap gap-1.5">
+                  {selectedCard.safetyReport?.nsfwFlag && <span className="card-label card-label-danger">18+</span>}
                   {selectedCard.tags.map((t) => (
                     <span
                       key={t}
-                      className="t-meta-detail px-2 py-0.5 rounded-md"
-                      style={{ background: "var(--surface-2)", color: "var(--text-2)" }}
+                      className="card-label"
                     >
                       #{t}
                     </span>

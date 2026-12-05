@@ -1,3 +1,4 @@
+import { AlignLeft } from "lucide-react";
 import { useUiLanguage } from "./UiLanguage";
 import React, { useEffect, useRef, useState } from "react";
 import {
@@ -241,7 +242,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             kind: "ok",
             text: `已保存并验证通过 · 当前余额 ${balStr} · 调用模型：${updated.shortLabel || updated.model}`,
           });
-          onNotify(`OpenRouter 已连接成功（余额 ${balStr}），可以开始对话！`);
+          onNotify(t("已连接 OpenRouter，余额 " + (balStr) + "。", "Connected to OpenRouter. Balance: " + (balStr) + "."));
         } else {
           setSubmitStatus({
             kind: "warn",
@@ -261,7 +262,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             kind: "ok",
             text: `已连接验证通过（实时发现 ${probe.models.length} 个可用模型）· 当前调用：${updated.model}`,
           });
-          onNotify(`${updated.name} 已验证通过，实时拉取了 ${probe.models.length} 个模型！`);
+          onNotify(t("已验证 " + (updated.name) + "，加载 " + (probe.models.length) + " 个模型。", "Verified " + (updated.name) + " and loaded " + (probe.models.length) + " models."));
         } else {
           setSubmitStatus({
             kind: "ok",
@@ -338,8 +339,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     setEditingId(created.id);
     onNotify(
       tpl.requiresKey
-        ? `已一键接入「${tpl.name}」模板，只需粘贴你的 API Key 即可使用！`
-        : `已一键添加「${tpl.name}」（免 Key，本地直连）！`
+        ? t("已添加「" + (tpl.name) + "」，请填入 API 密钥。", "Added “" + (tpl.name) + "”. Enter your API key to connect.")
+        : t("已添加本地接口「" + (tpl.name) + "」。", "Added local endpoint “" + (tpl.name) + "”.")
     );
   };
 
@@ -354,7 +355,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           cachedModels: res.models,
           updatedAt: Date.now(),
         });
-        onNotify(`已拉取该接口 ${res.models.length} 个实时可用模型！`);
+        onNotify(t("已加载 " + (res.models.length) + " 个模型。", "Loaded " + (res.models.length) + " models."));
       } else {
         onNotify(res.error || "该接口暂未返回模型列表，可直接点选下方预设或手填模型 ID。");
       }
@@ -408,7 +409,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           ? "广场筛选已保存，缓存已刷新。"
           : saved.blockNsfw
           ? "净网与 Furry 过滤规则已保存（已锁定全年龄，缓存已刷新）。"
-          : "已放行 18+ 成人兽人卡池并刷新广场缓存！"
+          : t("已开启 18+ 卡片并刷新广场。", "Enabled 18+ cards and refreshed Discover.")
       );
     } finally {
       setSavingFilter(false);
@@ -449,12 +450,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/35 backdrop-blur-xs anim-fade-in"
+      className="modal-overlay fixed inset-0 z-50 flex items-center justify-center p-4 anim-fade-in"
       onClick={onClose}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-[780px] max-h-[88dvh] flex flex-col rounded-2xl border shadow-2xl overflow-hidden anim-modal-pop"
+        className="modal-surface w-full max-w-[780px] max-h-[88dvh] flex flex-col border overflow-hidden anim-modal-pop"
         style={{ background: "var(--surface)", borderColor: "var(--border)" }}
       >
         {/* Header */}
@@ -464,7 +465,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         >
           <div>
             <h2 className="t-title flex items-center gap-2">
-              <span>{t("全局设置 · API 节点与净网规则", "Settings")}</span>
+              <span>{t("设置", "Settings")}</span>
               <span
                 className="t-meta px-1.5 py-0.5 rounded-md border"
                 style={{
@@ -483,7 +484,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg hover:bg-black/5 cursor-pointer"
+            className="modal-close" aria-label={t("关闭", "Close")}
             style={{ color: "var(--text-2)" }}
           >
             <X className="w-4 h-4" />
@@ -500,56 +501,33 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           </select>
         </label>
 
-        {/* Tabs */}
-        <div
-          className="px-5 pt-2.5 border-b flex items-center gap-3 sm:gap-5 t-note font-medium shrink-0 overflow-x-auto whitespace-nowrap"
-          style={{ borderColor: "var(--border)" }}
-        >
-          <button
-            type="button"
-            onClick={() => setTab("api")}
-            className="pb-2.5 border-b-2 inline-flex items-center gap-1.5 cursor-pointer"
-            style={{
-              borderColor: tab === "api" ? "var(--accent)" : "transparent",
-              color: tab === "api" ? "var(--accent)" : "var(--muted)",
-            }}
-          >
-            <Sliders className="w-3.5 h-3.5" /> {t("API 与计费", "API & billing")}
-          </button>
-          <button
-            type="button"
-            onClick={() => setTab("reading")}
-            aria-pressed={tab === "reading"}
-            className="shell-tab pb-2.5 min-h-10 cursor-pointer"
-          >
-            {t("阅读", "Reading")}
-          </button>
-          <button
-            type="button"
-            onClick={() => setTab("filter")}
-            className="pb-2.5 border-b-2 inline-flex items-center gap-1.5 cursor-pointer"
-            style={{
-              borderColor: tab === "filter" ? "var(--accent)" : "transparent",
-              color: tab === "filter" ? "var(--accent)" : "var(--muted)",
-            }}
-          >
-            <ShieldCheck className="w-3.5 h-3.5" /> {t("鉴兽小模型与翻译", "Filtering & translation")}
-          </button>
-          <button
-            type="button"
-            onClick={() => setTab("backup")}
-            className="pb-2.5 border-b-2 inline-flex items-center gap-1.5 cursor-pointer"
-            style={{
-              borderColor: tab === "backup" ? "var(--accent)" : "transparent",
-              color: tab === "backup" ? "var(--accent)" : "var(--muted)",
-            }}
-          >
-            <Database className="w-3.5 h-3.5" /> {t("本地备份与局域网", "Backups & LAN")}
-          </button>
-        </div>
-
-        {/* Content */}
-        <div className="flex-1 overflow-y-auto p-5">
+        <div className="flex min-h-0 flex-1 flex-col sm:grid sm:grid-cols-[10rem_minmax(0,1fr)]">
+          <nav aria-label={t("设置分组", "Settings sections")} className="grid shrink-0 grid-cols-4 whitespace-nowrap border-b border-[var(--border)] px-1 sm:flex sm:flex-col sm:border-b-0 sm:border-r sm:px-2 sm:py-3">
+            {([
+              ["api", t("API 与计费", "API & billing"), Sliders],
+              ["reading", t("阅读", "Reading"), AlignLeft],
+              ["filter", t("筛选与翻译", "Filtering & translation"), ShieldCheck],
+              ["backup", t("备份与局域网", "Backups & LAN"), Database],
+            ] as const).map(([id, label, Icon]) => (
+              <button key={id} type="button" className="settings-choice" aria-pressed={tab === id}
+                onClick={() => setTab(id)}>
+                <Icon className="hidden h-4 w-4 shrink-0 sm:block" /> {label}
+              </button>
+            ))}
+          </nav>
+          <div className="settings-content min-h-0 flex-1 overflow-y-auto p-4 sm:p-5" data-settings-section={tab}>
+            <header className="mb-4 border-b border-[var(--border)] pb-3">
+              <h3 className="t-title">{{
+                api: t("API 与计费", "API & billing"), reading: t("阅读", "Reading"),
+                filter: t("筛选与翻译", "Filtering & translation"), backup: t("备份与局域网", "Backups & LAN"),
+              }[tab]}</h3>
+              <p className="t-note text-[var(--muted)]">{{
+                api: t("管理模型接口、密钥和余额。", "Manage model endpoints, keys, and balances."),
+                reading: t("调整聊天正文的字体、字号和行宽。", "Set the font, text size, and line width for chats."),
+                filter: t("设置广场过滤和自动翻译。", "Choose Discover filters and automatic translation."),
+                backup: t("备份本机资料，或从同一局域网访问。", "Back up local data or connect over your local network."),
+              }[tab]}</p>
+            </header>
           {tab === "reading" && (
             <section aria-label={t("阅读设置", "Reading settings")} className="space-y-4">
               <h3 className="t-title">{t("聊天正文", "Chat text")}</h3>
@@ -880,7 +858,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             updatedAt: Date.now(),
                           })
                         }
-                        className="atelier-input w-full px-2.5 py-1.5 t-body font-mono"
+                        className="atelier-input w-full px-2.5 py-1.5 t-body "
                       />
                     </label>
                     <label className="space-y-1 sm:col-span-2">
@@ -922,7 +900,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             ? `留空自动匹配 ${currentBillingInfo.providerLabel}：${currentBillingInfo.url}`
                             : "自定义中转站充值地址（留空则自动隐藏充值按钮）"
                         }
-                        className="atelier-input w-full px-2.5 py-1.5 t-body font-mono"
+                        className="atelier-input w-full px-2.5 py-1.5 t-body "
                       />
                     </label>
                   </div>
@@ -1269,7 +1247,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                       updatedAt: Date.now(),
                                     })
                                   }
-                                  className="hover:text-rose-500 cursor-pointer"
+                                  className="hover:text-[var(--danger)] cursor-pointer"
                                 >
                                   <X className="w-3 h-3" />
                                 </button>
@@ -1429,7 +1407,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             />
                             <div className="min-w-0">
                               <div className="flex items-center gap-1.5 t-body font-semibold">
-                                <span>余额与一键充值</span>
+                                <span>{t("余额与充值", "Balance and top-up")}</span>
                                 {currentBillingInfo && (
                                   <span
                                     className="t-meta px-1.5 py-0.5 rounded-full font-normal"
@@ -1442,7 +1420,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                   </span>
                                 )}
                               </div>
-                              <div className="t-meta-detail font-mono tabular-nums mt-0.5 flex items-center gap-1.5">
+                              <div className="t-meta-detail tabular-nums mt-0.5 flex items-center gap-1.5">
                                 {currentPresetIsOR ? (
                                   presetCredits !== null ? (
                                     <>
@@ -1584,7 +1562,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                               },
                             })
                           }
-                          className="atelier-input w-full px-2.5 py-1.5 t-body font-mono"
+                          className="atelier-input w-full px-2.5 py-1.5 t-body "
                         />
                       </label>
                       <label className="space-y-1">
@@ -1604,7 +1582,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                               },
                             })
                           }
-                          className="atelier-input w-full px-2.5 py-1.5 t-body font-mono"
+                          className="atelier-input w-full px-2.5 py-1.5 t-body "
                         />
                       </label>
                     </div>
@@ -1767,7 +1745,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                       ),
                                     })
                                   }
-                                  className="p-1 rounded hover:bg-rose-500/10 cursor-pointer"
+                                  className="p-1 rounded danger-hover cursor-pointer"
                                   style={{ color: "var(--danger)" }}
                                   title="删除此单价项"
                                 >
@@ -1911,7 +1889,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         onUpdateSmallModelConfig({ openRouterSmallModel: e.target.value })
                       }
                       placeholder="google/gemini-3.8-flash"
-                      className="atelier-input w-full min-w-0 px-2.5 py-1.5 t-body font-mono"
+                      className="atelier-input w-full min-w-0 px-2.5 py-1.5 t-body "
                     />
                   </label>
                   <div className="space-y-1 min-w-0">
@@ -1925,7 +1903,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           onUpdateSmallModelConfig({ localModel: e.target.value })
                         }
                         placeholder="qwen3:4b"
-                        className="atelier-input w-full min-w-0 px-2.5 py-1.5 t-body font-mono"
+                        className="atelier-input w-full min-w-0 px-2.5 py-1.5 t-body "
                       />
                       <input
                         value={smallModelConfig.localBaseUrl}
@@ -1933,7 +1911,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           onUpdateSmallModelConfig({ localBaseUrl: e.target.value })
                         }
                         placeholder="http://127.0.0.1:11434/v1"
-                        className="atelier-input w-full min-w-0 px-2.5 py-1.5 t-body font-mono"
+                        className="atelier-input w-full min-w-0 px-2.5 py-1.5 t-body "
                       />
                     </div>
                   </div>
@@ -2163,7 +2141,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                 nsfwAvoidList: avoidList.filter((x) => x !== w),
                               })
                             }
-                            className="hover:text-rose-500 cursor-pointer"
+                            className="hover:text-[var(--danger)] cursor-pointer"
                             title={`移除避雷词：${w}`}
                           >
                             <X className="w-3 h-3" />
@@ -2223,7 +2201,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             blacklist: filterCfg.blacklist.filter((x) => x !== w),
                           })
                         }
-                        className="hover:text-rose-500 cursor-pointer"
+                        className="hover:text-[var(--danger)] cursor-pointer"
                       >
                         <X className="w-3 h-3" />
                       </button>
@@ -2252,9 +2230,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 className="p-4 rounded-2xl border space-y-3"
                 style={{ background: "var(--surface-2)", borderColor: "var(--border)" }}
               >
-                <div className="t-title">完整 JSON 备份与迁移</div>
+                <div className="t-title">{t("本机备份", "Local backup")}</div>
                 <p className="t-note" style={{ color: "var(--text-2)" }}>
-                  将本机 IndexedDB 中的所有角色卡、内嵌立绘/头像 Blob、世界书、正则脚本、对话树分支、玩家身份卡与 API 预设打包为单一 JSON 文件，可随时一键跨设备无损恢复。
+                  {t("导出本机卡库、图片、对话和设置，以便在其他设备恢复。", "Export cards, images, chats, and settings to restore on another device.")}
                 </p>
                 <div className="flex flex-wrap items-center gap-2.5">
                   <button
@@ -2269,7 +2247,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     onClick={() => backupInputRef.current?.click()}
                     className="atelier-btn px-4 py-2 t-body"
                   >
-                    <Upload className="w-3.5 h-3.5" /> 从备份包导入恢复
+                    <Upload className="w-3.5 h-3.5" />
+ {t("恢复备份", "Restore backup")}
                   </button>
                   <input
                     ref={backupInputRef}
@@ -2289,13 +2268,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 className="p-4 rounded-2xl border space-y-1.5 t-note"
                 style={{ background: "var(--surface-2)", borderColor: "var(--border)" }}
               >
-                <div className="font-semibold">局域网手机 / 平板访问说明</div>
+                <div className="font-semibold">{t("局域网访问", "Local network access")}</div>
                 <p style={{ color: "var(--text-2)" }}>
-                  服务默认绑定 <code className="font-mono">0.0.0.0</code>（前端 <code className="font-mono">5173</code> / 代理后端 <code className="font-mono">3847</code>）。确保手机与电脑处于同一 Wi-Fi 后，直接在手机浏览器输入终端启动时打印的局域网 IP 地址即可畅玩。
+                  服务默认绑定 <code className="font-mono">0.0.0.0</code>（前端 <code className="font-mono">5173</code> / 代理后端 <code className="font-mono">3847</code>）。{t("同一 Wi-Fi 下，在手机浏览器打开启动时显示的局域网地址。", "On the same Wi-Fi network, open the local address shown at startup.")}
                 </p>
               </div>
             </div>
           )}
+          </div>
         </div>
 
         {/* Sticky Footer Submit Bar on API Tab */}
@@ -2332,7 +2312,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 className="atelier-btn atelier-btn-primary px-4 py-2 t-body"
               >
                 <Check className="w-3.5 h-3.5" />
-                <span>{submittingApi ? "正在验证连接…" : "保存并验证连接"}</span>
+                <span>{submittingApi ? "正在验证连接…" : t("保存并验证", "Save and verify")}</span>
               </button>
             </div>
           </div>

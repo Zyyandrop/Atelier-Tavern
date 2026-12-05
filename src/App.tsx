@@ -982,7 +982,7 @@ export function App() {
         await reloadAll(sess.id);
 
         if (mergedDeltas.addedAnchorCount > 0) {
-          notify(`📌 已自动捕获 ${mergedDeltas.addedAnchorCount} 条微细节锁进记忆保险库（0 消耗）`);
+          notify(t("已自动记录 " + (mergedDeltas.addedAnchorCount) + " 条细节锚点。", "Saved " + (mergedDeltas.addedAnchorCount) + " detail anchors."));
         }
 
         // Silent background incremental auto-archive when enabled & threshold reached
@@ -1043,7 +1043,7 @@ export function App() {
                   prev.map((s) => (s.id === sessIdSnap ? patchedSess : s))
                 );
                 notify(
-                  `🧠 已自动增量归档第 ${archRes.chapter.fromSeq + 1}-${archRes.chapter.toSeq + 1} 楼（提取 ${archRes.newAnchors.length} 条细节锚点）`
+                  t("已归档第 " + (archRes.chapter.fromSeq + 1) + " 至 " + (archRes.chapter.toSeq + 1) + " 条消息，提取 " + (archRes.newAnchors.length) + " 条锚点。", "Archived messages " + (archRes.chapter.fromSeq + 1) + "–" + (archRes.chapter.toSeq + 1) + " and extracted " + (archRes.newAnchors.length) + " anchors.")
                 );
               })
               .catch(() => {
@@ -1543,7 +1543,7 @@ export function App() {
         lastCard = res.card;
         notify(
           res.isSealed
-            ? `已导入 🔒 Lv.1 作者保护卡「${res.card.name}」（加密世界书 ${res.lorebookCount} 条 · 正则 ${res.regexCount} 条 · 仅限本地游玩）`
+            ? t("已导入作者保护卡「" + (res.card.name) + "」，含 " + (res.lorebookCount) + " 条世界书和 " + (res.regexCount) + " 条正则，仅限本地游玩。", "Imported protected card “" + (res.card.name) + "” for local play with " + (res.lorebookCount) + " lorebook entries and " + (res.regexCount) + " regex rules.")
             : `已导入「${res.card.name}」（世界书 ${res.lorebookCount} 条 · 正则 ${res.regexCount} 条 · 资源 ${res.assetCount} 项）`
         );
       } catch (err: unknown) {
@@ -1572,13 +1572,17 @@ export function App() {
       if (openImmediately) {
         await createSessionForCard(imported.card);
         notify(
-          `${imported.isSealed ? "🔒 Lv.1 作者保护卡 " : ""}「${imported.card.name}」已解包入库并开玩${
-            imported.card.englishLosslessCn ? "（已自动开启「英卡中出」无损中文模式）" : ""
-          }！`
+          t(
+            `${imported.isSealed ? "作者保护卡 " : ""}「${imported.card.name}」已入库并开始对话。${imported.card.englishLosslessCn ? "已开启简体中文回复。" : ""}`,
+            `Added ${imported.isSealed ? "protected card " : ""}“${imported.card.name}” to your library and opened it in chat.${imported.card.englishLosslessCn ? " Simplified Chinese replies are enabled." : ""}`
+          )
         );
       } else {
         notify(
-          `已将${imported.isSealed ? " 🔒 作者保护卡" : ""}「${imported.card.name}」加入本地卡库（世界书 ${imported.lorebookCount} 条）。`
+          t(
+            `${imported.isSealed ? "作者保护卡 " : ""}「${imported.card.name}」已加入卡库，含 ${imported.lorebookCount} 条世界书。`,
+            `Added ${imported.isSealed ? "protected card " : ""}“${imported.card.name}” to your library with ${imported.lorebookCount} lorebook entries.`
+          )
         );
       }
     } catch (err: unknown) {
@@ -1597,7 +1601,10 @@ export function App() {
       await reloadAll();
       await createSessionForCard(imported.card);
       notify(
-        `URL 直拉成功：${imported.isSealed ? "🔒 Lv.1 作者保护卡 " : ""}「${imported.card.name}」已入库并进入对话！`
+        t(
+          `${imported.isSealed ? "作者保护卡 " : ""}「${imported.card.name}」已从链接导入并开始对话。`,
+          `Imported ${imported.isSealed ? "protected card " : ""}“${imported.card.name}” from the link and opened it in chat.`
+        )
       );
     } catch (err: unknown) {
       notify(`URL 直拉失败：${err instanceof Error ? err.message : String(err)}`);
@@ -1645,13 +1652,13 @@ export function App() {
       if (saved.native) {
         notify(
           res.isSealed
-            ? `已保存 🔒 Lv.1 保护卡至手机「${saved.savedPath}」（本机原稿仍保持可编辑）`
+            ? t("已保存保护卡到「" + (saved.savedPath) + "」。本机原稿仍可编辑。", "Saved the protected card to “" + (saved.savedPath) + "”. The local original is still editable.")
             : `已保存至手机「${saved.savedPath}」`
         );
       } else if (!tagToInject) {
         notify(
           res.isSealed
-            ? `已导出 🔒 Lv.1 防看源码保护卡：${res.filename}（你本机原稿仍保持可编辑）`
+            ? t("已导出保护卡 " + (res.filename) + "。本机原稿仍可编辑。", "Exported protected card " + (res.filename) + ". The local original is still editable.")
             : `已导出 ${format === "png" ? "PNG 原卡" : "V3 JSON"}：${res.filename}`
         );
       }
@@ -1964,7 +1971,7 @@ export function App() {
             setCards((prev) => prev.map((c) => (c.id === next.id ? next : c)));
             notify(
               next.englishLosslessCn
-                ? "已开启「英文底卡 + 简体中文输出」无损模式"
+                ? t("已开启英文角色卡、简体中文回复。", "Enabled English card input with Simplified Chinese replies.")
                 : "已关闭「英卡中出」模式"
             );
           }}
@@ -2206,10 +2213,10 @@ export function App() {
       {/* Mobile Right Inspector Slide-Over */}
       {activeSection === "chat" && mobileRightOpen && (
         <div
-          className="fixed inset-0 z-40 lg:hidden flex justify-end bg-black/35 anim-fade-in"
+          className="modal-overlay fixed inset-0 z-40 lg:hidden flex justify-end anim-fade-in"
           onClick={() => setMobileRightOpen(false)}
         >
-          <div className="w-[340px] max-w-[90vw] h-full anim-drawer-right" onClick={(e) => e.stopPropagation()}>
+          <div className="modal-surface w-[340px] max-w-[90vw] h-full overflow-hidden anim-drawer-right" onClick={(e) => e.stopPropagation()}>
             <InspectorDrawer
               card={activeCard}
               allCards={cards}
@@ -2376,6 +2383,7 @@ export function App() {
       />
 
       <ModelPickerSheet
+        modelPriceTable={settings?.modelPriceTable || DEFAULT_MODEL_PRICE_TABLE}
         open={modelPickerOpen}
         presets={apiPresets}
         activePresetId={settings?.activePresetId || ""}
@@ -2388,10 +2396,10 @@ export function App() {
         onChangeIntimacyPacing={(pacing) => {
           updateSettings({ intimacyPacing: pacing });
           const labelMap: Record<string, string> = {
-            slow_burn: "🕯️ 慢热拉扯",
-            natural: "🌊 自然顺推",
-            direct: "🔥 直球破冰（敢踩线）",
-            unfiltered: "🔞 深度直写（禁拉灯）",
+            slow_burn: t("慢热拉扯", "Slow burn"),
+            natural: t("自然推进", "Natural progression"),
+            direct: t("直接推进", "Direct progression"),
+            unfiltered: t("直写细节", "Explicit detail"),
           };
           notify(`18+ 亲密推进节奏已切为：${labelMap[pacing] || pacing}`);
         }}
@@ -2402,7 +2410,7 @@ export function App() {
           });
           notify(
             enabled
-              ? `已开启回复尾部行动选项（每回合输出 ${count} 个差异化一键点选分支）`
+              ? t("已开启行动选项，每回合最多显示 " + (count) + " 项。", "Enabled up to " + (count) + " action choices per turn.")
               : "已关闭回复尾部行动选项（仅输出纯正文与状态栏）"
           );
         }}
@@ -2410,10 +2418,10 @@ export function App() {
           updateSettings({ hiddenBlockMode: mode });
           const label =
             mode === "slim"
-              ? "⚡ 黄金瘦身模式（保留5大导演灵魂，跳过FB冗余复读）"
+              ? t("精简模式", "Compact mode")
               : mode === "raw"
-              ? "📜 纯原卡模式"
-              : "🤖 智能模式";
+              ? t("原卡模式", "Card-only mode")
+              : t("智能模式", "Smart mode");
           notify(`隐藏块协议已切换为：${label}`);
         }}
         onChangeMemoryAutoArchiveSteps={async (steps) => {
@@ -2493,12 +2501,12 @@ export function App() {
           if (playNow) {
             await createSessionForCard(card);
             notify(
-              `FB → TA 迁移完成：「${card.name}」（含 ${newLorebooks.length} 条世界书）已入库并开玩！`
+              t("FurryBar → AT：「" + (card.name) + "」已入库并开始对话，含 " + (newLorebooks.length) + " 条世界书。", "FurryBar → AT: “" + (card.name) + "” was imported with " + (newLorebooks.length) + " lorebook entries and opened in chat.")
             );
           } else {
             setActiveSection("studio");
             notify(
-              `FB → TA 迁移完成：「${card.name}」（含 ${newLorebooks.length} 条世界书）已入库，可在创作站微调！`
+              t("FurryBar → AT：「" + (card.name) + "」已入库，含 " + (newLorebooks.length) + " 条世界书。", "FurryBar → AT: Imported “" + (card.name) + "” with " + (newLorebooks.length) + " lorebook entries.")
             );
           }
         }}

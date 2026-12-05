@@ -1,3 +1,4 @@
+import { matchModelPrice } from "../engine/billing";
 import React, { useState } from "react";
 import {
   Brain,
@@ -12,7 +13,7 @@ import {
   X,
   Zap,
 } from "lucide-react";
-import type { ApiPreset, ContentRating, HiddenBlockMode, IntimacyPacing } from "../types/models";
+import type { ApiPreset, ContentRating, HiddenBlockMode, IntimacyPacing, ModelPriceEntry } from "../types/models";
 import {
   detectProviderTemplate,
   getAdaptiveModelsForPreset,
@@ -27,6 +28,7 @@ interface ModelPickerSheetProps {
   open: boolean;
   presets: ApiPreset[];
   activePresetId: string;
+  modelPriceTable: ModelPriceEntry[];
   hiddenBlockMode: HiddenBlockMode;
   memoryAutoArchiveSteps: number;
   enableTrailingActionChoices: boolean;
@@ -44,9 +46,9 @@ interface ModelPickerSheetProps {
   onOpenApiSettings: () => void;
 }
 
-function renderStars(score: number): string {
+function formatScore(score: number): string {
   const n = Math.max(1, Math.min(5, Math.round(score)));
-  return "★".repeat(n) + "☆".repeat(5 - n);
+  return n + " / 5";
 }
 
 const THINKING_OPTIONS: Array<{
@@ -82,32 +84,6 @@ const REPLY_LENGTH_OPTIONS: Array<{
   { id: "ultra", label: "超长", tokens: 16384 },
 ];
 
-const HIDDEN_BLOCK_MODES: Array<{
-  id: HiddenBlockMode;
-  label: string;
-  sub: string;
-  desc: string;
-}> = [
-  {
-    id: "smart",
-    label: "🤖 智能模式",
-    sub: "推荐 · 零冲突",
-    desc: "自带导演引擎的精品大卡完整保留原格式并叠加细节锚点抓取；普通卡自动套用 TA 黄金电影导演隐藏块。",
-  },
-  {
-    id: "slim",
-    label: "⚡ 黄金瘦身",
-    sub: "省 45%+ 输出",
-    desc: "保留角色心理、三镜头、防剧透秘密墙与防复读 5 大灵魂，跳过复读世界书目录/自设/旧记忆（由 TA 静态缓存接管）。",
-  },
-  {
-    id: "raw",
-    label: "📜 纯原卡",
-    sub: "原汁原味",
-    desc: "完全关闭 TA 隐藏块指令注入，100% 按角色卡自身设定运行。",
-  },
-];
-
 const MEMORY_ARCHIVE_STEP_OPTIONS: Array<{ steps: number; label: string }> = [
   { steps: 0, label: "手动" },
   { steps: 6, label: "每 6 步" },
@@ -120,6 +96,7 @@ export const ModelPickerSheet: React.FC<ModelPickerSheetProps> = ({
   open,
   presets,
   activePresetId,
+  modelPriceTable,
   hiddenBlockMode,
   memoryAutoArchiveSteps,
   enableTrailingActionChoices,
@@ -137,6 +114,32 @@ export const ModelPickerSheet: React.FC<ModelPickerSheetProps> = ({
   onOpenApiSettings,
 }) => {
   const { t } = useUiLanguage();
+  const hiddenBlockModes: Array<{
+    id: HiddenBlockMode;
+    label: string;
+    sub: string;
+    desc: string;
+  }> = [
+    {
+      id: "smart",
+      label: t("智能模式", "Smart mode"),
+      sub: t("推荐", "Recommended"),
+      desc: t("按角色卡内容选择导演指令，并记录细节锚点。", "Choose director instructions based on the card and capture detail anchors."),
+    },
+    {
+      id: "slim",
+      label: t("精简模式", "Compact mode"),
+      sub: t("减少重复", "Reduce repetition"),
+      desc: t("保留核心导演指令，减少重复输出。", "Keep the core director instructions and reduce repeated output."),
+    },
+    {
+      id: "raw",
+      label: t("原卡模式", "Card-only mode"),
+      sub: t("保留原卡", "Keep original"),
+      desc: t("只使用角色卡自身的指令。", "Use the instructions in the character card."),
+    },
+  ];
+
   const [fetchingModels, setFetchingModels] = useState(false);
   const [fetchMsg, setFetchMsg] = useState<string | null>(null);
   const [showMoreModels, setShowMoreModels] = useState(false);
@@ -179,14 +182,14 @@ export const ModelPickerSheet: React.FC<ModelPickerSheetProps> = ({
         const list = await fetchOpenRouterModels();
         if (list.length > 0) {
           onPatchActivePreset({ cachedModels: list.map((x) => x.id) });
-          setFetchMsg(`已拉取 OpenRouter 全站 ${list.length} 个实时可用模型！`);
+          setFetchMsg(t("已加载 " + (list.length) + " 个 OpenRouter 模型。", "Loaded " + (list.length) + " OpenRouter models."));
           return;
         }
       }
       const res = await fetchProviderModels(active);
       if (res.ok && res.models.length > 0) {
         onPatchActivePreset({ cachedModels: res.models });
-        setFetchMsg(`已从当前节点拉取 ${res.models.length} 个实时可用模型！`);
+        setFetchMsg(t("已加载接口的 " + (res.models.length) + " 个模型。", "Loaded " + (res.models.length) + " models from this endpoint."));
       } else {
         setFetchMsg(res.error || "未能拉取到更多模型列表，可直接选预设或手动输入模型 ID。");
       }
@@ -213,6 +216,18 @@ export const ModelPickerSheet: React.FC<ModelPickerSheetProps> = ({
       )
     : extraModelsPool;
 
+  function estimatedPrice(modelId: string): string {
+    if (!active || providerTpl?.id === "ollama") return "";
+    const price = matchModelPrice(modelId, modelPriceTable);
+    if (!price.pattern.trim() || !modelId.toLowerCase().includes(price.pattern.trim().toLowerCase())) return "";
+    return t(
+      "估算 $"+ price.inputPerM + " 输入 / $" + price.outputPerM + " 输出，每百万 token",
+      "Est. $" + price.inputPerM + " in / $" + price.outputPerM + " out per 1M tokens"
+    );
+  }
+
+  const pacingOption = INTIMACY_PACING_OPTIONS.find((option) => option.id === intimacyPacing);
+
   const handleApplyCustomModel = () => {
     const clean = customModelInput.trim();
     if (!clean) return;
@@ -223,13 +238,13 @@ export const ModelPickerSheet: React.FC<ModelPickerSheetProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40 backdrop-blur-xs p-0 sm:p-4 anim-fade-in"
+      className="modal-overlay fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 anim-fade-in"
       onClick={onClose}
     >
       <div
         data-model-picker-sheet="true"
         onClick={(e) => e.stopPropagation()}
-        className="w-full sm:max-w-[560px] max-h-[88dvh] flex flex-col rounded-t-3xl sm:rounded-2xl border shadow-2xl overflow-hidden anim-sheet-up sm:anim-modal-pop"
+        className="modal-surface w-full sm:max-w-[560px] max-h-[88dvh] flex flex-col border overflow-hidden anim-sheet-up sm:anim-modal-pop"
         style={{ background: "var(--surface)", borderColor: "var(--border)" }}
       >
         {/* Header */}
@@ -256,7 +271,7 @@ export const ModelPickerSheet: React.FC<ModelPickerSheetProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg hover:bg-black/5 cursor-pointer shrink-0"
+            className="modal-close" aria-label={t("关闭", "Close")}
             style={{ color: "var(--text-2)" }}
           >
             <X className="w-4 h-4" />
@@ -326,7 +341,7 @@ export const ModelPickerSheet: React.FC<ModelPickerSheetProps> = ({
               </div>
 
               <div
-                className="grid grid-cols-3 gap-1.5"
+                className="divide-y divide-[var(--border)]"
                 data-model-pill-grid="true"
               >
                 {primaryNineModels.map((m) => {
@@ -337,7 +352,7 @@ export const ModelPickerSheet: React.FC<ModelPickerSheetProps> = ({
                       type="button"
                       onClick={() => onQuickSwitchModel(m.id, m.shortLabel)}
                       title={`${m.id} — ${m.desc}`}
-                      className="px-2.5 py-2 rounded-full border text-left cursor-pointer anim-press flex items-center gap-1.5 min-w-0"
+                      className="model-option" aria-pressed={isSelected}
                       style={{
                         background: isSelected ? "var(--accent-soft)" : "var(--surface-2)",
                         borderColor: isSelected ? "var(--accent)" : "var(--border)",
@@ -348,7 +363,8 @@ export const ModelPickerSheet: React.FC<ModelPickerSheetProps> = ({
                         className="w-1.5 h-1.5 rounded-full shrink-0"
                         style={{ background: hasKey ? "var(--success)" : "var(--warn)" }}
                       />
-                      <span className="t-body font-semibold truncate">{m.shortLabel}</span>
+                      <span className="t-session-title min-w-0">{m.shortLabel}</span>
+                      <span className="t-meta-detail model-option-note">{m.desc || m.id}<span className="block">{estimatedPrice(m.id)}</span></span>
                     </button>
                   );
                 })}
@@ -417,7 +433,7 @@ export const ModelPickerSheet: React.FC<ModelPickerSheetProps> = ({
                         : "当前节点暂无超出前 9 个的额外模型，可点右上角刷新或下方手填模型 ID"}
                     </div>
                   ) : (
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 max-h-48 overflow-y-auto pr-0.5">
+                    <div className="divide-y divide-[var(--border)] max-h-48 overflow-y-auto">
                       {filteredExtraModels.slice(0, 120).map((m) => {
                         const isSelected = active.model === m.id;
                         return (
@@ -426,16 +442,16 @@ export const ModelPickerSheet: React.FC<ModelPickerSheetProps> = ({
                             type="button"
                             onClick={() => onQuickSwitchModel(m.id, m.shortLabel)}
                             title={m.id}
-                            className="px-2 py-1.5 rounded-lg border text-left cursor-pointer anim-press min-w-0"
+                            className="model-option" aria-pressed={isSelected}
                             style={{
                               background: isSelected ? "var(--accent-soft)" : "var(--surface)",
                               borderColor: isSelected ? "var(--accent)" : "var(--border)",
                               color: isSelected ? "var(--accent)" : "var(--text)",
                             }}
                           >
-                            <div className="t-body font-semibold truncate">{m.shortLabel}</div>
-                            <div className="t-meta font-mono truncate" style={{ color: "var(--muted)" }}>
-                              {m.id}
+                            <span className="t-session-title min-w-0">{m.shortLabel}</span>
+                            <div className="t-meta-detail model-option-note">
+                              {m.desc || m.id}<span className="block">{estimatedPrice(m.id)}</span>
                             </div>
                           </button>
                         );
@@ -521,16 +537,16 @@ export const ModelPickerSheet: React.FC<ModelPickerSheetProps> = ({
                     style={{ borderColor: "var(--border)", color: "var(--text-2)" }}
                   >
                     <div>
-                      逻辑智力：<span style={{ color: "var(--accent)" }}>{renderStars(curated.logic)}</span>
+                      逻辑智力：<span style={{ color: "var(--accent)" }}>{formatScore(curated.logic)}</span>
                     </div>
                     <div>
-                      回复速度：<span style={{ color: "var(--accent)" }}>{renderStars(curated.speed)}</span>
+                      回复速度：<span style={{ color: "var(--accent)" }}>{formatScore(curated.speed)}</span>
                     </div>
                     <div>
-                      宽松程度：<span style={{ color: "var(--accent)" }}>{renderStars(curated.freedom)}</span>
+                      宽松程度：<span style={{ color: "var(--accent)" }}>{formatScore(curated.freedom)}</span>
                     </div>
                     <div>
-                      文笔风格：<span style={{ color: "var(--accent)" }}>{renderStars(curated.prose)}</span>
+                      文笔风格：<span style={{ color: "var(--accent)" }}>{formatScore(curated.prose)}</span>
                     </div>
                   </div>
                 </>
@@ -660,7 +676,7 @@ export const ModelPickerSheet: React.FC<ModelPickerSheetProps> = ({
                   T={active.temperature} · P={active.topP}
                 </span>
               </div>
-              <div className="grid grid-cols-3 gap-1.5">
+              <div className="divide-y divide-[var(--border)]">
                 {REPLY_STYLE_OPTIONS.map((opt) => {
                   const sel = currentStyleId === opt.id;
                   return (
@@ -728,11 +744,11 @@ export const ModelPickerSheet: React.FC<ModelPickerSheetProps> = ({
             <div className="flex items-center justify-between t-note">
               <span className="font-semibold">隐藏块导演协议（防吞细节 & 省输出费）</span>
               <span className="t-meta" style={{ color: "var(--muted)" }}>
-                {HIDDEN_BLOCK_MODES.find((m) => m.id === hiddenBlockMode)?.label || "🤖 智能模式"}
+                {hiddenBlockModes.find((m) => m.id === hiddenBlockMode)?.label || t("智能模式", "Smart mode")}
               </span>
             </div>
-            <div className="grid grid-cols-3 gap-1.5">
-              {HIDDEN_BLOCK_MODES.map((opt) => {
+            <div className="divide-y divide-[var(--border)]">
+              {hiddenBlockModes.map((opt) => {
                 const sel = hiddenBlockMode === opt.id;
                 return (
                   <button
@@ -756,7 +772,7 @@ export const ModelPickerSheet: React.FC<ModelPickerSheetProps> = ({
               })}
             </div>
             <p className="t-meta" style={{ color: "var(--muted)" }}>
-              {HIDDEN_BLOCK_MODES.find((m) => m.id === hiddenBlockMode)?.desc}
+              {hiddenBlockModes.find((m) => m.id === hiddenBlockMode)?.desc}
             </p>
           </div>
 
@@ -790,7 +806,7 @@ export const ModelPickerSheet: React.FC<ModelPickerSheetProps> = ({
               })}
             </div>
             <p className="t-meta" style={{ color: "var(--muted)" }}>
-              每步回复后 0 消耗自动捕获「本步短记」与「📌 细节锚点」；满设定步数时优先用轻量小模型增量追加 1 条长期章节，老章节永不覆写。
+              {t("每步记录短记和细节锚点，达到设定步数后归档为长期记忆。", "Each turn saves a short note and anchors, then archives a chapter after the selected interval.")}
             </p>
           </div>
           {/* Quick-Tune 6: Trailing Action Choices (Toggle + 2-6 Count Selector) */}
@@ -840,7 +856,7 @@ export const ModelPickerSheet: React.FC<ModelPickerSheetProps> = ({
                           color: sel ? "var(--accent)" : "var(--text)",
                         }}
                       >
-                        {cnt} 个{cnt === 5 ? " ★" : ""}
+                        {t(cnt + " 个", cnt + " choices")}
                       </button>
                     );
                   })}
@@ -853,7 +869,7 @@ export const ModelPickerSheet: React.FC<ModelPickerSheetProps> = ({
                   )
                     .map((s) => `${s.idx}.${s.tag}`)
                     .join(" · ")}
-                  （自动解析为底部一键点选按钮，也可自由输入）。
+                  {t("可点选，也可自行输入。", "Choose an action or type your own.")}
                 </p>
               </>
             ) : (
@@ -869,7 +885,7 @@ export const ModelPickerSheet: React.FC<ModelPickerSheetProps> = ({
               <span className="font-semibold">亲密推进节奏（18+ 破冰防拉灯）</span>
               <span className="t-meta" style={{ color: contentRating === "18+" || contentRating === "18+_intense" ? "var(--accent)" : "var(--muted)" }}>
                 {contentRating === "18+" || contentRating === "18+_intense"
-                  ? INTIMACY_PACING_OPTIONS.find((x) => x.id === intimacyPacing)?.label || "🔥 直球破冰"
+                  ? (pacingOption ? t(pacingOption.label, pacingOption.labelEn) : t("直接推进", "Direct progression"))
                   : `当前 ${contentRating}（切 18+ 后生效）`}
               </span>
             </div>
@@ -903,7 +919,7 @@ export const ModelPickerSheet: React.FC<ModelPickerSheetProps> = ({
                         : "var(--text)",
                     }}
                   >
-                    <div className="t-body font-semibold">{opt.label}</div>
+                    <div className="t-body font-semibold">{t(opt.label, opt.labelEn)}</div>
                     <div className="t-meta" style={{ color: "var(--muted)" }}>
                       {opt.sub}
                     </div>
@@ -912,7 +928,7 @@ export const ModelPickerSheet: React.FC<ModelPickerSheetProps> = ({
               })}
             </div>
             <p className="t-meta" style={{ color: "var(--muted)" }}>
-              {INTIMACY_PACING_OPTIONS.find((x) => x.id === intimacyPacing)?.desc}
+              {pacingOption?.desc}
               <br />
               模型提示：亲密推进最顺滑的是 DeepSeek / xAI Grok / OpenRouter Claude / Google Gemini 原生（已解锁 BLOCK_NONE）；OpenAI 直连原生红线较紧。
             </p>

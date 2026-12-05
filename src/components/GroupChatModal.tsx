@@ -1,5 +1,6 @@
+import { useUiLanguage } from "./UiLanguage";
 import React, { useState } from "react";
-import { Check, Globe2, Sparkles, Users, X } from "lucide-react";
+import { Check, Globe2, Users, X } from "lucide-react";
 import type { CharacterCard } from "../types/models";
 import { useAssetUrl } from "../hooks/useAssetUrl";
 
@@ -39,6 +40,7 @@ export const GroupChatModal: React.FC<GroupChatModalProps> = ({
   onClose,
   onCreateGroup,
 }) => {
+  const { t } = useUiLanguage();
   const [title, setTitle] = useState("");
   const [selectedMembers, setSelectedMembers] = useState<string[]>([]);
   const [selectedWorlds, setSelectedWorlds] = useState<string[]>([]);
@@ -74,12 +76,12 @@ export const GroupChatModal: React.FC<GroupChatModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/35 backdrop-blur-xs anim-fade-in"
+      className="modal-overlay fixed inset-0 z-50 flex items-center justify-center p-4 anim-fade-in"
       onClick={onClose}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-[620px] max-h-[86vh] flex flex-col rounded-2xl border shadow-2xl overflow-hidden anim-modal-pop"
+        className="modal-surface editor-form w-full max-w-[620px] max-h-[86vh] flex flex-col border overflow-hidden anim-modal-pop"
         style={{ background: "var(--surface)", borderColor: "var(--border)" }}
       >
         <div
@@ -89,16 +91,16 @@ export const GroupChatModal: React.FC<GroupChatModalProps> = ({
           <div className="flex items-center gap-2">
             <Users className="w-4 h-4" style={{ color: "var(--accent)" }} />
             <div>
-              <h2 className="t-title">发起微信式 Furry 情景群聊</h2>
+              <h2 className="t-title">{t("创建群聊", "Create group chat")}</h2>
               <p className="t-note" style={{ color: "var(--muted)" }}>
-                纯本地运行 · 无需服务器 · 可自由勾选多位兽人角色与 1～N 个大世界底座同群互动
+                {t("选择角色和世界卡，群聊保存在本机。", "Choose characters and world cards. The chat is stored on this device.")}
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg hover:bg-black/5 cursor-pointer"
+            className="modal-close" aria-label={t("关闭", "Close")}
             style={{ color: "var(--text-2)" }}
           >
             <X className="w-4 h-4" />
@@ -108,12 +110,12 @@ export const GroupChatModal: React.FC<GroupChatModalProps> = ({
         <div className="flex-1 overflow-y-auto p-5 space-y-5">
           <label className="block space-y-1">
             <span className="t-note font-medium" style={{ color: "var(--text-2)" }}>
-              群聊房间名称（留空自动生成）
+              {t("群聊名称（选填）", "Group name (optional)")}
             </span>
             <input
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="例如：雾港雨夜调查组 / 大理寺跨界联动群"
+              placeholder={t("例如：雾港调查组", "Example: Fog Harbor Mystery")}
               className="atelier-input w-full px-3 py-2 t-body"
             />
           </label>
@@ -183,7 +185,7 @@ export const GroupChatModal: React.FC<GroupChatModalProps> = ({
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <span className="t-note font-semibold flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5" style={{ color: "var(--accent)" }} />
+                <Users className="w-3.5 h-3.5" style={{ color: "var(--accent)" }} />
                 <span>拉入群聊的 Furry 角色成员</span>
               </span>
               <span className="t-note" style={{ color: "var(--muted)" }}>
@@ -229,15 +231,15 @@ export const GroupChatModal: React.FC<GroupChatModalProps> = ({
         </div>
 
         <div
-          className="px-5 py-3.5 border-t flex items-center justify-between gap-2 shrink-0"
+          className="px-5 py-3.5 border-t flex flex-col items-start justify-between gap-2 shrink-0 sm:flex-row sm:items-center"
           style={{ borderColor: "var(--border)" }}
         >
           <span className="t-note" style={{ color: "var(--muted)" }}>
-            至少选择 2 个成员（如 2 位角色，或 1 位角色 + 1 个大世界）
+            {t("至少选两张角色卡或世界卡。", "Choose at least two character or world cards.")}
           </span>
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2 self-end whitespace-nowrap">
             <button type="button" onClick={onClose} className="atelier-btn px-3.5 py-2 t-body">
-              取消
+              {t("取消", "Cancel")}
             </button>
             <button
               type="button"
@@ -245,7 +247,7 @@ export const GroupChatModal: React.FC<GroupChatModalProps> = ({
               onClick={handleCreate}
               className="atelier-btn atelier-btn-primary px-4 py-2 t-body"
             >
-              建群开聊 ({selectedMembers.length + selectedWorlds.length})
+              {t("创建群聊", "Create group")} ({selectedMembers.length + selectedWorlds.length})
             </button>
           </div>
         </div>

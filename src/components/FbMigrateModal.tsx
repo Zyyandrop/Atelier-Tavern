@@ -1,3 +1,4 @@
+import { useUiLanguage } from "./UiLanguage";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertCircle,
@@ -9,9 +10,9 @@ import {
   HardDrive,
   Loader2,
   Play,
-  Sparkles,
+  FileText,
   Square,
-  Wand2,
+  PenLine,
   X,
 } from "lucide-react";
 import type {
@@ -72,6 +73,7 @@ export const FbMigrateModal: React.FC<FbMigrateModalProps> = ({
   onImportMigratedCard,
   onNotify,
 }) => {
+  const { t } = useUiLanguage();
   const [rawText, setRawText] = useState("");
   const [selectedPresetId, setSelectedPresetId] = useState<string>(
     activePresetId || apiPresets[0]?.id || ""
@@ -132,7 +134,7 @@ export const FbMigrateModal: React.FC<FbMigrateModalProps> = ({
     if (existing) {
       setSelectedPresetId(existing.id);
       setSelectedModel(existing.model || "qwen3:8b");
-      onNotify("已切换到你的本地 Ollama 开源模型节点！");
+      onNotify(t("已切换到本地 Ollama。", "Switched to local Ollama."));
       return;
     }
     const tpl = PROVIDER_TEMPLATES.find((t) => t.id === "ollama_local")!;
@@ -161,7 +163,7 @@ export const FbMigrateModal: React.FC<FbMigrateModalProps> = ({
     onSaveApiPreset(created);
     setSelectedPresetId(created.id);
     setSelectedModel(created.model);
-    onNotify("已一键添加本地 Ollama 开源模型节点（127.0.0.1:11434，无需 Key）！");
+    onNotify(t("已添加本地 Ollama（127.0.0.1:11434）。", "Added local Ollama (127.0.0.1:11434)."));
   };
 
   const handleRunAiMigrate = async () => {
@@ -179,7 +181,7 @@ export const FbMigrateModal: React.FC<FbMigrateModalProps> = ({
     setErrorMsg(null);
     setStreamChars(0);
     setDraft(null);
-    setStatusText(`正在调用 ${selectedModel || chosenPreset.model} 无损适配 FB 角色卡…`);
+    setStatusText(t("正在用 " + (selectedModel || chosenPreset.model) + " 转换 FurryBar 角色卡…", "Converting the FurryBar card with " + (selectedModel || chosenPreset.model) + "…"));
 
     try {
       const res = await migrateFurryBarWithAi({
@@ -228,13 +230,13 @@ export const FbMigrateModal: React.FC<FbMigrateModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/45 backdrop-blur-sm p-0 sm:p-4 anim-fade-in"
+      className="modal-overlay fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 anim-fade-in"
       onClick={onClose}
     >
       <div
         data-fb-migrate-modal="true"
         onClick={(e) => e.stopPropagation()}
-        className="w-full sm:max-w-[680px] max-h-[90vh] flex flex-col rounded-t-3xl sm:rounded-2xl border shadow-2xl overflow-hidden anim-sheet-up sm:anim-modal-pop"
+        className="modal-surface editor-form w-full sm:max-w-[680px] max-h-[90vh] flex flex-col border overflow-hidden anim-sheet-up sm:anim-modal-pop"
         style={{ background: "var(--surface)", borderColor: "var(--border-strong)" }}
       >
         {/* Header */}
@@ -246,17 +248,17 @@ export const FbMigrateModal: React.FC<FbMigrateModalProps> = ({
             <ArrowRightLeft className="w-4 h-4 shrink-0" style={{ color: "var(--accent)" }} />
             <div className="min-w-0">
               <h3 className="t-title truncate">
-                FB → TA 快速迁移（一键无损适配）
+                {t("从 FurryBar 迁移角色卡", "Import a card from FurryBar")}
               </h3>
               <p className="t-note truncate" style={{ color: "var(--muted)" }}>
-                把 FurryBar 卡内容一股脑粘进来，AI 或本地开源模型自动拆分成标准角色卡 + 世界书
+                {t("粘贴原卡内容，转换成 AT 角色卡和世界书。", "Paste the original to create an AT card and lorebook.")}
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg hover:bg-black/5 cursor-pointer shrink-0"
+            className="modal-close" aria-label={t("关闭", "Close")}
             style={{ color: "var(--muted)" }}
           >
             <X className="w-4 h-4" />
@@ -280,7 +282,7 @@ export const FbMigrateModal: React.FC<FbMigrateModalProps> = ({
               rows={7}
               value={rawText}
               onChange={(e) => setRawText(e.target.value)}
-              placeholder={`直接把 FurryBar 编辑页里的：故事线标题、简介、自由模式、开场白、回复格式（<!-- --> / <small> / 行动选项）、世界书条目1/2/3…… 全部一股脑复制粘到这里！`}
+              placeholder={t("粘贴 FurryBar 角色卡内容，包括开场白、回复格式和世界书。", "Paste the FurryBar card, including its opening, reply format, and lorebook.")}
               className="atelier-input w-full p-3 t-body"
             />
           </div>
@@ -363,7 +365,7 @@ export const FbMigrateModal: React.FC<FbMigrateModalProps> = ({
                     className="atelier-btn px-2.5 py-1 t-body"
                     style={{ borderColor: "var(--accent-border)", color: "var(--accent)" }}
                   >
-                    + 一键添加本地 Ollama 节点
+                    {t("添加 Ollama", "Add Ollama")}
                   </button>
                 </div>
 
@@ -383,7 +385,8 @@ export const FbMigrateModal: React.FC<FbMigrateModalProps> = ({
                     rel="noopener noreferrer"
                     className="atelier-btn px-2.5 py-1 t-body"
                   >
-                    <Download className="w-3 h-3" /> 下载 LM Studio（可视化一键下模型）
+                    <Download className="w-3 h-3" />
+ {t("下载 LM Studio", "Download LM Studio")}
                     <ExternalLink className="w-2.5 h-2.5 opacity-60" />
                   </a>
                 </div>
@@ -479,7 +482,8 @@ export const FbMigrateModal: React.FC<FbMigrateModalProps> = ({
                     onClick={handleRunAiMigrate}
                     className="atelier-btn atelier-btn-primary px-4 py-2 t-body"
                   >
-                    <Wand2 className="w-3.5 h-3.5" /> AI 智能无损适配
+                    <PenLine className="w-3.5 h-3.5" />
+ {t("AI 润色与适配", "AI polish and adaptation")}
                   </button>
                   <button
                     type="button"
@@ -489,7 +493,8 @@ export const FbMigrateModal: React.FC<FbMigrateModalProps> = ({
                     className="atelier-btn px-3.5 py-2 t-body"
                     style={{ borderColor: "var(--accent-border)", color: "var(--accent)" }}
                   >
-                    <Sparkles className="w-3.5 h-3.5" /> 纯离线规则拆解（0 秒零消耗）
+                    <FileText className="w-3.5 h-3.5" />
+ {t("离线转换", "Convert offline")}
                   </button>
                 </>
               )}

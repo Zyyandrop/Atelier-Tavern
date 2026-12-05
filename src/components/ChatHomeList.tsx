@@ -9,7 +9,6 @@ import {
   Layers,
   Lock,
   Menu,
-  MessageSquarePlus,
   PenTool,
   Plus,
   Search,
@@ -137,6 +136,18 @@ function formatRelativeTimeZh(ts: number): string {
   }
   return `${d.getMonth() + 1}/${d.getDate()}`;
 }
+
+const LibraryCover: React.FC<{ assetId?: string; name: string; isWorld?: boolean }> = ({ assetId, name, isWorld }) => {
+  const url = useAssetUrl(assetId);
+  return (
+    <div className="library-cover flex items-center justify-center">
+      {url ? (
+        <img src={url} alt="" loading="lazy"
+          className="h-full w-full object-cover transition-[filter] group-hover:brightness-[1.03]" />
+      ) : isWorld ? <Globe2 className="h-6 w-6" /> : <span className="t-title">{name.slice(0, 1)}</span>}
+    </div>
+  );
+};
 
 const CircleAvatar: React.FC<{
   assetId?: string;
@@ -333,7 +344,7 @@ export const ChatHomeList: React.FC<ChatHomeListProps> = ({
               onClick={onOpenFbMigrate}
               className="grid size-10 place-items-center rounded-lg hover:bg-[var(--surface-2)] cursor-pointer anim-press"
               style={{ color: "var(--accent)" }}
-              title={t("FB → TA 快速迁移角色卡", "Migrate a FurryBar card")}
+              title={t("FurryBar → AT", "FurryBar → AT")}
             >
               <ArrowRightLeft className="w-4 h-4" />
             </button>
@@ -576,70 +587,55 @@ export const ChatHomeList: React.FC<ChatHomeListProps> = ({
                   className="py-10 px-4 text-center rounded-2xl border t-note space-y-2"
                   style={{ background: "var(--surface)", borderColor: "var(--border)", color: "var(--muted)" }}
                 >
-                  <div>{t("本地卡库还是空的，去 Furry 广场挑卡或从 FB 快速迁移吧！", "Your card library is empty. Find a character in Discover or import a card.")}</div>
+                  <div>{t("卡库还没有角色卡。可以从广场添加或导入。", "Your library is empty. Add a card from Discover or import one.")}</div>
                 </div>
               ) : (
-                matchingCardGroups.map((entries, idx) => {
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+                {matchingCardGroups.map((entries) => {
                   const first = entries[0];
-                  if (first.seriesName) return seriesCardGroup(entries);
+                  if (first.seriesName) return <div key={first.id} className="col-span-full">{seriesCardGroup(entries)}</div>;
                   const c = first;
                   return (
                   <div
                     key={c.id}
                     onClick={() => onStartNewSession(c.id)}
-                    className="flex items-center gap-3 px-3.5 py-3 rounded-2xl border cursor-pointer anim-card-enter"
-                    style={{
-                      background: "var(--surface)",
-                      borderColor: "var(--border)",
-                      animationDelay: `${Math.min(idx * 20, 200)}ms`,
-                    }}
+                    className="library-card group min-w-0 cursor-pointer"
                   >
-                    <CircleAvatar
+                    <LibraryCover
                       assetId={c.avatarAssetId}
                       name={c.name}
                       isWorld={c.cardKind === "world"}
                     />
-                    <div className="flex-1 min-w-0 space-y-0.5">
-                      <div className="flex items-center gap-1.5">
+                    <div className="library-card-copy">
+                      <div className="flex flex-wrap items-center gap-1.5">
                         <span className="t-card-title truncate">{c.name}</span>
                         {isSealedCard(c) && (
                           <span
-                            className="inline-flex items-center gap-0.5 t-meta px-1.5 py-0.5 rounded-full shrink-0"
-                            style={{
-                              background: "var(--accent-soft)",
-                              color: "var(--accent)",
-                              border: "1px solid var(--accent-border)",
-                            }}
+                            className="card-label"
                           >
                             <Lock className="w-2.5 h-2.5" /> 保护卡
                           </span>
                         )}
                         {c.species && (
                           <span
-                            className="t-meta px-1.5 py-0.5 rounded-full shrink-0"
-                            style={{ background: "var(--surface-2)", color: "var(--text-2)" }}
+                            className="card-label"
                           >
                             {c.species}
                           </span>
                         )}
                       </div>
-                      <p className="t-note truncate" style={{ color: "var(--muted)" }}>
+                      <p className="t-note line-clamp-2" style={{ color: "var(--muted)" }}>
                         {c.tagline ||
                           (isSealedCard(c)
-                            ? "🔒 Lv.1 作者保护卡（点击直接开启对话）"
+                            ? t("作者保护卡", "Protected card")
                             : c.description) ||
                           "点击开启新对话…"}
                       </p>
                     </div>
-                    <span
-                      className="atelier-btn px-2.5 py-1 t-body shrink-0"
-                      style={{ borderColor: "var(--accent-border)", color: "var(--accent)" }}
-                    >
-                      <MessageSquarePlus className="w-3 h-3" /> {t("开聊", "Chat")}
-                    </span>
                   </div>
                   );
-                })
+                })}
+                </div>
               )}
             </>
           )}

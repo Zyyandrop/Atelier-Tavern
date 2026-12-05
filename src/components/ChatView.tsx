@@ -37,7 +37,7 @@ import {
   User,
   Users,
   Wallet,
-  Wand2,
+  PenLine,
   X,
   Zap,
 } from "lucide-react";
@@ -1401,7 +1401,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
               borderColor: card.englishLosslessCn ? "var(--accent-border)" : "var(--border-strong)",
               color: card.englishLosslessCn ? "var(--accent)" : "var(--text-2)",
             }}
-            title="英文底卡 + 简体中文无损输出模式"
+            title={t("英文角色卡，简体中文回复", "English card with Simplified Chinese replies")}
           >
             <Languages className="w-3.5 h-3.5" />
             <span className="chat-toolbar-command">
@@ -2029,7 +2029,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
       {/* Modal 1: Player Self-Persona Manager ("我的扮演身份 / 玩家自设") */}
       {personaModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/45 backdrop-blur-sm anim-fade-in"
+          className="modal-overlay fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 anim-fade-in"
           onClick={() => {
             setPersonaModalOpen(false);
             setEditingPersona(null);
@@ -2037,7 +2037,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
         >
           <div
             data-persona-modal="true"
-            className="w-full max-w-md max-h-[85vh] rounded-2xl border shadow-2xl flex flex-col overflow-hidden anim-modal-pop"
+            className="modal-surface w-full max-w-md max-h-[85vh] border flex flex-col overflow-hidden anim-modal-pop"
             style={{
               background: "var(--surface)",
               borderColor: "var(--border-strong)",
@@ -2247,7 +2247,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                                 <button
                                   type="button"
                                   onClick={() => onDeletePersona(p.id)}
-                                  className="p-1.5 rounded-lg hover:bg-rose-500/10 cursor-pointer"
+                                  className="p-1.5 rounded-lg danger-hover cursor-pointer"
                                   style={{ color: "var(--danger)" }}
                                   title="删除此自设"
                                 >
@@ -2268,7 +2268,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                       onClick={() => setPersonaAiMode(true)}
                       className="atelier-btn atelier-btn-primary py-2.5 t-body justify-center"
                     >
-                      <Wand2 className="w-3.5 h-3.5" /> AI 辅助生成自设
+                      <PenLine className="w-3.5 h-3.5" /> AI 辅助生成自设
                     </button>
                     <button
                       type="button"
@@ -2297,12 +2297,12 @@ export const ChatView: React.FC<ChatViewProps> = ({
       {/* Modal 2: Story Checkpoints (Save / Load / Branch) + New Chat + End Chat */}
       {checkpointModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/45 backdrop-blur-sm anim-fade-in"
+          className="modal-overlay fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 anim-fade-in"
           onClick={() => setCheckpointModalOpen(false)}
         >
           <div
             data-checkpoint-modal="true"
-            className="w-full max-w-md max-h-[85vh] rounded-2xl border shadow-2xl flex flex-col overflow-hidden anim-modal-pop"
+            className="modal-surface w-full max-w-md max-h-[85vh] border flex flex-col overflow-hidden anim-modal-pop"
             style={{
               background: "var(--surface)",
               borderColor: "var(--border-strong)",
@@ -2434,7 +2434,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                       color: "var(--muted)",
                     }}
                   >
-                    还没有存档点。在关键剧情前点上方「存档」，之后随时可以一键读档回溯或开新分支。
+                    {t("还没有存档。存档后可返回该节点或新开分支。", "No saves yet. Save a point to return to it or start a branch.")}
                   </div>
                 ) : (
                   <div className="space-y-2">
@@ -2466,7 +2466,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                               <button
                                 type="button"
                                 onClick={() => onDeleteCheckpoint(cp.id)}
-                                className="p-1 rounded-lg hover:bg-rose-500/10 cursor-pointer shrink-0"
+                                className="p-1 rounded-lg danger-hover cursor-pointer shrink-0"
                                 style={{ color: "var(--danger)" }}
                                 title="删除此存档"
                               >

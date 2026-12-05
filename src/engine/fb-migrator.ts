@@ -275,7 +275,7 @@ export async function migrateFurryBarWithAi(params: {
       "content": "完整保留的世界书条目正文"
     }
   ],
-  "summaryNote": "1-2句总结本次 FB→TA 迁移拆分了哪些内容"
+  "summaryNote": "1-2句总结本次 FurryBar → AT 迁移拆分了哪些内容"
 }`;
 
   // For ultra-long cards (> 32k chars), preserve offline-split lorebooks separately if present
@@ -291,8 +291,8 @@ export async function migrateFurryBarWithAi(params: {
 
   onStatus?.(
     splitLoreOffload
-      ? `检测到超长卡（${cleanRaw.length.toLocaleString()} 字），已无损分离 ${offlineBaseline.lorebooks.length} 条世界书并调用 ${targetModel} 适配核心设定…`
-      : `正在调用 ${targetModel} 执行 FB → TA 智能无损拆解与格式适配…`
+      ? `检测到超长卡（${cleanRaw.length.toLocaleString()} 字），已分离 ${offlineBaseline.lorebooks.length} 条世界书并调用 ${targetModel} 适配核心设定…`
+      : `正在调用 ${targetModel} 执行 FurryBar → AT 拆解与格式适配…`
   );
 
   let acc = "";
@@ -406,7 +406,7 @@ export async function migrateFurryBarWithAi(params: {
     lorebooks: mergedLorebooks,
     summaryNote: str(
       "summaryNote",
-      `已通过 ${targetModel} 完成 FB → TA 格式无损适配（保留 ${mergedLorebooks.length} 条世界书）。`
+      `已通过 ${targetModel} 完成 FurryBar → AT 格式适配（保留 ${mergedLorebooks.length} 条世界书）。`
     ),
     method: "ai",
     usage,

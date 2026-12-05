@@ -27,7 +27,7 @@ function ShadowHost({ html, isPlainText }: Pick<ExtractedStateBlock, "html" | "i
       td, th { padding: 4px 8px; border-bottom: 1px solid var(--border); text-align: left; }
       td { font-variant-numeric: tabular-nums; }
       small { font-size: max(12px, 0.875em); }
-      .stat-panel .stat-grid label { font-size: 12px; }
+      .stat-panel .stat-grid label { font-size: 12.5px; }
       small, .muted { color: var(--muted); }
     </style>`;
 

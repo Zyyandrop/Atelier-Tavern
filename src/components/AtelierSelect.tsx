@@ -1,3 +1,4 @@
+import { useUiLanguage } from "./UiLanguage";
 import React, { useEffect, useState } from "react";
 import { Check, ChevronDown, X } from "lucide-react";
 
@@ -26,11 +27,12 @@ export function AtelierSelect<T extends string = string>({
   value,
   options,
   onChange,
-  title = "请选择",
+  title,
   disabled = false,
   className = "",
   dataTestId,
 }: AtelierSelectProps<T>) {
+  const { t } = useUiLanguage();
   const [open, setOpen] = useState(false);
   const selected = options.find((o) => o.value === value) || options[0];
 
@@ -48,6 +50,7 @@ export function AtelierSelect<T extends string = string>({
       <button
         type="button"
         disabled={disabled}
+        aria-expanded={open}
         data-atelier-select={dataTestId}
         onClick={() => !disabled && setOpen(true)}
         className={`atelier-input w-full min-w-0 max-w-full px-2.5 py-1.5 t-body flex items-center justify-between gap-2 text-left cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${className}`}
@@ -66,23 +69,24 @@ export function AtelierSelect<T extends string = string>({
 
       {open && (
         <div
-          className="fixed inset-0 z-[80] flex items-end sm:items-center justify-center bg-black/40 backdrop-blur-xs p-0 sm:p-4 anim-fade-in"
+          className="modal-overlay fixed inset-0 z-[80] flex items-end sm:items-center justify-center p-0 sm:p-4 anim-fade-in"
           onClick={() => setOpen(false)}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full sm:max-w-[440px] max-h-[75dvh] flex flex-col rounded-t-3xl sm:rounded-2xl border shadow-2xl overflow-hidden anim-sheet-up sm:anim-modal-pop"
+            className="modal-surface w-full sm:max-w-[440px] max-h-[75dvh] flex flex-col border overflow-hidden anim-sheet-up sm:anim-modal-pop"
             style={{ background: "var(--surface)", borderColor: "var(--border)" }}
           >
             <div
               className="px-4 py-3 border-b flex items-center justify-between gap-2 shrink-0"
               style={{ borderColor: "var(--border)" }}
             >
-              <span className="t-note font-semibold truncate">{title}</span>
+              <span className="t-title truncate">{title ?? t("请选择", "Choose an option")}</span>
               <button
                 type="button"
+                aria-label={t("关闭", "Close")}
                 onClick={() => setOpen(false)}
-                className="p-1 rounded-lg hover:bg-black/5 cursor-pointer shrink-0"
+                className="modal-close"
                 style={{ color: "var(--muted)" }}
               >
                 <X className="w-4 h-4" />
@@ -94,6 +98,7 @@ export function AtelierSelect<T extends string = string>({
                 return (
                   <button
                     key={opt.value}
+                    aria-pressed={isSel}
                     type="button"
                     onClick={() => {
                       onChange(opt.value);
@@ -102,7 +107,7 @@ export function AtelierSelect<T extends string = string>({
                     className="w-full px-3 py-2.5 rounded-xl border text-left flex items-start justify-between gap-2.5 cursor-pointer anim-press"
                     style={{
                       background: isSel ? "var(--accent-soft)" : "var(--surface-2)",
-                      borderColor: isSel ? "var(--accent)" : "var(--border)",
+                      borderColor: isSel ? "var(--accent)" : "var(--border-strong)",
                       color: isSel ? "var(--accent)" : "var(--text)",
                     }}
                   >
@@ -113,11 +118,7 @@ export function AtelierSelect<T extends string = string>({
                         </span>
                         {opt.badge && (
                           <span
-                            className="t-meta px-1.5 py-0.5 rounded-full font-medium"
-                            style={{
-                              background: isSel ? "var(--accent)" : "var(--surface)",
-                              color: isSel ? "#ffffff" : "var(--muted)",
-                            }}
+                            className="card-label"
                           >
                             {opt.badge}
                           </span>
@@ -137,7 +138,7 @@ export function AtelierSelect<T extends string = string>({
                       style={{
                         background: isSel ? "var(--accent)" : "transparent",
                         borderColor: isSel ? "var(--accent)" : "var(--border-strong)",
-                        color: "#ffffff",
+                        color: "var(--on-accent)",
                       }}
                     >
                       {isSel && <Check className="w-3 h-3" />}

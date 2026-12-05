@@ -245,11 +245,13 @@ async function capture(browser, viewport, theme, manifest) {
 
     await goHome();
     await byButton(viewport.width < 600 ? "设置" : "全局设置与 API 节点").click();
-    await page.getByRole("button", { name: "鉴兽小模型与翻译" }).waitFor();
+    await page.getByRole("button", { name: /鉴兽小模型与翻译|筛选与翻译/ }).waitFor();
     await save("05-settings");
 
     await goHome();
     await byButton(viewport.width < 600 ? "创作" : "创作站").click();
+    const studioMore = page.locator("[data-studio-more]");
+    if (await studioMore.isVisible()) await studioMore.click();
     await page.locator("[data-open-fb-migrate-btn]").click();
     await page.locator("[data-fb-migrate-modal]").waitFor();
     await save("07-furrybar-migration");

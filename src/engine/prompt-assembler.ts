@@ -330,8 +330,8 @@ export function assemblePrompt(input: AssembleInput): AssembledPromptPreview {
 
   const redactedCharacterText = hasRedactedCharacter
     ? groupContext
-      ? `[🔒 群聊中包含作者保护卡，已对加密角色/世界观的核心设定、规则与提示词脱敏隐藏 · 本段约 ${estimateTokensRough(characterBlockText)} tokens]`
-      : `[🔒 作者保护卡「${card.name}」的核心设定、回复格式与导演规则已加密隐藏 · 本段约 ${estimateTokensRough(characterBlockText)} tokens]`
+      ? `[群聊中包含作者保护卡，已对加密角色/世界观的核心设定、规则与提示词脱敏隐藏 · 本段约 ${estimateTokensRough(characterBlockText)} tokens]`
+      : `[作者保护卡「${card.name}」的核心设定、回复格式与导演规则已加密隐藏 · 本段约 ${estimateTokensRough(characterBlockText)} tokens]`
     : undefined;
 
   const formatLoreListWithRedaction = (
@@ -349,7 +349,7 @@ export function assemblePrompt(input: AssembleInput): AssembledPromptPreview {
     const safeParts = hits.map((h, i) => {
       if (isRedactingCard(h.entry.cardId)) {
         const tok = estimateTokensRough(realParts[i]);
-        return `[🔒 作者加密世界书条目 · 已隐藏正文 · 约 ${tok} tokens]`;
+        return `[作者加密世界书条目 · 已隐藏正文 · 约 ${tok} tokens]`;
       }
       return realParts[i];
     });
@@ -425,7 +425,7 @@ export function assemblePrompt(input: AssembleInput): AssembledPromptPreview {
         sourceLabel: groupContext
           ? `群聊静态设定底座（${groupContext.memberCards.length}角色 + ${groupContext.worldCards.length}大世界）`
           : hasRedactedCharacter
-          ? `🔒 加密角色卡 · ${card.name}`
+          ? `加密角色卡 · ${card.name}`
           : `角色卡 · ${card.name}`,
         editTarget: hasRedactedCharacter
           ? { kind: "sealed_locked" }
@@ -485,9 +485,9 @@ export function assemblePrompt(input: AssembleInput): AssembledPromptPreview {
           role: "system",
           content: guardText,
           redactedContent: redactSealedCardIds?.size
-            ? `[🔒 作者保护卡 · 防套话保密约束 · 约 ${estimateTokensRough(guardText)} tokens]`
+            ? `[作者保护卡 · 防套话保密约束 · 约 ${estimateTokensRough(guardText)} tokens]`
             : undefined,
-          sourceLabel: "🔒 防套话保密约束",
+          sourceLabel: "防套话保密约束",
         });
       }
       const needCnOverride =
@@ -501,7 +501,7 @@ export function assemblePrompt(input: AssembleInput): AssembledPromptPreview {
         assembled.push({
           role: "system",
           content: buildLosslessChineseDirective(allowEnThink),
-          sourceLabel: "英文底卡 · 简体中文无损输出约束",
+          sourceLabel: "英文角色卡 · 简体中文回复",
         });
       }
 
@@ -551,7 +551,7 @@ export function assemblePrompt(input: AssembleInput): AssembledPromptPreview {
         assembled.push({
           role: "system",
           content: runStaticMacro(memoryBlock.staticChaptersText),
-          sourceLabel: `🧠 长期章节归档（${memoryBlock.chapterCount} 章节${
+          sourceLabel: `长期章节归档（${memoryBlock.chapterCount} 章节${
             archivedCount > 0 ? ` · 已压缩前 ${archivedCount} 楼` : ""
           }）`,
           editTarget: { kind: "memory_chapters" },
@@ -601,10 +601,10 @@ export function assemblePrompt(input: AssembleInput): AssembledPromptPreview {
           role: hit.entry.role,
           content: real,
           redactedContent: sealed
-            ? `[🔒 作者加密世界书 @D${hit.entry.depth} · 已隐藏正文 · 约 ${estimateTokensRough(real)} tokens]`
+            ? `[作者加密世界书 @D${hit.entry.depth} · 已隐藏正文 · 约 ${estimateTokensRough(real)} tokens]`
             : undefined,
           sourceLabel: sealed
-            ? `🔒 加密世界书 @D${hit.entry.depth}`
+            ? `加密世界书 @D${hit.entry.depth}`
             : `世界书 @D${hit.entry.depth} · ${hit.entry.title}`,
           editTarget: sealed
             ? { kind: "sealed_locked" }
@@ -644,7 +644,7 @@ export function assemblePrompt(input: AssembleInput): AssembledPromptPreview {
           depth: 0,
           role: "system",
           content: runStaticMacro(memoryBlock.dynamicAnchorsText),
-          sourceLabel: `📌 细节锚点(防缓存击穿后置 · ${memoryBlock.activeAnchorCount}条)`,
+          sourceLabel: `细节锚点(防缓存击穿后置 · ${memoryBlock.activeAnchorCount}条)`,
           editTarget: { kind: "memory_anchors" },
         });
       }
@@ -657,10 +657,10 @@ export function assemblePrompt(input: AssembleInput): AssembledPromptPreview {
           role: "system",
           content: postHistText,
           redactedContent: sealedPost
-            ? `[🔒 作者加密后置指令 · 约 ${estimateTokensRough(postHistText)} tokens]`
+            ? `[作者加密后置指令 · 约 ${estimateTokensRough(postHistText)} tokens]`
             : undefined,
           sourceLabel: sealedPost
-            ? "🔒 加密后置指令 (Post-History)"
+            ? "加密后置指令 (Post-History)"
             : "卡面后置指令 (Post-History)",
           editTarget: sealedPost
             ? { kind: "sealed_locked" }
@@ -741,7 +741,7 @@ export function assemblePrompt(input: AssembleInput): AssembledPromptPreview {
                 matchedKey: undefined,
                 entry: {
                   ...hit.entry,
-                  title: "🔒 加密世界书条目",
+                  title: "加密世界书条目",
                   content: "",
                   keys: [],
                 },
