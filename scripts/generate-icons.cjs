@@ -105,24 +105,81 @@ async function setupRenderer(masterUrl) {
   stampCtx.drawImage(art, 0, 0);
   const pigment = stampCtx.getImageData(0, 0, n, n);
   const silhouette = monoCtx.createImageData(n, n);
+  const queue = new Uint32Array(n * n);
+  const mask = new Uint8Array(n * n);
+  for (let i = 0; i < mask.length; i += 1) {
+    const position = i * 4;
+    const r = pigment.data[position], g = pigment.data[position + 1], b = pigment.data[position + 2];
+    const separation = Math.min(r - g, (r - b) * 0.7);
+    mask[i] = Math.round(Math.max(0, Math.min(1, (separation - 33) / 19)) * 255);
+  }
+
+  function flood(seeds, canVisit, mark) {
+    let head = 0, tail = 0;
+    function visit(pixel) {
+      if (!canVisit(pixel)) return;
+      mark(pixel);
+      queue[tail++] = pixel;
+    }
+    for (const seed of seeds) visit(seed);
+    while (head < tail) {
+      const pixel = queue[head++];
+      const column = pixel % n;
+      if (column > 0) visit(pixel - 1);
+      if (column < n - 1) visit(pixel + 1);
+      if (pixel >= n) visit(pixel - n);
+      if (pixel < (n - 1) * n) visit(pixel + n);
+    }
+    return tail;
+  }
+
+  // Use the largest connected ochre area so darker background fibers
+  // don't enlarge the measured bounds of the adaptive icon.
+  const regions = new Uint32Array(n * n);
+  let region = 0, badgeRegion = 0, badgeArea = 0;
+  for (let i = 0; i < mask.length; i += 1) {
+    if (mask[i] < 128 || regions[i]) continue;
+    region += 1;
+    const size = flood([i], pixel => mask[pixel] >= 128 && !regions[pixel], pixel => { regions[pixel] = region; });
+    if (size > badgeArea) {
+      badgeArea = size;
+      badgeRegion = region;
+    }
+  }
+  if (!badgeRegion) throw new Error("Could not locate the ochre badge.");
   let farthest = 0;
   let left = n, right = 0, top = n, bottom = 0;
-  for (let i = 0; i < pigment.data.length; i += 4) {
-    const r = pigment.data[i], g = pigment.data[i + 1], b = pigment.data[i + 2];
-    const separation = Math.min(r - g, (r - b) * 0.7);
-    const alpha = Math.round(Math.max(0, Math.min(1, (separation - 33) / 19)) * 255);
-    pigment.data[i + 3] = silhouette.data[i + 3] = alpha;
-    if (alpha >= 128) {
-      const px = (i / 4) % n, py = Math.floor(i / 4 / n);
+  for (let i = 0; i < mask.length; i += 1) {
+    const px = i % n, py = Math.floor(i / n);
+    const isBadge = regions[i] === badgeRegion;
+    if (isBadge) {
       left = Math.min(left, px); right = Math.max(right, px);
       top = Math.min(top, py); bottom = Math.max(bottom, py);
       farthest = Math.max(farthest, Math.hypot(px + 0.5 - n / 2, py + 0.5 - n / 2));
     }
+    const touchesBadge = mask[i] < 128 && (
+      (px > 0 && regions[i - 1] === badgeRegion) ||
+      (px < n - 1 && regions[i + 1] === badgeRegion) ||
+      regions[i - n] === badgeRegion || regions[i + n] === badgeRegion
+    );
+    silhouette.data[i * 4 + 3] = isBadge || touchesBadge ? mask[i] : 0;
+  }
+
+  // The colored splash keeps the cream thread inside the patch.
+  // Only the Android monochrome layer punches the pale paw out.
+  const outside = new Uint8Array(n * n);
+  const edges = [];
+  for (let i = 0; i < n; i += 1) {
+    edges.push(i, (n - 1) * n + i, i * n, i * n + n - 1);
+  }
+  flood(edges, pixel => !outside[pixel] && silhouette.data[pixel * 4 + 3] < 128, pixel => { outside[pixel] = 1; });
+  for (let i = 0; i < outside.length; i += 1) {
+    pigment.data[i * 4 + 3] = outside[i] ? silhouette.data[i * 4 + 3] : 255;
   }
   stampCtx.putImageData(pigment, 0, 0);
   monoCtx.putImageData(silhouette, 0, 0);
   const sealWidth = Math.max(right - left + 1, bottom - top + 1);
-  if (sealWidth < n * 0.45 || sealWidth > n * 0.74) throw new Error("The master must contain one centered ochre seal.");
+  if (sealWidth < n * 0.45 || sealWidth > n * 0.74) throw new Error("The master must contain one centered ochre badge.");
   const adaptiveScale = Math.min(1, (32 / 108) * n / farthest);
 
   function render(width, height, style) {
