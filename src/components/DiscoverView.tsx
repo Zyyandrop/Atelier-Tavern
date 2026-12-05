@@ -404,6 +404,44 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
   const craftMap = new Map<string, CraftGradeResult>(
     scoredItems.map((x) => [`${x.item.source}:${x.item.remoteId}`, x.craft])
   );
+
+  function cardLabels(item: DiscoverCardItem) {
+    const key = item.source + ":" + item.remoteId;
+    const craft = craftMap.get(key) || gradeCardCraft(item);
+    const audit = auditMap[key];
+    return [
+      item.safetyReport?.nsfwFlag && (
+        <span key="rating" data-card-label="rating" className="card-label card-label-danger">18+</span>
+      ),
+      <span key="length" data-card-label="length" data-craft-badge={craft.tier} className="card-label tabular-nums"
+        title={t(craft.tierLabel + " · 精致度 " + craft.score + " 分 · " + craft.reasons.join(" · "), "Craft score " + craft.score)}>
+        {t(craft.tier + " 级", "Tier " + craft.tier)} · {craft.charLabel}
+      </span>,
+      item.hasLorebook && (
+        <span key="lorebook" data-card-label="lorebook" className="card-label">
+          {t("世界书", "Lorebook")}{item.lorebookCount > 0 ? " (" + item.lorebookCount + ")" : ""}
+        </span>
+      ),
+      <span key="tokens" data-card-label="tokens" className="card-label tabular-nums">{item.tokenCount} tok</span>,
+      <span key="source" data-card-label="source" className="card-label">
+        {item.source === COMMUNITY_WORKSHOP_SOURCE ? t("社区工坊", "Community Workshop") : item.source}
+      </span>,
+      hasAnthroPriorityTag(item) && (
+        <span key="anthro" data-card-label="anthro" className="card-label">{t("Anthro 优先", "Anthro priority")}</span>
+      ),
+      audit?.verdict === "true_furry" && (
+        <span key="audit" data-card-label="audit" className="card-label" title={audit.reasonZh}>
+          {t("纯兽", "Furry")} {audit.score}%
+        </span>
+      ),
+      ...Array.from(new Set(item.tags)).map((tag) => (
+        <span key={"tag:" + tag} data-card-label="tag" className="card-label max-w-full">
+          #{translateTagToZh(tag, smallModelConfig.autoTranslateZh)}
+        </span>
+      )),
+    ].filter(Boolean);
+  }
+
   const totalPages = Math.max(page, data?.totalPages || (data?.total ? Math.ceil(data.total / 24) : 1));
   const totalCount = data?.total || visibleItems.length;
 
@@ -1134,7 +1172,8 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                 const key = `${item.source}:${item.remoteId}`;
                 const isBlurred = blurCovers && !revealedCovers[key];
                 const audit = auditMap[key];
-                const craft = craftMap.get(key) || gradeCardCraft(item);
+                const labels = cardLabels(item);
+                const remainingLabels = labels.length - 3;
                 const displayTitle =
                   smallModelConfig.autoTranslateZh && audit?.nameZh
                     ? audit.nameZh
@@ -1209,30 +1248,22 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                       <div className="t-meta truncate" style={{ color: "var(--muted)" }}>
                         {showOrigSub ? item.name + " · " : ""}{item.author}
                       </div>
-                      <div className="flex flex-wrap gap-1">
-                        <span className="card-label">
-                          {item.source === COMMUNITY_WORKSHOP_SOURCE ? t("社区工坊", "Community Workshop") : item.source}
-                        </span>
-                        {item.safetyReport?.nsfwFlag && <span className="card-label card-label-danger">18+</span>}
-                        <span data-craft-badge={craft.tier} className="card-label tabular-nums"
-                          title={t("精致度 " + craft.score + " 分 · " + craft.reasons.join(" · "), "Craft score " + craft.score)}>
-                          {craft.tierLabel} · {craft.charLabel}
-                        </span>
-                        <span className="card-label tabular-nums">{item.tokenCount} tok</span>
-                        {hasAnthroPriorityTag(item) && <span className="card-label">{t("Anthro 优先", "Anthro priority")}</span>}
-                        {audit?.verdict === "true_furry" && (
-                          <span className="card-label" title={audit.reasonZh}>{t("纯兽", "Furry")} {audit.score}%</span>
+                      <div data-discover-card-labels="true" className="flex flex-wrap gap-1">
+                        {labels.slice(0, 3)}
+                        {remainingLabels > 0 && (
+                          <button
+                            type="button"
+                            className="card-label cursor-pointer hover:border-[var(--accent)]"
+                            data-hidden-label-count={remainingLabels}
+                            aria-label={t("查看其余 " + remainingLabels + " 个标签", "View " + remainingLabels + " more tags")}
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              setSelectedCard(item);
+                            }}
+                          >
+                            +{remainingLabels}
+                          </button>
                         )}
-                        {item.hasLorebook && (
-                          <span className="card-label">
-                            {t("世界书", "Lorebook")}{item.lorebookCount > 0 ? " (" + item.lorebookCount + ")" : ""}
-                          </span>
-                        )}
-                        {item.tags.slice(0, 3).map((tag) => (
-                          <span key={tag} className="card-label max-w-full">
-                            #{translateTagToZh(tag, smallModelConfig.autoTranslateZh)}
-                          </span>
-                        ))}
                       </div>
                     </div>
                   </article>
@@ -1411,10 +1442,14 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-2 t-meta-detail pt-1" style={{ color: "var(--text-2)" }}>
-                  <span className="inline-flex items-center gap-1">
-                    <CheckCircle2 className="w-3.5 h-3.5" style={{ color: "var(--success)" }} />
-                    非 NSFW / NSFL
-                  </span>
+                  {selectedCard.safetyReport?.nsfwFlag ? (
+                    <span className="card-label card-label-danger">{t("已标记 18+", "Rated 18+")}</span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1">
+                      <CheckCircle2 className="w-3.5 h-3.5" style={{ color: "var(--success)" }} />
+                      {t("未标记成人内容", "No adult flag")}
+                    </span>
+                  )}
                   <span className="inline-flex items-center gap-1">
                     <CheckCircle2 className="w-3.5 h-3.5" style={{ color: "var(--success)" }} />
                     未命中中英文屏蔽词库
@@ -1497,19 +1532,9 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                 </div>
               )}
 
-              {(selectedCard.tags.length > 0 || selectedCard.safetyReport?.nsfwFlag) && (
-                <div className="flex flex-wrap gap-1.5">
-                  {selectedCard.safetyReport?.nsfwFlag && <span className="card-label card-label-danger">18+</span>}
-                  {selectedCard.tags.map((t) => (
-                    <span
-                      key={t}
-                      className="card-label"
-                    >
-                      #{t}
-                    </span>
-                  ))}
-                </div>
-              )}
+              <div data-discover-detail-labels="true" className="flex flex-wrap gap-1.5">
+                {cardLabels(selectedCard)}
+              </div>
             </div>
 
             <div

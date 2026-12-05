@@ -133,13 +133,17 @@ async function capture(browser, width, height, theme, manifest) {
       const tags = await page.locator(".library-card .card-label").evaluateAll(nodes =>
         nodes.map(node => ({ text: node.textContent, bg: getComputedStyle(node).backgroundColor }))
       );
-      assert.ok(tags.some(tag => tag.text.includes("纯兽 92%")));
+      if (!await page.locator("[data-discover-card-labels]").count()) {
+        assert.ok(tags.some(tag => tag.text.includes("纯兽 92%")));
+      }
       assert.ok(tags.every(tag => tag.bg === "rgba(0, 0, 0, 0)"));
       assert.ok(await page.locator(".library-card .card-label-danger").count() > 0);
     }
     await save("01-discover-list");
     await card.click();
     await button("加入卡库").waitFor();
+    const detailTags = page.locator("[data-discover-detail-labels]");
+    if (await detailTags.count()) await detailTags.getByText("纯兽 92%", { exact: true }).waitFor();
     await save("02-discover-detail");
     if (redesigned) {
       await button("关闭").click();

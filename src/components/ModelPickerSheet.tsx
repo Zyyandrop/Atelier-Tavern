@@ -18,6 +18,7 @@ import {
   detectProviderTemplate,
   getAdaptiveModelsForPreset,
   presetNeedsApiKey,
+  type ProviderModelItem,
 } from "../engine/provider-catalog";
 import { fetchOpenRouterModels, fetchProviderModels } from "../engine/platform-http";
 import { getTrailingActionChoiceSlots } from "../engine/memory-utils";
@@ -217,12 +218,32 @@ export const ModelPickerSheet: React.FC<ModelPickerSheetProps> = ({
     : extraModelsPool;
 
   function estimatedPrice(modelId: string): string {
-    if (!active || providerTpl?.id === "ollama") return "";
+    if (providerTpl?.id === "ollama_local") return t("本地运行", "Runs locally");
     const price = matchModelPrice(modelId, modelPriceTable);
-    if (!price.pattern.trim() || !modelId.toLowerCase().includes(price.pattern.trim().toLowerCase())) return "";
+    const pattern = price.pattern.trim().toLowerCase();
+    if (!pattern || !modelId.toLowerCase().includes(pattern)) {
+      return t("价格以接口为准", "Pricing set by provider");
+    }
     return t(
-      "估算 $"+ price.inputPerM + " 输入 / $" + price.outputPerM + " 输出，每百万 token",
+      "估算 $" + price.inputPerM + " 输入 / $" + price.outputPerM + " 输出，每百万 token",
       "Est. $" + price.inputPerM + " in / $" + price.outputPerM + " out per 1M tokens"
+    );
+  }
+
+  function renderModelOption(model: ProviderModelItem) {
+    return (
+      <button
+        key={model.id}
+        type="button"
+        onClick={() => onQuickSwitchModel(model.id, model.shortLabel)}
+        title={model.id}
+        className="model-option"
+        aria-pressed={active?.model === model.id}
+      >
+        <span className="t-session-title model-option-name">{model.shortLabel}</span>
+        <span className="t-meta-detail model-option-note">{model.desc || model.id}</span>
+        <span className="t-meta-detail model-option-note">{estimatedPrice(model.id)}</span>
+      </button>
     );
   }
 
@@ -344,30 +365,7 @@ export const ModelPickerSheet: React.FC<ModelPickerSheetProps> = ({
                 className="divide-y divide-[var(--border)]"
                 data-model-pill-grid="true"
               >
-                {primaryNineModels.map((m) => {
-                  const isSelected = active.model === m.id;
-                  return (
-                    <button
-                      key={m.id}
-                      type="button"
-                      onClick={() => onQuickSwitchModel(m.id, m.shortLabel)}
-                      title={`${m.id} — ${m.desc}`}
-                      className="model-option" aria-pressed={isSelected}
-                      style={{
-                        background: isSelected ? "var(--accent-soft)" : "var(--surface-2)",
-                        borderColor: isSelected ? "var(--accent)" : "var(--border)",
-                        color: isSelected ? "var(--accent)" : "var(--text)",
-                      }}
-                    >
-                      <span
-                        className="w-1.5 h-1.5 rounded-full shrink-0"
-                        style={{ background: hasKey ? "var(--success)" : "var(--warn)" }}
-                      />
-                      <span className="t-session-title min-w-0">{m.shortLabel}</span>
-                      <span className="t-meta-detail model-option-note">{m.desc || m.id}<span className="block">{estimatedPrice(m.id)}</span></span>
-                    </button>
-                  );
-                })}
+                {primaryNineModels.map(renderModelOption)}
               </div>
 
               {/* Expand More Models Button (works for OpenRouter + ALL connected APIs!) */}
@@ -434,28 +432,7 @@ export const ModelPickerSheet: React.FC<ModelPickerSheetProps> = ({
                     </div>
                   ) : (
                     <div className="divide-y divide-[var(--border)] max-h-48 overflow-y-auto">
-                      {filteredExtraModels.slice(0, 120).map((m) => {
-                        const isSelected = active.model === m.id;
-                        return (
-                          <button
-                            key={m.id}
-                            type="button"
-                            onClick={() => onQuickSwitchModel(m.id, m.shortLabel)}
-                            title={m.id}
-                            className="model-option" aria-pressed={isSelected}
-                            style={{
-                              background: isSelected ? "var(--accent-soft)" : "var(--surface)",
-                              borderColor: isSelected ? "var(--accent)" : "var(--border)",
-                              color: isSelected ? "var(--accent)" : "var(--text)",
-                            }}
-                          >
-                            <span className="t-session-title min-w-0">{m.shortLabel}</span>
-                            <div className="t-meta-detail model-option-note">
-                              {m.desc || m.id}<span className="block">{estimatedPrice(m.id)}</span>
-                            </div>
-                          </button>
-                        );
-                      })}
+                      {filteredExtraModels.slice(0, 120).map(renderModelOption)}
                     </div>
                   )}
                 </div>

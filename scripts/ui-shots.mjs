@@ -1,16 +1,18 @@
 import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
+import { realpathSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { createServer } from "vite";
 
 const browserModule = process.env.ATELIER_PLAYWRIGHT_MODULE;
 const { chromium } = await import(browserModule ? pathToFileURL(browserModule).href : "playwright-core");
-const baseUrl = new URL(process.env.ATELIER_UI_URL || "http://127.0.0.1:5173");
+const baseUrl = new URL(process.env.ATELIER_UI_URL || "http://127.0.0.1:5188");
 if (!["localhost", "127.0.0.1"].includes(baseUrl.hostname)) {
   throw new Error("The screenshot suite requires an isolated local Atelier dev server.");
 }
 
-const output = path.resolve(process.env.ATELIER_UI_SHOTS_DIR || "ui-shots/phase3");
+const output = path.resolve(process.env.ATELIER_UI_SHOTS_DIR || "ui-shots/after");
 const viewports = [
   { width: 390, height: 844 },
   { width: 1366, height: 820 },
@@ -182,17 +184,70 @@ async function captureMobileChat(page, save) {
   await tools.getByRole("button", { name: "英卡中出 · 开", exact: true }).click();
 }
 
+async function checkDiscoverLabels(page, cardName, save) {
+  const card = page.locator("article").filter({ has: page.getByRole("heading", { name: cardName, exact: true }) });
+  const list = card.locator("[data-discover-card-labels]");
+  const priorities = await list.locator("[data-card-label]").evaluateAll(tags => tags.map(tag => tag.dataset.cardLabel));
+  assert.deepEqual(priorities, ["rating", "length", "lorebook"]);
+  const rest = list.locator("[data-hidden-label-count]");
+  const hiddenCount = Number(await rest.getAttribute("data-hidden-label-count"));
+  assert.ok(hiddenCount > 0);
+  assert.equal(await rest.innerText(), "+" + hiddenCount);
+  await save("17-discover-tag-summary");
+  await rest.click();
+  const details = page.locator("[data-discover-detail-labels]");
+  await details.waitFor();
+  assert.equal(await details.locator("[data-card-label]").count(), priorities.length + hiddenCount);
+  assert.equal(await details.getByText("#归档信件", { exact: true }).count(), 1);
+  await page.getByText("已标记 18+", { exact: true }).waitFor();
+  await save("18-discover-tag-details");
+}
+
+async function checkModelRows(sheet) {
+  const options = sheet.locator("[data-model-pill-grid] .model-option");
+  assert.ok(await options.count() > 0);
+  const rows = await options.evaluateAll(nodes => nodes.map(node => {
+    const rects = [...node.children].map(element => element.getBoundingClientRect());
+    const [name, note, price] = [...node.children].map(element => getComputedStyle(element));
+    const selected = node.getAttribute("aria-pressed") === "true";
+    return {
+      stacked: rects.length === 3 && rects.every(rect => Math.abs(rect.left - rects[0].left) < 1)
+        && rects[0].bottom <= rects[1].top && rects[1].bottom <= rects[2].top,
+      textStart: getComputedStyle(node).textAlign === "start",
+      heading: name.fontSize === "15px" && name.fontFamily.includes("Noto Serif SC"),
+      notes: note.fontSize === "12.5px" && price.fontSize === "12.5px" && note.color === price.color,
+      selected,
+      accent: selected ? name.color !== note.color : true,
+    };
+  }));
+  assert.ok(rows.every(row => row.stacked && row.textStart && row.heading && row.notes && row.accent));
+  assert.equal(rows.filter(row => row.selected).length, 1);
+}
+
 async function capture(browser, viewport, theme, manifest) {
   const context = await browser.newContext({ viewport, colorScheme: theme, reducedMotion: "reduce",
     isMobile: viewport.width < 600, hasTouch: viewport.width < 600, deviceScaleFactor: 1,
     locale: "zh-CN", timezoneId: "Europe/Berlin" });
+  let labelFixture = false;
   try {
     await context.route("**/*", async (route) => {
       const requestUrl = new URL(route.request().url());
       if (requestUrl.origin !== baseUrl.origin) return route.abort();
+      if (requestUrl.pathname === "/api/discover/filter-config") {
+        return route.fulfill({ json: {
+          minTokens: 400, minFirstMesLength: 60, requireFurryOnly: true, requireLorebookDefault: false,
+          blacklist: [], nsfwAvoidList: [], blockNsfw: true,
+        } });
+      }
       if (requestUrl.pathname === "/api/discover/search") {
         const currentPage = requestUrl.searchParams.get("page") === "2" ? 2 : 1;
-        const items = currentPage === 2 ? [secondPageCard] : catalogCards;
+        const fullTags = {
+          ...catalogCards[0], remoteId: "ui-fixtures/tag-overflow", name: "雨夜回信",
+          tags: ["Furry", "剧情", "兽人", "长篇", "归档信件", "海港", "冒险"],
+          tokenCount: 6200, lorebookCount: 9,
+          safetyReport: { ...catalogCards[0].safetyReport, nsfwFlag: true },
+        };
+        const items = labelFixture ? [fullTags, ...catalogCards] : currentPage === 2 ? [secondPageCard] : catalogCards;
         return route.fulfill({ json: {
           items, total: catalogCards.length + 1, totalPages: 2, currentPage, filteredOutCount: 0,
           sources: [{ source: "chub", label: "Chub.ai", ok: true, count: items.length }],
@@ -203,6 +258,8 @@ async function capture(browser, viewport, theme, manifest) {
     });
     const page = await context.newPage();
     page.setDefaultTimeout(10000);
+    const errors = [];
+    page.on("pageerror", error => errors.push(error.message));
     const folder = path.join(output, `${viewport.width}x${viewport.height}`, theme);
     await mkdir(folder, { recursive: true });
     const byButton = (name) => page.getByRole("button", { name, exact: true }).filter({ visible: true }).first();
@@ -212,6 +269,33 @@ async function capture(browser, viewport, theme, manifest) {
       await page.screenshot({ path: file, animations: "disabled" });
       const metrics = await page.evaluate(() => ({
         horizontalOverflow: document.documentElement.scrollWidth > innerWidth,
+        textAudit: (() => {
+          const displayed = (element, rect) => rect.width > 0 && rect.height > 0
+            && rect.right > 0 && rect.left < innerWidth && rect.bottom > 0 && rect.top < innerHeight
+            && getComputedStyle(element).visibility === "visible"
+            && !element.closest("script, style, svg, [aria-hidden=true]");
+          const small = [];
+          const emoji = [];
+          const symbols = /\p{Extended_Pictographic}|\p{Emoji_Presentation}/u;
+          const scan = (element, rect, text) => {
+            if (!displayed(element, rect)) return;
+            if (parseFloat(getComputedStyle(element).fontSize) < 12) small.push(text.slice(0, 60));
+            if (symbols.test(text)) emoji.push(text.slice(0, 60));
+          };
+          const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+          while (walker.nextNode()) {
+            const node = walker.currentNode;
+            if (!node.textContent.trim() || !node.parentElement) continue;
+            const range = document.createRange();
+            range.selectNodeContents(node);
+            scan(node.parentElement, range.getBoundingClientRect(), node.textContent.trim());
+          }
+          document.querySelectorAll("input, textarea, select").forEach(element => {
+            const text = element.value || element.placeholder;
+            if (text) scan(element, element.getBoundingClientRect(), text);
+          });
+          return { small, emoji };
+        })(),
         font: getComputedStyle(document.body).fontFamily,
         accent: getComputedStyle(document.documentElement).getPropertyValue("--accent").trim(),
       }));
@@ -262,28 +346,53 @@ async function capture(browser, viewport, theme, manifest) {
       await page.locator("p").filter({ hasText: message.split("\n")[0] }).first().waitFor({ state: "attached" });
     }
     await save("08-chat-eight-messages");
-    if (viewport.width < 600) await captureMobileChat(page, save);
-    const more = page.getByRole("button", { name: "更多聊天工具", exact: true });
-    if (await more.isVisible()) await more.click();
-    await page.getByTitle("点此打开模型、思考程度与回复长度快捷切换面板").click();
-    await page.locator("[data-model-picker-sheet]").waitFor();
+    await page.locator("[data-chat-composer]").getByRole("button", { name: "模型", exact: true }).click();
+    const sheet = page.locator("[data-model-picker-sheet]");
+    await sheet.waitFor();
+    await checkModelRows(sheet);
     await save("06-model-picker");
+    await sheet.locator("[data-model-pill-grid] .model-option[aria-pressed=true]").scrollIntoViewIfNeeded();
+    await save("16-model-list-detail");
+    await sheet.getByRole("button", { name: "关闭", exact: true }).click();
+    if (viewport.width < 600) await captureMobileChat(page, save);
+
+    await page.evaluate(async () => {
+      const { db } = await import("/src/db/database.ts");
+      await db.settings.update("singleton", { contentRating: "18+_intense" });
+    });
+    labelFixture = true;
+    await goHome();
+    await byButton("工坊").click();
+    await page.getByRole("heading", { name: "雨夜回信", exact: true }).waitFor();
+    await checkDiscoverLabels(page, "雨夜回信", save);
+    assert.deepEqual(errors, []);
   } finally {
     await context.close();
   }
 }
 
-const browser = await chromium.launch({
-  headless: true,
-  ...(process.env.ATELIER_CHROME_PATH ? { executablePath: process.env.ATELIER_CHROME_PATH } : { channel: "chrome" }),
+const server = process.env.ATELIER_UI_URL ? undefined : await createServer({
+  server: {
+    host: baseUrl.hostname, port: Number(baseUrl.port), strictPort: true,
+    watch: { ignored: ["**/android/**"] },
+    fs: { allow: [process.cwd(), realpathSync(path.resolve("node_modules"))] },
+  },
 });
+let browser;
 const manifest = [];
 try {
+  await server?.listen();
+  browser = await chromium.launch({
+    headless: true,
+    ...(process.env.ATELIER_CHROME_PATH ? { executablePath: process.env.ATELIER_CHROME_PATH } : { channel: "chrome" }),
+  });
   for (const viewport of viewports) {
     for (const theme of ["light", "dark"]) await capture(browser, viewport, theme, manifest);
   }
   await writeFile(path.join(output, "manifest.json"), JSON.stringify(manifest, null, 2));
-  console.log(`Captured ${manifest.length} screenshots under ${output}`);
+  assert.deepEqual(manifest.filter(scene => scene.horizontalOverflow || scene.textAudit.small.length || scene.textAudit.emoji.length), []);
+  console.log("Captured " + manifest.length + " screenshots under " + output);
 } finally {
-  await browser.close();
+  await browser?.close();
+  await server?.close();
 }

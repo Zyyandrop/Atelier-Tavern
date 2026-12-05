@@ -4,6 +4,16 @@ import tailwindcss from "@tailwindcss/vite";
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  build: {
+    rollupOptions: {
+      output: {
+        // Fontsource ships extensionless license files. A trailing dot is invalid in Windows paths.
+        assetFileNames: (asset) => asset.names.includes("LICENSE")
+          ? "assets/[name]-[hash].txt"
+          : "assets/[name]-[hash][extname]",
+      },
+    },
+  },
   server: {
     host: "0.0.0.0",
     port: 5173,

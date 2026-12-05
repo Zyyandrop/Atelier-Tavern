@@ -1032,21 +1032,31 @@ summary[data-studio-more]::-webkit-details-marker {
 }
 
 .model-option {
-  display: flex;
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 2px;
   min-height: 44px;
   width: 100%;
-  gap: 8px;
-  padding: 8px;
-  align-items: center;
-  justify-content: space-between;
+  padding: 8px 10px;
   text-align: start;
+  overflow-wrap: anywhere;
   cursor: pointer;
 }
 
+.model-option:hover {
+  background: var(--surface-2);
+}
+
+.model-option[aria-pressed="true"] {
+  background: var(--accent-soft);
+}
+
+.model-option[aria-pressed="true"] .model-option-name {
+  color: var(--accent);
+}
+
 .model-option-note {
-  text-align: end;
-  flex: 0 1 54%;
-  overflow-wrap: anywhere;
   color: var(--muted);
 }
 
