@@ -146,6 +146,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [verifyingChub, setVerifyingChub] = useState(false);
   const [chubVerifyMsg, setChubVerifyMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [savingFilter, setSavingFilter] = useState(false);
+  const savedNsfwLock = useRef<boolean | undefined>(undefined);
   const backupInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -153,7 +154,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       setTab(initialTab);
       setEditingId(activePresetId || apiPresets[0]?.id || "");
       fetchFilterConfig()
-        .then((cfg) => setFilterCfg(cfg))
+        .then((cfg) => {
+          savedNsfwLock.current = cfg.blockNsfw;
+          setFilterCfg(cfg);
+        })
         .catch(() => {});
     }
   }, [open, initialTab, activePresetId, apiPresets]);
@@ -383,9 +387,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     setSavingFilter(true);
     try {
       const saved = await saveFilterConfig(next);
+      const lockChanged = savedNsfwLock.current !== undefined && savedNsfwLock.current !== saved.blockNsfw;
+      savedNsfwLock.current = saved.blockNsfw;
       setFilterCfg(saved);
-      // Keep global content rating synced when user toggles NSFW lock in Settings
-      if (onChangeContentRating) {
+      // Saving a source key or another filter must preserve the selected rating.
+      if (lockChanged && onChangeContentRating) {
         if (!saved.blockNsfw && (contentRating === "12+" || contentRating === "16+")) {
           onChangeContentRating("18+");
         } else if (saved.blockNsfw && (contentRating === "18+" || contentRating === "18+_intense")) {
@@ -393,7 +399,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         }
       }
       onNotify(
-        saved.blockNsfw
+        !lockChanged
+          ? "广场筛选已保存，缓存已刷新。"
+          : saved.blockNsfw
           ? "净网与 Furry 过滤规则已保存（已锁定全年龄，缓存已刷新）。"
           : "已放行 18+ 成人兽人卡池并刷新广场缓存！"
       );
