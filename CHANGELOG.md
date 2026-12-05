@@ -5,6 +5,15 @@ Android `versionCode` maps monotonically via `major * 1000 + minor * 10 + patch`
 
 ---
 
+## v3.x
+
+### `v3.00.1` (`versionCode 3001`) — Publish and Play Whole Series
+
+- Publish a whole series from the publish dialog in one posting slot, with a reading order you can adjust.
+- The workshop shows a series as a single entry. Add the whole series to your library or start playing from its first card in one tap.
+- Series cards imported from the workshop keep their reading order.
+- Requires the workshop cloud function to be redeployed; older clouds show a clear message instead of failing.
+
 ## v2.x — Multi-Provider Architecture, Sealed Cards & Memory/Director Runtime
 
 ### `v2.13.0` (`versionCode 2130`) — Card Series and Workshop Posting Limits

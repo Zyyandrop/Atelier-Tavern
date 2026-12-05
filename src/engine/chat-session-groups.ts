@@ -21,5 +21,10 @@ export function groupCardsBySeries(cards: CharacterCard[]) {
     if (group) group.push(card);
     else groups.set(key, [card]);
   }
-  return [...groups.values()];
+  // 系列内部按 seriesOrder（工坊导入或发布时记下的阅读顺序）排；没有顺序的卡保持原来的相对位置。
+  return [...groups.values()].map((group) =>
+    group.length > 1 && group.some((card) => card.seriesOrder !== undefined)
+      ? [...group].sort((a, b) => (a.seriesOrder ?? Number.MAX_SAFE_INTEGER) - (b.seriesOrder ?? Number.MAX_SAFE_INTEGER))
+      : group
+  );
 }

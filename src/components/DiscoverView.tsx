@@ -12,6 +12,7 @@ import {
   EyeOff,
   Hash,
   Languages,
+  Layers,
   Link2,
   Loader2,
   Menu,
@@ -33,7 +34,7 @@ import type {
 } from "../types/models";
 import { CONTENT_RATING_OPTIONS } from "../engine/content-rating";
 import { translateTextToLiteraryChinese } from "../engine/llm-client";
-import { downloadDiscoverCardBinary, isCloudWorkshopConfigured, reportWorkshopCard, searchDiscoverUnified } from "../engine/platform-http";
+import { downloadDiscoverCardBinary, isCloudWorkshopConfigured, reportWorkshopCard, reportWorkshopCards, searchDiscoverUnified } from "../engine/platform-http";
 import {
   loadAiAuditCache,
   processCardsWithSmallModel,
@@ -410,6 +411,13 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
     const craft = craftMap.get(key) || gradeCardCraft(item);
     const audit = auditMap[key];
     return [
+      item.series && (
+        <span key="series" data-card-label="series" className="card-label" style={{ color: "var(--accent)", borderColor: "var(--accent-border)" }}>
+          {item.seriesMembers
+            ? t(`系列 · ${item.seriesMembers.length} 张`, `Series · ${item.seriesMembers.length} cards`)
+            : t(`系列 · 第 ${item.series.index + 1} 张`, `Series · card ${item.series.index + 1}`)}
+        </span>
+      ),
       item.safetyReport?.nsfwFlag && (
         <span key="rating" data-card-label="rating" className="card-label card-label-danger">18+</span>
       ),
@@ -1375,7 +1383,9 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                       onClick={async () => {
                         setReportingCardId(selectedCard.remoteId);
                         try {
-                          const result = await reportWorkshopCard(selectedCard.remoteId);
+                          const result = selectedCard.seriesMembers
+                            ? await reportWorkshopCards(selectedCard.seriesMembers.map((member) => member.remoteId))
+                            : await reportWorkshopCard(selectedCard.remoteId);
                           onNotify(result.hidden ? "卡片已自动下架" : result.duplicate ? "这张卡已举报过" : "举报已记录");
                           if (result.hidden) {
                             setSelectedCard(null);
@@ -1388,7 +1398,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                         }
                       }}
                     >
-                      {t("举报卡片", "Report card")}
+                      {selectedCard.seriesMembers ? t("举报系列", "Report series") : t("举报卡片", "Report card")}
                     </button>
                   )}
                 </div>
@@ -1406,6 +1416,56 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
             <div className="flex-1 overflow-y-auto p-5 space-y-4">
               {selectedCard.source === COMMUNITY_WORKSHOP_SOURCE && isCloudWorkshopConfigured() && (
                 <WorkshopCardAvatar key={selectedCard.remoteId} item={selectedCard} />
+              )}
+              {selectedCard.series && (
+                <section
+                  data-series-members="true"
+                  className="p-3.5 rounded-2xl border space-y-2"
+                  style={{ background: "var(--surface-2)", borderColor: "var(--border)" }}
+                >
+                  <div className="t-title flex items-center gap-1.5">
+                    <Layers className="w-4 h-4" style={{ color: "var(--accent)" }} />
+                    <span>{t(`系列「${selectedCard.series.name}」`, `Series “${selectedCard.series.name}”`)}</span>
+                  </div>
+                  {selectedCard.seriesMembers ? (
+                    <>
+                      <p className="t-note" style={{ color: "var(--text-2)" }}>
+                        {t(
+                          `共 ${selectedCard.seriesMembers.length} 张，加入卡库或开玩时会整套导入，并按下面的顺序放进同一个系列；直接开玩从第一张开始。`,
+                          `${selectedCard.seriesMembers.length} cards. Adding or playing imports the whole set in this order as one series; playing starts from the first card.`
+                        )}
+                        {selectedCard.seriesMembers.length < selectedCard.series.count && (
+                          <span style={{ color: "var(--warn)" }}>
+                            {" "}{t(
+                              `（原系列共 ${selectedCard.series.count} 张，其余已下架或不可见。）`,
+                              ` (The original series had ${selectedCard.series.count}; the rest are unavailable.)`
+                            )}
+                          </span>
+                        )}
+                      </p>
+                      <ol className="space-y-1.5">
+                        {selectedCard.seriesMembers.map((member, position) => (
+                          <li key={member.remoteId} className="flex items-baseline gap-2 t-body">
+                            <span className="tabular-nums shrink-0" style={{ color: "var(--muted)" }}>{position + 1}.</span>
+                            <span className="min-w-0">
+                              <span className="font-semibold">{member.name}</span>
+                              {member.tagline && (
+                                <span className="t-note block truncate" style={{ color: "var(--text-2)" }}>{member.tagline}</span>
+                              )}
+                            </span>
+                          </li>
+                        ))}
+                      </ol>
+                    </>
+                  ) : (
+                    <p className="t-note" style={{ color: "var(--text-2)" }}>
+                      {t(
+                        `这张卡属于一个共 ${selectedCard.series.count} 张的系列，其余几张已下架或不可见，目前只能单独加入。`,
+                        `This card belongs to a ${selectedCard.series.count}-card series; the others are unavailable, so only this card can be added.`
+                      )}
+                    </p>
+                  )}
+                </section>
               )}
               <div
                 className="p-3.5 rounded-2xl border space-y-2"
@@ -1552,7 +1612,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                 ) : (
                   <Download className="w-3.5 h-3.5" />
                 )}
-                <span>加入卡库</span>
+                <span>{selectedCard.seriesMembers ? "整套加入卡库" : "加入卡库"}</span>
               </button>
               <button
                 type="button"
@@ -1565,7 +1625,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                 ) : (
                   <Play className="w-3.5 h-3.5 fill-current" />
                 )}
-                <span>直接开玩</span>
+                <span>{selectedCard.seriesMembers ? "整套开玩" : "直接开玩"}</span>
               </button>
             </div>
           </div>

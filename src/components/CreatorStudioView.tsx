@@ -48,7 +48,7 @@ import {
 } from "../engine/billing";
 import { isSealedCard } from "../engine/card-crypto";
 import { exportCardAsJsonBlob } from "../engine/card-io";
-import { isCloudWorkshopConfigured, publishWorkshopCard } from "../engine/platform-http";
+import { isCloudWorkshopConfigured, publishWorkshopCard, publishWorkshopSeries } from "../engine/platform-http";
 import { AiUsageBadge } from "./AiUsageBadge";
 import { estimateTokensRough } from "../engine/prompt-assembler";
 import { parseBulkLorebookText } from "../engine/lorebook-import";
@@ -207,6 +207,8 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
   const [bulkOpen, setBulkOpen] = useState(false);
   const [bulkText, setBulkText] = useState("");
   const [publishOpen, setPublishOpen] = useState(false);
+  const [publishWholeSeries, setPublishWholeSeries] = useState(false);
+  const [seriesOrderIds, setSeriesOrderIds] = useState<string[]>([]);
   const [workshopRating, setWorkshopRating] = useState<ContentRating>("12+");
   const [workshopAvatarUploading, setWorkshopAvatarUploading] = useState(false);
   const [workshopPosting, setWorkshopPosting] = useState(false);
@@ -305,6 +307,31 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
   const avatarUrl = useAssetUrl(card?.avatarAssetId);
   const workshopConfigured = isCloudWorkshopConfigured();
   const cleanWorkshopTag = (workshopTag || "atelier-furry").replace(/^#/, "").trim();
+
+  // 同系列的卡（不分大小写），默认按已记下的顺序、再按创建时间；弹窗里可用 ↑↓ 调整。
+  const seriesMembers = useMemo(() => {
+    const key = card?.seriesName?.trim().toLowerCase();
+    if (!key) return [] as CharacterCard[];
+    const rank = (member: CharacterCard) => {
+      const manual = seriesOrderIds.indexOf(member.id);
+      return manual >= 0 ? manual : seriesOrderIds.length + 1;
+    };
+    return cards
+      .filter((member) => member.seriesName?.trim().toLowerCase() === key)
+      .sort((a, b) =>
+        rank(a) - rank(b) ||
+        (a.seriesOrder ?? Number.MAX_SAFE_INTEGER) - (b.seriesOrder ?? Number.MAX_SAFE_INTEGER) ||
+        a.createdAt - b.createdAt);
+  }, [cards, card?.seriesName, seriesOrderIds]);
+  const seriesPublishable = seriesMembers.length >= 2 && seriesMembers.length <= 12 &&
+    seriesMembers.every((member) => member.protection?.level !== "sealed");
+  const moveSeriesMember = (index: number, delta: number) => {
+    const ids = seriesMembers.map((member) => member.id);
+    const target = index + delta;
+    if (target < 0 || target >= ids.length) return;
+    [ids[index], ids[target]] = [ids[target], ids[index]];
+    setSeriesOrderIds(ids);
+  };
 
   const adaptiveModels = useMemo(
     () => getAdaptiveModelsForPreset(activeApiPreset),
@@ -1867,17 +1894,36 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                       if (workshopPosting || workshopAvatarUploading) return;
                       setWorkshopPosting(true);
                       try {
-                        const { blob } = await exportCardAsJsonBlob(card.id, {
-                          workshopTag: cleanWorkshopTag,
-                          workshopRating,
-                          includeWorkshopAvatar: Boolean(card.avatarAssetId),
-                          protection: exportProtectionLevel === "sealed"
-                            ? { level: "sealed", keepFirstMesPublic, antiLeakGuard, allowPlayerStyleTweak }
-                            : { level: "open" },
-                        });
-                        await publishWorkshopCard(await blob.text());
-                        setPublishOpen(false);
-                        onNotify(t("已发布到社区工坊，可按卡名搜索", "Published to the workshop. Search for the card by name."));
+                        const exportOne = async (target: CharacterCard) => {
+                          const { blob } = await exportCardAsJsonBlob(target.id, {
+                            workshopTag: cleanWorkshopTag,
+                            workshopRating,
+                            includeWorkshopAvatar: Boolean(target.avatarAssetId),
+                            protection: exportProtectionLevel === "sealed"
+                              ? { level: "sealed", keepFirstMesPublic, antiLeakGuard, allowPlayerStyleTweak }
+                              : { level: "open" },
+                          });
+                          return blob.text();
+                        };
+                        if (publishWholeSeries && seriesPublishable && card.seriesName) {
+                          const jsons: string[] = [];
+                          for (const member of seriesMembers) {
+                            const text = await exportOne(member);
+                            if (new Blob([text]).size > 128_000) {
+                              throw new Error(`「${member.name}」超过 128 KB，无法发布；请精简后再发整个系列`);
+                            }
+                            jsons.push(text);
+                          }
+                          await publishWorkshopSeries(card.seriesName, jsons);
+                          // 记下这次确认的阅读顺序，之后本地系列也按它排。
+                          await Promise.all(seriesMembers.map((member, index) => db.cards.update(member.id, { seriesOrder: index })));
+                          setPublishOpen(false);
+                          onNotify(t(`已把系列「${card.seriesName}」共 ${jsons.length} 张发布到社区工坊`, `Published the series "${card.seriesName}" (${jsons.length} cards).`));
+                        } else {
+                          await publishWorkshopCard(await exportOne(card));
+                          setPublishOpen(false);
+                          onNotify(t("已发布到社区工坊，可按卡名搜索", "Published to the workshop. Search for the card by name."));
+                        }
                       } catch (error) {
                         onNotify(error instanceof Error ? error.message : "社区工坊投稿失败");
                       } finally {
@@ -1886,7 +1932,47 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                     }}
                   >
                     <div className="block font-semibold">{t("发布到社区工坊", "Publish to Community Workshop")}</div>
-                    <p>{t("发布后，其他用户可在社区工坊搜索并导入这张卡。每个工坊身份每 48 小时可发布一张新卡。", "Others can find and import the published card. Each workshop account can post one new card every 48 hours.")}</p>
+                    <p>{t("发布后，其他用户可在社区工坊搜索并导入这张卡。每个工坊身份每 48 小时可发布一张新卡或一个系列（整个系列只占一次名额）。", "Others can find and import the published card. Each workshop account can post one new card or one series every 48 hours.")}</p>
+                    {seriesMembers.length > 1 && card.seriesName && (
+                      <div className="space-y-2 p-2.5 rounded-lg border" style={{ borderColor: "var(--border)" }}>
+                        {seriesPublishable ? (
+                          <>
+                            <label className="flex items-center gap-2 cursor-pointer">
+                              <input type="checkbox" checked={publishWholeSeries} disabled={workshopPosting}
+                                onChange={(event) => setPublishWholeSeries(event.currentTarget.checked)} />
+                              <span className="font-medium">
+                                {t(`发布整个系列「${card.seriesName}」（${seriesMembers.length} 张）`, `Publish the whole series "${card.seriesName}" (${seriesMembers.length} cards)`)}
+                              </span>
+                            </label>
+                            {publishWholeSeries ? (
+                              <>
+                                <p style={{ color: "var(--text-2)" }}>{t("玩家在工坊里会看到一个系列，一键整套加入或开玩。下面是阅读顺序，可调整：", "Players see one series entry and can add or play all at once. Reading order:")}</p>
+                                <ol className="space-y-1">
+                                  {seriesMembers.map((member, index) => (
+                                    <li key={member.id} className="flex items-center gap-2">
+                                      <span className="w-5 text-right">{index + 1}.</span>
+                                      <span className="flex-1 truncate">{member.name}</span>
+                                      <button type="button" className="atelier-btn px-1.5 py-0.5" disabled={workshopPosting || index === 0}
+                                        aria-label={t("上移", "Move up")} onClick={() => moveSeriesMember(index, -1)}>↑</button>
+                                      <button type="button" className="atelier-btn px-1.5 py-0.5" disabled={workshopPosting || index === seriesMembers.length - 1}
+                                        aria-label={t("下移", "Move down")} onClick={() => moveSeriesMember(index, 1)}>↓</button>
+                                    </li>
+                                  ))}
+                                </ol>
+                              </>
+                            ) : (
+                              <p style={{ color: "var(--text-2)" }}>{t("不勾选则只发布当前这一张。", "Unchecked: only this card is published.")}</p>
+                            )}
+                          </>
+                        ) : (
+                          <p style={{ color: "var(--text-2)" }}>
+                            {seriesMembers.length > 12
+                              ? t("这个系列超过 12 张，暂时只能一张一张发布。", "This series has more than 12 cards, so cards must be published one by one.")
+                              : t("系列里有导入的受保护卡，无法整套发布；只能发布这一张。", "This series contains imported protected cards; only this card can be published.")}
+                          </p>
+                        )}
+                      </div>
+                    )}
                     <div className="flex items-center gap-2">
                       {avatarUrl && <img src={avatarUrl} alt={t("投稿头像", "Submission avatar")} className="h-10 w-10 rounded-full object-cover" />}
                       <label className="atelier-btn cursor-pointer py-1.5 px-2">

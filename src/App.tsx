@@ -1556,10 +1556,70 @@ export function App() {
     }
   };
 
+  // 工坊里的整个系列：逐张下载（已在卡库里的直接沿用，不重复导入），
+  // 统一归入同名系列并记住顺序；「开玩」时从第一张开始。
+  const importWorkshopSeries = async (
+    item: DiscoverCardItem,
+    members: DiscoverCardItem[],
+    openImmediately: boolean
+  ) => {
+    const wanted = (item.series?.name ?? item.name).trim().replace(/\s+/g, " ").slice(0, 60);
+    const seriesName =
+      cards.find((card) => card.seriesName?.toLowerCase() === wanted.toLowerCase())?.seriesName ?? wanted;
+    const ready: CharacterCard[] = [];
+    let failure: string | null = null;
+    for (const [position, member] of members.entries()) {
+      try {
+        let card = cards.find((c) => c.source === member.source && c.remoteId === member.remoteId);
+        if (!card) {
+          const { bytes, filename, coverBlob } = await downloadDiscoverCardBinary(member);
+          card = (await importCardFromBinary(bytes, filename, {
+            source: member.source,
+            remoteId: member.remoteId,
+            coverBlob,
+            autoEnableLosslessCn: true,
+          })).card;
+        }
+        const seriesOrder = member.series?.index ?? position;
+        await db.cards.update(card.id, { seriesName, seriesOrder });
+        ready.push({ ...card, seriesName, seriesOrder });
+      } catch (err: unknown) {
+        failure = `「${member.name}」：${err instanceof Error ? err.message : String(err)}`;
+        break;
+      }
+    }
+    await reloadAll();
+    if (failure) {
+      notify(
+        t(
+          `系列「${seriesName}」只导入了 ${ready.length}/${members.length} 张，第 ${ready.length + 1} 张失败：${failure}`,
+          `Series “${seriesName}”: imported ${ready.length}/${members.length} cards; card ${ready.length + 1} failed: ${failure}`
+        )
+      );
+      return;
+    }
+    if (openImmediately && ready[0]) await createSessionForCard(ready[0]);
+    notify(
+      openImmediately
+        ? t(
+            `系列「${seriesName}」共 ${ready.length} 张已入库，已从第一张「${ready[0]?.name}」开始对话。`,
+            `Series “${seriesName}” (${ready.length} cards) is in your library; chat opened on the first card “${ready[0]?.name}”.`
+          )
+        : t(
+            `系列「${seriesName}」共 ${ready.length} 张已加入卡库。`,
+            `Series “${seriesName}” (${ready.length} cards) was added to your library.`
+          )
+    );
+  };
+
   const handleImportFromDiscover = async (
     item: DiscoverCardItem,
     openImmediately: boolean
   ) => {
+    if (item.seriesMembers && item.seriesMembers.length > 1) {
+      await importWorkshopSeries(item, item.seriesMembers, openImmediately);
+      return;
+    }
     try {
       const { bytes, filename, coverBlob } = await downloadDiscoverCardBinary(item);
       const imported = await importCardFromBinary(bytes, filename, {

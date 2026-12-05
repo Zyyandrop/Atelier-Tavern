@@ -67,6 +67,8 @@ export interface CharacterCard {
   id: string;
   name: string;
   seriesName?: string;
+  /** Position inside its series (0 = first). Set when a whole series is imported from the Workshop or ordered when publishing. */
+  seriesOrder?: number;
   /** "character" = individual Furry character; "world" = grand world/ruleset card usable in group chats */
   cardKind: CardKind;
   species?: string;
@@ -542,6 +544,10 @@ export interface DiscoverCardItem {
   firstMesLength: number;
   coverUrl: string;
   downloadFormat: "json" | "png" | "charx";
+  /** Workshop series this card belongs to. Present on every member and on the grouped list entry. */
+  series?: { id: string; name: string; index: number; count: number };
+  /** Only on the grouped list entry: every available member card, in reading order. */
+  seriesMembers?: DiscoverCardItem[];
   likes?: number;
   updatedAt?: string;
   isEnglishLikely?: boolean;

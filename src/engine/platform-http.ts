@@ -117,8 +117,36 @@ export async function publishWorkshopCard(cardJson: string, invitation?: string)
   await callWorkshopCloud({ action: "publish", cardJson, invitation });
 }
 
+/** 一次发布整个系列（2–12 张，按阅读顺序），只占一次发布名额。 */
+export async function publishWorkshopSeries(
+  seriesName: string,
+  cardJsons: string[],
+  invitation?: string,
+): Promise<void> {
+  try {
+    await callWorkshopCloud({ action: "publishSeries", seriesName, cardJsons, invitation });
+  } catch (error) {
+    if (error instanceof Error && /未知的工坊操作/.test(error.message)) {
+      throw new Error("云端工坊还没有升级到支持整系列发布的版本，请稍后再试，或先逐张发布。");
+    }
+    throw error;
+  }
+}
+
 export function reportWorkshopCard(id: string): Promise<{ hidden: boolean; duplicate: boolean }> {
   return callWorkshopCloud({ action: "report", id });
+}
+
+/** 举报整个系列：对每张成员卡各举报一次。 */
+export async function reportWorkshopCards(ids: string[]): Promise<{ hidden: boolean; duplicate: boolean }> {
+  let hidden = false;
+  let duplicate = true;
+  for (const id of ids) {
+    const result = await reportWorkshopCard(id);
+    hidden ||= result.hidden;
+    duplicate &&= result.duplicate;
+  }
+  return { hidden, duplicate };
 }
 
 export function isNativeAndroid(): boolean {
