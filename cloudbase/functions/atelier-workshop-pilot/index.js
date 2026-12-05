@@ -28,6 +28,22 @@ const handler = createWorkshopHandler({
       return existing.uid === card.uid && existing.visible === true;
     }
   },
+  async submitSeries(cards) {
+    // 试点环境没有发布冷却，按顺序逐张写入；任何一张失败就把已写入的撤回，保持整批要么全成要么全无。
+    const written = [];
+    try {
+      for (const card of cards) {
+        const accepted = await this.submit(card);
+        if (!accepted) throw Object.assign(new Error("duplicate"), { duplicate: true });
+        written.push(card.id);
+      }
+      return true;
+    } catch (error) {
+      for (const id of written) await collection.doc(id).remove().catch(() => undefined);
+      if (error.duplicate) return false;
+      throw error;
+    }
+  },
   async updateReport(id, update) {
     const transaction = await database.runTransaction(async (tx) => {
       const doc = tx.collection(collectionName).doc(id);

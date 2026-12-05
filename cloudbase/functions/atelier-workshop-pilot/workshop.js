@@ -10,6 +10,9 @@ function matchesInvitation(input, invitation) {
   return timingSafeEqual(hash(input), hash(invitation));
 }
 
+const maxSeriesCards = 12;
+const safeText = (value, limit) => typeof value === "string" ? value.trim().slice(0, limit) : "";
+
 function prepareSubmission(cardJson, uid, now) {
   if (typeof cardJson !== "string" || Buffer.byteLength(cardJson) > 128_000) {
     return null;
@@ -24,7 +27,6 @@ function prepareSubmission(cardJson, uid, now) {
   if (card?.spec !== "chara_card_v3" || typeof data?.name !== "string" || !data.name.trim()) {
     return null;
   }
-  const safeText = (value, limit) => typeof value === "string" ? value.trim().slice(0, limit) : "";
   const tags = Array.isArray(data.tags)
     ? data.tags.filter((tag) => typeof tag === "string").slice(0, 24).map((tag) => tag.slice(0, 60))
     : [];
@@ -52,6 +54,31 @@ function prepareSubmission(cardJson, uid, now) {
   };
 }
 
+// 一个系列 = 2 到 12 张卡，每张仍是独立的一行记录（各自 128 KB 以内），
+// 但共用同一个 series 标记，并且只占用一次 48 小时发布名额。
+function prepareSeries(cardJsons, seriesName, uid, now) {
+  const name = safeText(seriesName, 80);
+  if (!name) return { error: "请填写系列名称" };
+  if (!Array.isArray(cardJsons) || cardJsons.length < 2 || cardJsons.length > maxSeriesCards) {
+    return { error: `一个系列需要包含 2 到 ${maxSeriesCards} 张卡` };
+  }
+  const cards = [];
+  for (const [index, cardJson] of cardJsons.entries()) {
+    const card = prepareSubmission(cardJson, uid, now);
+    if (!card) return { error: `系列里的第 ${index + 1} 张不是 128 KB 以内的 V3 JSON 角色卡` };
+    cards.push(card);
+  }
+  if (new Set(cards.map((card) => card.id)).size !== cards.length) {
+    return { error: "系列里有内容完全相同的卡片" };
+  }
+  const id = createHash("sha256")
+    .update([uid, name, ...cards.map((card) => card.id)].join("\n")).digest("hex");
+  cards.forEach((card, index) => {
+    card.metadata.series = { id, name, index, count: cards.length };
+  });
+  return { id, cards };
+}
+
 function createWorkshopHandler(store, { invitation, openPosting = false, now = Date.now }) {
   return async function handle(event, uid) {
     if (!uid) return { error: "需要有效的匿名身份" };
@@ -74,6 +101,24 @@ function createWorkshopHandler(store, { invitation, openPosting = false, now = D
       return accepted
         ? { data: { id: card.id } }
         : { error: "这张卡已提交或已下架" };
+    }
+
+    if (event?.action === "publishSeries") {
+      if (!openPosting && !matchesInvitation(event.invitation, invitation)) return { error: "工坊邀请码无效或投稿已暂停" };
+      if (typeof store.submitSeries !== "function") return { error: "云端工坊暂不支持整系列发布" };
+      const series = prepareSeries(event.cardJsons, event.seriesName, uid, now());
+      if (series.error) return { error: series.error };
+      const accepted = await store.submitSeries(series.cards);
+      if (accepted?.retryAt) {
+        const retryAt = new Date(accepted.retryAt).toISOString();
+        return {
+          error: `每个工坊身份每 48 小时只能发布一张新卡或一个系列。下次可投稿时间：${retryAt.replace("T", " ").slice(0, 16)} UTC`,
+          retryAt,
+        };
+      }
+      return accepted
+        ? { data: { id: series.id, ids: series.cards.map((card) => card.id) } }
+        : { error: "系列中有卡片已提交或已下架" };
     }
 
     const id = event?.id;

@@ -42,17 +42,22 @@ export function createAppwriteStore(tables) {
       return rows.map((row) => JSON.parse(row.metadata));
     },
     get,
-    async submit(card) {
-      const key = quotaKey(card.uid);
-      const nextAllowedAt = card.createdAt + postingIntervalMs;
+    // 一次提交一张或一个系列的全部卡片：同一个事务、同一个 48 小时名额，要么全成要么全不成。
+    async submitMany(cards) {
+      const { uid, createdAt } = cards[0];
+      const key = quotaKey(uid);
+      const nextAllowedAt = createdAt + postingIntervalMs;
       for (let attempt = 0; attempt < 3; attempt += 1) {
-        const existing = await get(card.id);
-        if (existing) return existing.uid === card.uid && existing.visible === true;
+        const existing = await Promise.all(cards.map((card) => get(card.id)));
+        if (existing.some(Boolean)) {
+          // 全部是自己已发布的同一批卡 = 重试成功；只要有一张已存在但对不上就算冲突。
+          return existing.every((row) => row && row.uid === uid && row.visible === true);
+        }
         const quota = await tables.getRow(key).catch((error) => {
           if (error.code !== 404) throw error;
           return null;
         });
-        if (quota && quota.nextAllowedAt > card.createdAt) {
+        if (quota && quota.nextAllowedAt > createdAt) {
           return { retryAt: Number(quota.nextAllowedAt) };
         }
 
@@ -62,7 +67,7 @@ export function createAppwriteStore(tables) {
             // Stage a write before rechecking so two submissions cannot spend the same slot.
             await tables.incrementRowColumn({ ...key, column: "revision", value: 1, transactionId });
             const lockedQuota = await tables.getRow({ ...key, transactionId });
-            if (lockedQuota.nextAllowedAt > card.createdAt) {
+            if (lockedQuota.nextAllowedAt > createdAt) {
               await tables.updateTransaction({ transactionId, rollback: true });
               return { retryAt: Number(lockedQuota.nextAllowedAt) };
             }
@@ -70,13 +75,15 @@ export function createAppwriteStore(tables) {
           } else {
             await tables.createRow({ ...key, transactionId, data: { nextAllowedAt, revision: 0 } });
           }
-          await tables.createRow({
-            ...rowKey(card.id), transactionId,
-            data: {
-              metadata: JSON.stringify(card.metadata), cardJson: card.cardJson,
-              authorId: card.uid, visible: true, reports: "[]", revision: 0,
-            },
-          });
+          for (const card of cards) {
+            await tables.createRow({
+              ...rowKey(card.id), transactionId,
+              data: {
+                metadata: JSON.stringify(card.metadata), cardJson: card.cardJson,
+                authorId: card.uid, visible: true, reports: "[]", revision: 0,
+              },
+            });
+          }
           await tables.updateTransaction({ transactionId, commit: true });
           return true;
         } catch (error) {
@@ -84,6 +91,12 @@ export function createAppwriteStore(tables) {
           if (error.code !== 409 || attempt === 2) throw error;
         }
       }
+    },
+    submit(card) {
+      return this.submitMany([card]);
+    },
+    submitSeries(cards) {
+      return this.submitMany(cards);
     },
     async updateReport(id, edit) {
       for (let attempt = 0; attempt < 3; attempt += 1) {
