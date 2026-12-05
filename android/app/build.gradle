@@ -13,8 +13,8 @@ android {
     defaultConfig {
         applicationId "com.ateliertavern.furry"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 2132
-        versionName "2.13.2"
+        versionCode 3000
+        versionName "3.00.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
