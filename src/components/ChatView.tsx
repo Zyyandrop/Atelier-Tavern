@@ -162,7 +162,7 @@ const SmallAvatar: React.FC<{ assetId?: string; name: string; isWorld?: boolean 
   }
   return (
     <div
-      className="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-semibold shrink-0"
+      className="w-6 h-6 rounded-full flex items-center justify-center t-meta font-semibold shrink-0"
       style={{ background: "var(--accent-soft)", color: "var(--accent)" }}
     >
       {isWorld ? <Globe2 className="w-3 h-3" /> : name.slice(0, 1)}
@@ -190,7 +190,7 @@ function renderNovelParagraphs(text: string): React.ReactNode {
             style={{ borderColor: "var(--border)" }}
           />
           {alt && (
-            <figcaption className="text-[11px] mt-1" style={{ color: "var(--muted)" }}>
+            <figcaption className="t-note mt-1" style={{ color: "var(--muted)" }}>
               {alt}
             </figcaption>
           )}
@@ -211,7 +211,7 @@ function renderNovelParagraphs(text: string): React.ReactNode {
             return (
               <code
                 key={pIdx}
-                className="px-1.5 py-0.5 rounded text-[13px]"
+                className="px-1.5 py-0.5 rounded t-note"
                 style={{ background: "var(--surface-2)" }}
               >
                 {part.slice(1, -1)}
@@ -238,7 +238,7 @@ const ThinkingBlock: React.FC<{ thinking: string; live?: boolean }> = ({
   if (!thinking.trim()) return null;
   return (
     <div
-      className="mb-2.5 rounded-xl border text-xs"
+      className="mb-2.5 rounded-xl border t-note"
       style={{
         background: "var(--surface-2)",
         borderColor: "var(--border)",
@@ -258,7 +258,7 @@ const ThinkingBlock: React.FC<{ thinking: string; live?: boolean }> = ({
       </button>
       {open && (
         <div
-          className="px-3 pb-2.5 pt-1.5 border-t whitespace-pre-wrap leading-relaxed font-mono text-[11.5px] max-h-60 overflow-y-auto"
+          className="px-3 pb-2.5 pt-1.5 border-t whitespace-pre-wrap font-mono t-meta-detail max-h-60 overflow-y-auto"
           style={{ borderColor: "var(--border)", color: "var(--text-2)" }}
         >
           {thinking}
@@ -273,7 +273,7 @@ const HiddenNotesBlock: React.FC<{ notes: ExtractedHiddenNote[] }> = ({ notes })
   if (!notes.length) return null;
   return (
     <div
-      className="mb-2.5 rounded-xl border text-xs"
+      className="mb-2.5 rounded-xl border t-note"
       style={{
         background: "var(--surface-2)",
         borderColor: "var(--border)",
@@ -291,7 +291,7 @@ const HiddenNotesBlock: React.FC<{ notes: ExtractedHiddenNote[] }> = ({ notes })
             {notes.length === 1 ? notes[0].label : `隐藏后台推演（${notes.length} 块）`}
           </span>
           <span
-            className="text-[10px] px-1.5 py-0.5 rounded-full"
+            className="t-meta px-1.5 py-0.5 rounded-full"
             style={{ background: "var(--surface)", color: "var(--muted)" }}
           >
             已隐藏
@@ -307,7 +307,7 @@ const HiddenNotesBlock: React.FC<{ notes: ExtractedHiddenNote[] }> = ({ notes })
           {notes.map((n, i) => (
             <pre
               key={i}
-              className="m-0 whitespace-pre-wrap break-words font-mono text-[11px] leading-relaxed"
+              className="m-0 whitespace-pre-wrap break-words font-mono t-meta-detail"
               style={{ color: "var(--text-2)" }}
             >
               {n.content}
@@ -371,7 +371,7 @@ const MessageCostBar: React.FC<{
         type="button"
         onClick={() => setPinned((v) => !v)}
         data-cost-bar="true"
-        className="w-full text-left font-mono text-[10.5px] leading-relaxed tabular-nums tracking-tight cursor-pointer transition-opacity hover:opacity-100 opacity-85 flex flex-wrap items-center gap-x-1.5 gap-y-0.5"
+        className="w-full text-left font-mono t-body tabular-nums tracking-tight cursor-pointer transition-opacity hover:opacity-100 opacity-85 flex flex-wrap items-center gap-x-1.5 gap-y-0.5"
         style={{ color: "var(--muted)" }}
         title="悬停或点击查看本轮 Token、路由节点与账单拆解"
       >
@@ -413,7 +413,7 @@ const MessageCostBar: React.FC<{
       {open && (
         <div
           data-cost-popover="true"
-          className="absolute bottom-full left-0 mb-2 z-30 w-72 max-w-[88vw] rounded-2xl border p-3 shadow-xl text-[11px] space-y-2"
+          className="absolute bottom-full left-0 mb-2 z-30 w-72 max-w-[88vw] rounded-2xl border p-3 shadow-xl t-note space-y-2"
           style={{
             background: "var(--glass-strong)",
             borderColor: "var(--border-strong)",
@@ -423,9 +423,9 @@ const MessageCostBar: React.FC<{
           }}
         >
           <div className="flex items-center justify-between gap-2 pb-1.5 border-b" style={{ borderColor: "var(--border)" }}>
-            <span className="font-semibold text-[11.5px]">本轮计费与路由拆解</span>
+            <span className="font-semibold t-note">本轮计费与路由拆解</span>
             <span
-              className="text-[10px] px-1.5 py-0.5 rounded-full font-medium"
+              className="t-meta px-1.5 py-0.5 rounded-full font-medium"
               style={{
                 background: u.isEstimatedCost
                   ? "rgba(217,119,6,0.12)"
@@ -437,7 +437,7 @@ const MessageCostBar: React.FC<{
             </span>
           </div>
 
-          <div className="space-y-1 font-mono tabular-nums">
+          <div className="space-y-1 tabular-nums">
             <div className="flex items-center justify-between gap-2">
               <span style={{ color: "var(--muted)" }}>实际路由节点</span>
               <span className="inline-flex items-center gap-1 font-medium truncate">
@@ -474,7 +474,7 @@ const MessageCostBar: React.FC<{
             </div>
           </div>
 
-          <div className="pt-1.5 border-t space-y-1 font-mono tabular-nums" style={{ borderColor: "var(--border)" }}>
+          <div className="pt-1.5 border-t space-y-1 tabular-nums" style={{ borderColor: "var(--border)" }}>
             <div className="flex items-center justify-between gap-2">
               <span style={{ color: "var(--muted)" }}>原始美元花费</span>
               <span>{formattedUsd}</span>
@@ -687,12 +687,12 @@ export const ChatView: React.FC<ChatViewProps> = ({
                 <PanelLeftOpen className="w-4 h-4" />
               </button>
             )}
-            <span className="text-sm font-semibold">Atelier Tavern · 纯净空白</span>
+            <span className="t-title">Atelier Tavern · 纯净空白</span>
           </div>
           <button
             type="button"
             onClick={onOpenBillingSettings}
-            className="atelier-btn px-2.5 py-1.5 text-xs"
+            className="atelier-btn px-2.5 py-1.5 t-body"
           >
             <SlidersHorizontal className="w-3.5 h-3.5" />
             <span>OpenRouter 设置</span>
@@ -702,8 +702,8 @@ export const ChatView: React.FC<ChatViewProps> = ({
         <div className="flex-1 flex flex-col items-center justify-center p-6 pb-24 text-center">
           <div className="max-w-md w-full space-y-5">
             <div className="space-y-1.5">
-              <div className="text-base font-semibold">当前暂无角色卡与会话</div>
-              <p className="text-xs leading-relaxed" style={{ color: "var(--muted)" }}>
+              <div className="t-title">当前暂无角色卡与会话</div>
+              <p className="t-note" style={{ color: "var(--muted)" }}>
                 零内置预设 · 数据仅存本机。去 Furry 广场挑卡、导入你的本地卡，或从零创作新角色。
               </p>
             </div>
@@ -712,14 +712,14 @@ export const ChatView: React.FC<ChatViewProps> = ({
               <button
                 type="button"
                 onClick={onGoDiscover}
-                className="atelier-btn atelier-btn-primary py-2.5 px-3 text-xs justify-center"
+                className="atelier-btn atelier-btn-primary py-2.5 px-3 t-body justify-center"
               >
                 <Sparkles className="w-3.5 h-3.5" /> 去 Furry 广场
               </button>
               <button
                 type="button"
                 onClick={onOpenFbMigrate}
-                className="atelier-btn py-2.5 px-3 text-xs justify-center"
+                className="atelier-btn py-2.5 px-3 t-body justify-center"
                 style={{ borderColor: "var(--accent-border)", color: "var(--accent)" }}
               >
                 FB → TA 迁移
@@ -727,14 +727,14 @@ export const ChatView: React.FC<ChatViewProps> = ({
               <button
                 type="button"
                 onClick={() => emptyImportInputRef.current?.click()}
-                className="atelier-btn py-2.5 px-3 text-xs justify-center"
+                className="atelier-btn py-2.5 px-3 t-body justify-center"
               >
                 导入本地卡
               </button>
               <button
                 type="button"
                 onClick={onGoStudio}
-                className="atelier-btn py-2.5 px-3 text-xs justify-center"
+                className="atelier-btn py-2.5 px-3 t-body justify-center"
               >
                 从零创作卡
               </button>
@@ -757,7 +757,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
             <button
               type="button"
               onClick={onOpenBillingSettings}
-              className="text-xs hover:underline cursor-pointer"
+              className="t-body hover:underline cursor-pointer"
               style={{ color: "var(--accent)" }}
             >
               前往「设置 → API 与计费」填入你的 OpenRouter Key →
@@ -798,8 +798,8 @@ export const ChatView: React.FC<ChatViewProps> = ({
               <img src={infoAvatarUrl} alt={`${messageInfo.name} 的头像`}
                 className="h-28 w-28 rounded-xl object-contain" />
             ) : <SmallAvatar name={messageInfo.name} />}
-            <div className="space-y-1 text-xs min-w-0">
-              <p className="font-semibold break-words">{messageInfo.name}</p>
+            <div className="space-y-1 t-note min-w-0">
+              <p className="t-card-title wrap-break-word">{messageInfo.name}</p>
               <p>{details.role === "user" ? t("玩家", "Player") : details.role === "system" ? t("系统消息", "System") : t("角色", "Character")}</p>
               <time dateTime={new Date(details.createdAt).toISOString()}>
                 {new Date(details.createdAt).toLocaleString()}
@@ -809,7 +809,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
               {!infoAvatarUrl && <p>{t("暂无图片头像", "No profile image")}</p>}
             </div>
           </div>
-          <button type="button" disabled={isStreaming || dialogBusy} className="atelier-btn mt-3 px-3 py-2 text-xs"
+          <button type="button" disabled={isStreaming || dialogBusy} className="atelier-btn mt-3 px-3 py-2 t-body"
             onClick={async () => {
               setDialogBusy(true);
               setDialogError("");
@@ -824,8 +824,8 @@ export const ChatView: React.FC<ChatViewProps> = ({
             }}>
             <GitBranch className="h-4 w-4" /> {t("从此处新开分支", "Branch from here")}
           </button>
-          {dialogError && <p role="alert" className="mt-2 text-xs">{dialogError}</p>}
-          {detailSwipe && <p className="mt-4 whitespace-pre-wrap break-words text-sm">
+          {dialogError && <p role="alert" className="mt-2 t-note">{dialogError}</p>}
+          {detailSwipe && <p className="mt-4 whitespace-pre-wrap break-words t-body">
             {details.role === "user" ? detailSwipe.content : transformMessageForDisplay(detailSwipe.content, regexScripts).cleanNarrative}
           </p>}
         </ChatDialog>
@@ -840,12 +840,12 @@ export const ChatView: React.FC<ChatViewProps> = ({
           }}>
             <textarea autoFocus aria-label={t("行动内容", "Action text")} value={choiceDraft} rows={6}
               onChange={(event) => setChoiceDraft(event.currentTarget.value)}
-              className="atelier-input w-full resize-y px-3 py-2 text-sm" />
+              className="atelier-input w-full resize-y px-3 py-2 t-body" />
             <div className="flex flex-wrap justify-end gap-2">
-              <button type="button" className="atelier-btn px-3 py-2 text-xs" onClick={() => setChatDialog(null)}>
+              <button type="button" className="atelier-btn px-3 py-2 t-body" onClick={() => setChatDialog(null)}>
                 {t("取消", "Cancel")}
               </button>
-              <button type="submit" className="atelier-btn atelier-btn-primary px-3 py-2 text-xs"
+              <button type="submit" className="atelier-btn atelier-btn-primary px-3 py-2 t-body"
                 disabled={!choiceDraft.trim() || isStreaming}>{t("发送自定义行动", "Send custom action")}</button>
             </div>
           </form>
@@ -855,18 +855,18 @@ export const ChatView: React.FC<ChatViewProps> = ({
       {chatDialog === "story" && (
         <ChatDialog title={t("剧情控制", "Story direction")} onClose={() => setChatDialog(null)}>
           <div className="space-y-3">
-            <p className="text-xs">{t(
+            <p className="t-note">{t(
               "写下你希望剧情怎么发展。AI 会结合已有剧情继续写。这条要求只作用于当前对话，清空并保存即可取消。",
               "Describe how the story should develop. The AI will use the existing story as context. This applies to this chat until you clear it."
             )}</p>
             <textarea autoFocus aria-label={t("续写要求", "Writing guidance")} value={directionDraft} rows={5}
               maxLength={4000} onChange={(event) => setDirectionDraft(event.currentTarget.value)}
               placeholder={t("例如：先让两人找到线索，暂时保留幕后人物的身份。", "For example: Have them discover a clue, but keep the culprit's identity hidden.")}
-              className="atelier-input w-full resize-y px-3 py-2 text-sm" />
-            {dialogError && <p role="alert" className="text-xs" style={{ color: "var(--danger)" }}>{dialogError}</p>}
+              className="atelier-input w-full resize-y px-3 py-2 t-body" />
+            {dialogError && <p role="alert" className="t-note" style={{ color: "var(--danger)" }}>{dialogError}</p>}
             <div className="flex flex-wrap justify-end gap-2">
               {[false, true].map((continueStory) => (
-                <button key={String(continueStory)} type="button" className={`atelier-btn px-3 py-2 text-xs ${continueStory ? "atelier-btn-primary" : ""}`}
+                <button key={String(continueStory)} type="button" className={`atelier-btn px-3 py-2 t-body ${continueStory ? "atelier-btn-primary" : ""}`}
                   disabled={dialogBusy || isStreaming || (continueStory && !directionDraft.trim())}
                   onClick={async () => {
                     setDialogBusy(true);
@@ -943,7 +943,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
             />
           ) : (
             <div
-              className="hidden sm:flex w-9 h-9 rounded-xl items-center justify-center text-sm font-semibold shrink-0"
+              className="hidden sm:flex w-9 h-9 rounded-xl items-center justify-center t-body font-semibold shrink-0"
               style={{ background: "var(--accent-soft)", color: "var(--accent)" }}
             >
               {card.name.slice(0, 1)}
@@ -951,13 +951,13 @@ export const ChatView: React.FC<ChatViewProps> = ({
           )}
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h1 className="text-sm font-semibold truncate">
+              <h1 className="t-card-title truncate">
                 {session.isGroup ? session.title : card.name}
               </h1>
               {!session.isGroup && isSealedCard(card) && (
                 <span
                   data-chat-sealed-badge="true"
-                  className="inline-flex items-center gap-0.5 text-[10px] px-1.5 py-0.5 rounded-full shrink-0"
+                  className="inline-flex items-center gap-0.5 t-meta px-1.5 py-0.5 rounded-full shrink-0"
                   style={{
                     background: "var(--accent-soft)",
                     color: "var(--accent)",
@@ -970,14 +970,14 @@ export const ChatView: React.FC<ChatViewProps> = ({
               )}
               {session.branchLabel && (
                 <span
-                  className="hidden sm:inline-flex items-center gap-0.5 text-[10px] px-1.5 py-0.5 rounded-full shrink-0"
+                  className="hidden sm:inline-flex items-center gap-0.5 t-meta px-1.5 py-0.5 rounded-full shrink-0"
                   style={{ background: "var(--surface-2)", color: "var(--muted)" }}
                 >
                   <GitBranch className="w-2.5 h-2.5" /> {session.branchLabel}
                 </span>
               )}
             </div>
-            <div className="flex items-center gap-1.5 text-[11px]" style={{ color: "var(--muted)" }}>
+            <div className="flex items-center gap-1.5 t-note" style={{ color: "var(--muted)" }}>
               <button
                 type="button"
                 data-persona-trigger="true"
@@ -1020,7 +1020,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                 }
               }}
               data-session-cost-pill="true"
-              className="inline-flex items-center gap-1 px-1.5 sm:px-2 py-1.5 rounded-full text-[11px] font-mono tabular-nums border cursor-pointer transition-colors"
+              className="inline-flex items-center gap-1 px-1.5 sm:px-2 py-1.5 rounded-full t-body font-mono tabular-nums border cursor-pointer transition-colors"
               style={{
                 background: sessionCostOpen ? "var(--accent-soft)" : "var(--surface)",
                 borderColor: sessionCostOpen ? "var(--accent-border)" : "var(--border)",
@@ -1045,7 +1045,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
             {sessionCostOpen && (
               <div
                 data-session-cost-popover="true"
-                className="fixed left-3 right-3 top-14 sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-2 z-40 sm:w-72 rounded-2xl border p-3.5 shadow-xl text-xs space-y-2.5 anim-popover-drop"
+                className="fixed left-3 right-3 top-14 sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-2 z-40 sm:w-72 rounded-2xl border p-3.5 shadow-xl t-note space-y-2.5 anim-popover-drop"
                 style={{
                   background: "var(--glass-strong)",
                   borderColor: "var(--border-strong)",
@@ -1056,7 +1056,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
               >
                 <div className="flex items-center justify-between gap-2 pb-2 border-b" style={{ borderColor: "var(--border)" }}>
                   <span className="font-semibold">本场对话累计统计</span>
-                  <span className="text-[11px] font-mono" style={{ color: "var(--muted)" }}>
+                  <span className="t-meta-detail" style={{ color: "var(--muted)" }}>
                     {sessionBilling.turns} 轮计费
                   </span>
                 </div>
@@ -1073,7 +1073,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                       }
                     )}
                   </div>
-                  <div className="font-mono text-[11px] tabular-nums" style={{ color: "var(--muted)" }}>
+                  <div className="font-mono t-meta-detail tabular-nums" style={{ color: "var(--muted)" }}>
                     {formatMoney(sessionBilling.totalCostUsd, "USD", currencyRates, {
                       estimated: sessionBilling.hasEstimated,
                     })}{" "}
@@ -1081,12 +1081,12 @@ export const ChatView: React.FC<ChatViewProps> = ({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2 text-[11px] font-mono tabular-nums">
+                <div className="grid grid-cols-2 gap-2 t-meta-detail tabular-nums">
                   <div
                     className="p-2 rounded-xl border"
                     style={{ background: "var(--surface-2)", borderColor: "var(--border)" }}
                   >
-                    <div className="text-[10px]" style={{ color: "var(--muted)" }}>
+                    <div className="t-meta" style={{ color: "var(--muted)" }}>
                       总输入 / 缓存命中
                     </div>
                     <div className="font-semibold mt-0.5">
@@ -1100,7 +1100,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                     className="p-2 rounded-xl border"
                     style={{ background: "var(--surface-2)", borderColor: "var(--border)" }}
                   >
-                    <div className="text-[10px]" style={{ color: "var(--muted)" }}>
+                    <div className="t-meta" style={{ color: "var(--muted)" }}>
                       总命中率 / 总输出
                     </div>
                     <div className="font-semibold mt-0.5">
@@ -1115,7 +1115,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                 </div>
 
                 {sessionBilling.estimatedSavedPct > 0 && (
-                  <div className="flex items-center justify-between text-[11px] font-mono">
+                  <div className="flex items-center justify-between t-meta-detail">
                     <span style={{ color: "var(--muted)" }}>综合缓存省钱估算</span>
                     <span style={{ color: "var(--success)" }}>
                       输入约省 {sessionBilling.estimatedSavedPct}%
@@ -1125,14 +1125,14 @@ export const ChatView: React.FC<ChatViewProps> = ({
 
                 {Object.keys(sessionBilling.providerCounts).length > 0 && (
                   <div className="space-y-1 pt-1.5 border-t" style={{ borderColor: "var(--border)" }}>
-                    <div className="text-[10.5px]" style={{ color: "var(--muted)" }}>
+                    <div className="t-meta" style={{ color: "var(--muted)" }}>
                       实际路由节点分布
                     </div>
                     <div className="flex flex-wrap gap-1.5">
                       {Object.entries(sessionBilling.providerCounts).map(([prov, count]) => (
                         <span
                           key={prov}
-                          className="inline-flex items-center gap-1 text-[10.5px] font-mono px-2 py-0.5 rounded-full border"
+                          className="inline-flex items-center gap-1 t-meta px-2 py-0.5 rounded-full border"
                           style={{
                             background: "var(--surface-2)",
                             borderColor: "var(--border)",
@@ -1170,7 +1170,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                       />
                       {activeIsOpenRouter ? (
                         openRouterCredits !== null ? (
-                          <div className="flex items-center gap-1.5 min-w-0 font-mono text-[11px] tabular-nums">
+                          <div className="flex items-center gap-1.5 min-w-0 t-meta-detail tabular-nums">
                             <span style={{ color: "var(--muted)" }}>余额</span>
                             <span
                               data-balance-amount="true"
@@ -1186,7 +1186,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                             </span>
                             {isLowBalance && (
                               <span
-                                className="text-[9.5px] px-1 py-0.2 rounded-full"
+                                className="t-meta px-1 py-0.2 rounded-full"
                                 style={{
                                   background: "rgba(224, 90, 62, 0.14)",
                                   color: "#e05a3e",
@@ -1209,7 +1209,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                             </button>
                           </div>
                         ) : (
-                          <span className="text-[11px] truncate" style={{ color: "var(--muted)" }}>
+                          <span className="t-note truncate" style={{ color: "var(--muted)" }}>
                             {creditsLoading
                               ? "余额查询中…"
                               : activeApiPreset?.apiKey.trim()
@@ -1218,7 +1218,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                           </span>
                         )
                       ) : (
-                        <span className="text-[11px] truncate" style={{ color: "var(--text-2)" }}>
+                        <span className="t-note truncate" style={{ color: "var(--text-2)" }}>
                           {billingInfo?.providerLabel} 计费
                         </span>
                       )}
@@ -1230,7 +1230,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                         target="_blank"
                         rel="noopener noreferrer"
                         data-popover-topup="true"
-                        className="inline-flex items-center gap-0.5 px-2 py-1 rounded-lg text-[11px] font-medium shrink-0 transition-colors hover:opacity-90"
+                        className="inline-flex items-center gap-0.5 px-2 py-1 rounded-lg t-body font-medium shrink-0 transition-colors hover:opacity-90"
                         style={{
                           background: isLowBalance ? "#e05a3e" : "var(--surface)",
                           color: isLowBalance ? "#ffffff" : "var(--accent)",
@@ -1245,7 +1245,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                 )}
 
                 <div className="pt-1.5 border-t flex items-center justify-between" style={{ borderColor: "var(--border)" }}>
-                  <span className="text-[10px]" style={{ color: "var(--muted)" }}>
+                  <span className="t-meta" style={{ color: "var(--muted)" }}>
                     {sessionBilling.hasEstimated ? "含本地单价估算 (~)" : "OpenRouter 真实账单"}
                   </span>
                   <button
@@ -1254,7 +1254,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                       setSessionCostOpen(false);
                       onOpenBillingSettings();
                     }}
-                    className="text-[11px] font-medium cursor-pointer hover:underline"
+                    className="t-body font-medium cursor-pointer hover:underline"
                     style={{ color: "var(--accent)" }}
                   >
                     币种与单价 →
@@ -1271,7 +1271,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
               target="_blank"
               rel="noopener noreferrer"
               data-header-topup-pill="true"
-              className="hidden md:inline-flex items-center gap-1 px-2 py-1.5 rounded-full text-[11px] font-mono tabular-nums border transition-colors hover:border-[var(--accent)]"
+              className="hidden md:inline-flex items-center gap-1 px-2 py-1.5 rounded-full t-body tabular-nums border transition-colors hover:border-[var(--accent)]"
               style={{
                 background: isLowBalance
                   ? "rgba(224, 90, 62, 0.08)"
@@ -1314,7 +1314,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
             <button
               type="button"
               onClick={onOpenModelPicker}
-              className="inline-flex items-center gap-1 sm:gap-1.5 px-1.5 sm:px-2.5 py-1.5 rounded-full text-[11px] sm:text-xs font-medium border cursor-pointer transition-colors max-w-[82px] sm:max-w-[190px]"
+              className="inline-flex items-center gap-1 sm:gap-1.5 px-1.5 sm:px-2.5 py-1.5 rounded-full t-body sm:t-body font-medium border cursor-pointer transition-colors max-w-[82px] sm:max-w-[190px]"
               style={{
                 background: "var(--surface-2)",
                 borderColor: "var(--border-strong)",
@@ -1354,7 +1354,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                 type="button"
                 data-memory-trigger="true"
                 onClick={onOpenMemoryPanel}
-                className="relative inline-flex items-center gap-1 px-1.5 sm:px-2 py-1.5 rounded-lg text-xs font-medium border cursor-pointer transition-colors"
+                className="relative inline-flex items-center gap-1 px-1.5 sm:px-2 py-1.5 rounded-lg t-body font-medium border cursor-pointer transition-colors"
                 style={{
                   background: hasMemoryData ? "var(--accent-soft)" : "var(--surface)",
                   borderColor: hasMemoryData ? "var(--accent-border)" : "var(--border-strong)",
@@ -1366,7 +1366,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                 <span className="hidden md:inline">记忆</span>
                 {activeAnchorCount > 0 && (
                   <span
-                    className="text-[10px] font-mono leading-none px-1 py-0.5 rounded-full"
+                    className="t-meta px-1 py-0.5 rounded-full"
                     style={{ background: "var(--accent)", color: "#fff" }}
                   >
                     {activeAnchorCount}
@@ -1392,7 +1392,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
               setConfirmEndChat(false);
               setCheckpointModalOpen(true);
             }}
-            className="relative inline-flex items-center gap-1 px-1.5 sm:px-2 py-1.5 rounded-lg text-xs font-medium border cursor-pointer transition-colors"
+            className="relative inline-flex items-center gap-1 px-1.5 sm:px-2 py-1.5 rounded-lg t-body font-medium border cursor-pointer transition-colors"
             style={{
               background:
                 (session.checkpoints?.length || 0) > 0 ? "var(--accent-soft)" : "var(--surface)",
@@ -1409,7 +1409,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
             <span className="hidden md:inline">存档</span>
             {(session.checkpoints?.length || 0) > 0 && (
               <span
-                className="text-[10px] font-mono leading-none px-1 py-0.5 rounded-full"
+                className="t-meta px-1 py-0.5 rounded-full"
                 style={{ background: "var(--accent)", color: "#fff" }}
               >
                 {session.checkpoints?.length}
@@ -1420,7 +1420,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
           <button
             type="button"
             onClick={onToggleLosslessCn}
-            className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-medium border cursor-pointer transition-colors"
+            className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg t-body font-medium border cursor-pointer transition-colors"
             style={{
               background: card.englishLosslessCn ? "var(--accent-soft)" : "var(--surface)",
               borderColor: card.englishLosslessCn ? "var(--accent-border)" : "var(--border-strong)",
@@ -1437,7 +1437,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
           <button
             type="button"
             onClick={onToggleRight}
-            className="inline-flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-xs font-medium border cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-2 py-1.5 rounded-lg t-body font-medium border cursor-pointer"
             style={{
               background: rightOpen ? "var(--accent-soft)" : "var(--surface)",
               borderColor: rightOpen ? "var(--accent-border)" : "var(--border-strong)",
@@ -1502,7 +1502,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                 }}
               >
                 {/* Author + Action Bar */}
-                <div className="flex items-center justify-between gap-2 mb-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
                   <div className="flex items-center gap-2 min-w-0">
                     <button type="button" onClick={showMessage} aria-label={t(`查看 ${displayName} 的消息与头像`, `View message and avatar for ${displayName}`)}>
                       <SmallAvatar
@@ -1512,20 +1512,20 @@ export const ChatView: React.FC<ChatViewProps> = ({
                       />
                     </button>
                     <span
-                      className="text-xs font-semibold tracking-tight truncate"
+                      className="t-card-title wrap-break-word"
                       style={{ color: isUser ? "var(--accent)" : "var(--text)" }}
                     >
                       {displayName}
                     </span>
                     {!isUser && speakerCard?.cardKind === "world" && (
                       <span
-                        className="text-[10px] px-1.5 py-0.5 rounded-full shrink-0"
+                        className="t-meta px-1.5 py-0.5 rounded-full shrink-0"
                         style={{ background: "var(--accent-soft)", color: "var(--accent)" }}
                       >
                         {t("大世界旁白", "Narrator")}
                       </span>
                     )}
-                    <span className="text-[11px] shrink-0" style={{ color: "var(--muted)" }}>
+                    <span className="t-meta-detail shrink-0" style={{ color: "var(--muted)" }}>
                       #{msg.seq + 1}
                     </span>
                   </div>
@@ -1534,7 +1534,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                   <div className="flex items-center gap-0.5 opacity-80 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
                     {!isUser && msg.swipes.length > 1 && (
                       <div
-                        className="inline-flex items-center gap-0.5 mr-1 px-1 py-0.5 rounded-lg text-[11px]"
+                        className="inline-flex items-center gap-0.5 mr-1 px-1 py-0.5 rounded-lg t-meta-detail"
                         style={{ background: "var(--surface-2)", color: "var(--text-2)" }}
                       >
                         <button
@@ -1645,13 +1645,13 @@ export const ChatView: React.FC<ChatViewProps> = ({
                       value={editBuffer}
                       onChange={(e) => setEditBuffer(e.target.value)}
                       rows={8}
-                      className="atelier-input w-full p-3 text-sm leading-relaxed font-mono"
+                      className="atelier-input w-full p-3 t-body"
                     />
                     <div className="flex items-center justify-end gap-2">
                       <button
                         type="button"
                         onClick={() => setEditingMsgId(null)}
-                        className="atelier-btn px-3 py-1.5 text-xs"
+                        className="atelier-btn px-3 py-1.5 t-body"
                       >
                         <X className="w-3.5 h-3.5" /> {t("取消", "Cancel")}
                       </button>
@@ -1661,7 +1661,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                           onEditMessage(msg.id, editBuffer);
                           setEditingMsgId(null);
                         }}
-                        className="atelier-btn atelier-btn-primary px-3 py-1.5 text-xs"
+                        className="atelier-btn atelier-btn-primary px-3 py-1.5 t-body"
                       >
                         <Check className="w-3.5 h-3.5" /> {t("保存修改", "Save changes")}
                       </button>
@@ -1676,7 +1676,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                     {/* One-Tap Action Choices (extracted from numbered RPG options) */}
                     {!isUser && isLastMessage && !isStreaming && transformed.actionChoices.length > 0 && (
                       <div className="mt-3.5 pt-3 border-t space-y-1.5" style={{ borderColor: "var(--border)" }}>
-                        <div className="text-[11px] font-medium flex items-center gap-1" style={{ color: "var(--muted)" }}>
+                        <div className="t-note font-medium flex items-center gap-1" style={{ color: "var(--muted)" }}>
                           <Sparkles className="w-3 h-3" style={{ color: "var(--accent)" }} />
                           <span>{t("快捷行动 · 轻点发送，长按编辑", "Quick actions \u00b7 Tap to send, hold to edit")}</span>
                         </div>
@@ -1694,7 +1694,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                                   onClick={(event) => {
                                     if (!choicePress.consumeClick(event)) handleSubmit(choice);
                                   }}
-                                  className="min-w-0 flex-1 select-none text-left px-3 py-2 rounded-xl border text-xs leading-relaxed cursor-pointer"
+                                  className="min-w-0 flex-1 select-none text-left px-3 py-2 rounded-xl border t-body cursor-pointer"
                                   style={{ background: "var(--surface-2)", borderColor: "var(--border)" }}
                                 >
                                   <span className="font-semibold mr-1.5" style={{ color: "var(--accent)" }}>
@@ -1748,18 +1748,18 @@ export const ChatView: React.FC<ChatViewProps> = ({
               }}
             >
               <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                <span className="text-xs font-semibold flex items-center gap-2">
+                <span className="t-note font-semibold flex items-center gap-2">
                   <Loader2 className="w-3.5 h-3.5 animate-spin" style={{ color: "var(--accent)" }} />
                   <span>{streamingSpeakerName || card.name}</span>
                   <span
-                    className="text-[10px] font-mono px-1.5 py-0.5 rounded-md"
+                    className="t-meta font-mono px-1.5 py-0.5 rounded-md"
                     style={{ background: "var(--surface-2)", color: "var(--muted)" }}
                   >
                     {activeApiPreset?.shortLabel || activeApiPreset?.model || "AI"}
                   </span>
                 </span>
                 <span
-                  className="inline-flex items-center gap-1.5 text-[11px] font-medium px-2 py-0.5 rounded-full tabular-nums"
+                  className="inline-flex items-center gap-1.5 t-meta-detail font-medium px-2 py-0.5 rounded-full tabular-nums"
                   style={{ background: "var(--accent-soft)", color: "var(--accent)" }}
                 >
                   <span
@@ -1794,7 +1794,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                 <div className="space-y-2 py-1" aria-label="模型正在响应">
                   <div className="h-3 rounded-full anim-shimmer w-4/5" />
                   <div className="h-3 rounded-full anim-shimmer w-3/5" />
-                  <div className="text-[11px] pt-1" style={{ color: "var(--muted)" }}>
+                  <div className="t-note pt-1" style={{ color: "var(--muted)" }}>
                     {elapsedSec >= 12
                       ? "响应时间稍长（大模型首字或思考阶段较慢），可继续等待或点右下角「停止」中止。"
                       : "请求已发出，正在等待模型返回首字…"}
@@ -1815,7 +1815,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
               }}
             >
               <div className="flex items-start justify-between gap-2">
-                <div className="flex items-center gap-2 text-xs font-semibold" style={{ color: "var(--danger)" }}>
+                <div className="flex items-center gap-2 t-note font-semibold" style={{ color: "var(--danger)" }}>
                   <AlertCircle className="w-4 h-4 shrink-0" />
                   <span>本次 AI 请求未成功（{lastGenError.time}）</span>
                 </div>
@@ -1830,12 +1830,12 @@ export const ChatView: React.FC<ChatViewProps> = ({
                   </button>
                 )}
               </div>
-              <div className="text-[11px] font-mono" style={{ color: "var(--muted)" }}>
+              <div className="t-meta-detail" style={{ color: "var(--muted)" }}>
                 调用模型：{lastGenError.model}
                 {activeApiPreset?.openRouterPureLock ? " · 当前开启了纯净节点锁" : ""}
               </div>
               <div
-                className="text-xs leading-relaxed break-words whitespace-pre-wrap"
+                className="t-note break-words whitespace-pre-wrap"
                 style={{ color: "var(--text)" }}
               >
                 {lastGenError.message}
@@ -1845,7 +1845,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                   <button
                     type="button"
                     onClick={onRetryLastTurn}
-                    className="atelier-btn atelier-btn-primary px-3 py-1.5 text-xs"
+                    className="atelier-btn atelier-btn-primary px-3 py-1.5 t-body"
                   >
                     <RefreshCw className="w-3.5 h-3.5" /> 重新生成
                   </button>
@@ -1854,7 +1854,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                   <button
                     type="button"
                     onClick={onDisablePureLockAndRetry}
-                    className="atelier-btn px-3 py-1.5 text-xs"
+                    className="atelier-btn px-3 py-1.5 t-body"
                     style={{ borderColor: "var(--accent-border)", color: "var(--accent)" }}
                   >
                     关闭纯净节点锁并重试
@@ -1863,7 +1863,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                 <button
                   type="button"
                   onClick={onOpenBillingSettings}
-                  className="atelier-btn px-3 py-1.5 text-xs"
+                  className="atelier-btn px-3 py-1.5 t-body"
                 >
                   <SlidersHorizontal className="w-3.5 h-3.5" /> 检查 API 设置
                 </button>
@@ -1881,7 +1881,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                 <button
                   type="button"
                   onClick={onRetryLastTurn}
-                  className="atelier-btn px-3.5 py-1.5 text-xs"
+                  className="atelier-btn px-3.5 py-1.5 t-body"
                   style={{ borderColor: "var(--accent-border)", color: "var(--accent)" }}
                 >
                   <RefreshCw className="w-3.5 h-3.5" /> 角色尚未回复，点此立即生成
@@ -1899,7 +1899,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
           {/* Group Chat Speaker Selector Bar */}
           {session.isGroup && groupParticipants.length > 0 && (
             <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
-              <span className="text-[11px] shrink-0" style={{ color: "var(--muted)" }}>
+              <span className="t-note shrink-0" style={{ color: "var(--muted)" }}>
                 点名接话：
               </span>
               {groupParticipants.map((member) => {
@@ -1918,7 +1918,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                       onClick={() =>
                         setPreferredSpeakerId(picked ? "" : member.id)
                       }
-                      className="inline-flex items-center gap-1.5 pl-1.5 pr-2 py-1 text-[11px] font-medium cursor-pointer"
+                      className="inline-flex items-center gap-1.5 pl-1.5 pr-2 py-1 t-body font-medium cursor-pointer"
                       style={{ color: picked ? "var(--accent)" : "var(--text)" }}
                       title="选中后你发消息时优先由该角色回复"
                     >
@@ -1933,7 +1933,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                       type="button"
                       disabled={isStreaming}
                       onClick={() => onTriggerGroupSpeaker(member.id)}
-                      className="px-2 py-1 text-[10.5px] border-l cursor-pointer hover:bg-black/5 disabled:opacity-40"
+                      className="px-2 py-1 t-body border-l cursor-pointer hover:bg-black/5 disabled:opacity-40"
                       style={{ borderColor: "var(--border)", color: "var(--accent)" }}
                       title={`直接让「${member.name}」立即接话`}
                     >
@@ -1945,7 +1945,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
             </div>
           )}
 
-          <button type="button" className="atelier-btn px-2.5 py-1 text-xs"
+          <button type="button" className="atelier-btn px-2.5 py-1 t-body"
             aria-label={t("剧情控制", "Story direction")}
             onClick={() => {
               setDirectionDraft(session.storyDirection ?? "");
@@ -1954,7 +1954,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
             }}>
             <SlidersHorizontal className="h-3.5 w-3.5" />
             {t("剧情控制", "Story direction")}
-            {session.storyDirection && <span className="text-[10px]" style={{ color: "var(--accent)" }}>
+            {session.storyDirection && <span className="t-meta" style={{ color: "var(--accent)" }}>
               {t("已启用", "On")}
             </span>}
           </button>
@@ -1981,14 +1981,14 @@ export const ChatView: React.FC<ChatViewProps> = ({
                   ? `模型运行中（已耗时 ${elapsedSec.toFixed(1)}s），点右侧「停止」可中止…`
                   : `以「${activePersona?.name || "旅人"}」的身份继续推进剧情…（Enter 发送，Shift+Enter 换行）`
               }
-              className="flex-1 bg-transparent resize-none outline-none text-sm leading-relaxed max-h-40 py-1"
+              className="flex-1 bg-transparent resize-none outline-none t-body max-h-40 py-1"
               style={{ color: "var(--text)" }}
             />
             {isStreaming ? (
               <button
                 type="button"
                 onClick={onAbortStream}
-                className="atelier-btn px-3.5 py-2 text-xs shrink-0 tabular-nums"
+                className="atelier-btn px-3.5 py-2 t-body shrink-0 tabular-nums"
                 style={{
                   background: "rgba(225,29,72,0.12)",
                   borderColor: "rgba(225,29,72,0.3)",
@@ -2002,7 +2002,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                 type="button"
                 disabled={!draft.trim()}
                 onClick={() => handleSubmit()}
-                className="atelier-btn atelier-btn-primary px-3.5 py-2 text-xs shrink-0"
+                className="atelier-btn atelier-btn-primary px-3.5 py-2 t-body shrink-0"
               >
                 <Send className="w-3.5 h-3.5" /> {t("发送", "Send")}
               </button>
@@ -2010,7 +2010,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
           </div>
 
           <div
-            className="px-1 flex flex-wrap items-center justify-between gap-y-1.5 gap-x-2 text-[11px]"
+            className="px-1 flex flex-wrap items-center justify-between gap-y-1.5 gap-x-2 t-note"
             style={{ color: "var(--muted)" }}
           >
             {/* 4-Tier Content Rating Selector synced across Chat / Studio / Plaza */}
@@ -2036,7 +2036,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                     key={opt.id}
                     type="button"
                     onClick={() => onChangeContentRating(opt.id)}
-                    className="px-2 py-0.5 rounded-full text-[10.5px] font-medium cursor-pointer transition-colors shrink-0"
+                    className="px-2 py-0.5 rounded-full t-body font-medium cursor-pointer transition-colors shrink-0"
                     style={{
                       background: active ? activeBg : "transparent",
                       color: active ? "#ffffff" : "var(--text-2)",
@@ -2093,7 +2093,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
               <div className="flex items-center gap-2 min-w-0">
                 <User className="w-4 h-4 shrink-0" style={{ color: "var(--accent)" }} />
                 <div className="min-w-0">
-                  <div className="text-sm font-semibold truncate">
+                  <div className="t-card-title truncate">
                     我的扮演身份（玩家自设 · Persona）
                   </div>
                 </div>
@@ -2113,7 +2113,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
 
             <div className="flex-1 overflow-y-auto p-4 space-y-3">
               <div
-                className="p-3 rounded-xl border text-xs leading-relaxed"
+                className="p-3 rounded-xl border t-note"
                 style={{
                   background: "var(--accent-soft)",
                   borderColor: "var(--accent-border)",
@@ -2147,13 +2147,13 @@ export const ChatView: React.FC<ChatViewProps> = ({
                     borderColor: "var(--border-strong)",
                   }}
                 >
-                  <div className="text-xs font-semibold">
+                  <div className="t-note font-semibold">
                     {personas.some((p) => p.id === editingPersona.id)
                       ? "编辑我的自设身份"
                       : "新建我的自设身份"}
                   </div>
                   <div className="space-y-1">
-                    <label className="text-[11px] font-medium" style={{ color: "var(--text-2)" }}>
+                    <label className="t-note font-medium" style={{ color: "var(--text-2)" }}>
                       你的名字（AI 对你的称呼）
                     </label>
                     <input
@@ -2162,11 +2162,11 @@ export const ChatView: React.FC<ChatViewProps> = ({
                         setEditingPersona({ ...editingPersona, name: e.target.value })
                       }
                       placeholder="例如：阿泽 / 旅人 / 白狼巡林官"
-                      className="atelier-input w-full px-3 py-2 text-xs"
+                      className="atelier-input w-full px-3 py-2 t-body"
                     />
                   </div>
                   <div className="space-y-1">
-                    <label className="text-[11px] font-medium" style={{ color: "var(--text-2)" }}>
+                    <label className="t-note font-medium" style={{ color: "var(--text-2)" }}>
                       你的种族 / 外观特征（可选）
                     </label>
                     <input
@@ -2175,11 +2175,11 @@ export const ChatView: React.FC<ChatViewProps> = ({
                         setEditingPersona({ ...editingPersona, species: e.target.value })
                       }
                       placeholder="例如：雪豹兽人，身高 182cm，银灰短毛，披深蓝斗篷"
-                      className="atelier-input w-full px-3 py-2 text-xs"
+                      className="atelier-input w-full px-3 py-2 t-body"
                     />
                   </div>
                   <div className="space-y-1">
-                    <label className="text-[11px] font-medium" style={{ color: "var(--text-2)" }}>
+                    <label className="t-note font-medium" style={{ color: "var(--text-2)" }}>
                       你的性格与背景设定（可选，注入给 AI 参考）
                     </label>
                     <textarea
@@ -2189,14 +2189,14 @@ export const ChatView: React.FC<ChatViewProps> = ({
                         setEditingPersona({ ...editingPersona, description: e.target.value })
                       }
                       placeholder="例如：独自在边境行商的年轻药师，性格沉稳温和，随身背着装满草药的皮囊…"
-                      className="atelier-input w-full px-3 py-2 text-xs leading-relaxed"
+                      className="atelier-input w-full px-3 py-2 t-body"
                     />
                   </div>
                   <div className="flex items-center justify-end gap-2 pt-1">
                     <button
                       type="button"
                       onClick={() => setEditingPersona(null)}
-                      className="atelier-btn px-3 py-1.5 text-xs"
+                      className="atelier-btn px-3 py-1.5 t-body"
                     >
                       {t("取消", "Cancel")}
                     </button>
@@ -2215,7 +2215,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                         onSelectPersona(saved.id);
                         setEditingPersona(null);
                       }}
-                      className="atelier-btn atelier-btn-primary px-3 py-1.5 text-xs"
+                      className="atelier-btn atelier-btn-primary px-3 py-1.5 t-body"
                     >
                       <Check className="w-3.5 h-3.5" /> 保存并使用此身份
                     </button>
@@ -2245,10 +2245,10 @@ export const ChatView: React.FC<ChatViewProps> = ({
                               className="flex-1 text-left min-w-0 cursor-pointer"
                             >
                               <div className="flex items-center gap-1.5 flex-wrap">
-                                <span className="text-xs font-semibold">{p.name}</span>
+                                <span className="t-note font-semibold">{p.name}</span>
                                 {isActive && (
                                   <span
-                                    className="text-[10px] px-1.5 py-0.5 rounded-full font-medium"
+                                    className="t-meta px-1.5 py-0.5 rounded-full font-medium"
                                     style={{ background: "var(--accent)", color: "#fff" }}
                                   >
                                     当前使用中
@@ -2256,7 +2256,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                                 )}
                                 {p.species && (
                                   <span
-                                    className="text-[10px] px-1.5 py-0.5 rounded-full"
+                                    className="t-meta px-1.5 py-0.5 rounded-full"
                                     style={{
                                       background: "var(--surface)",
                                       color: "var(--text-2)",
@@ -2267,7 +2267,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                                 )}
                               </div>
                               <div
-                                className="text-[11px] mt-1 line-clamp-2 leading-relaxed"
+                                className="t-note mt-1 line-clamp-2"
                                 style={{ color: "var(--muted)" }}
                               >
                                 {p.description || "暂无额外自设描述（点击右侧编辑可补充你的外观与背景）"}
@@ -2307,7 +2307,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                       type="button"
                       data-chat-persona-ai-btn="true"
                       onClick={() => setPersonaAiMode(true)}
-                      className="atelier-btn atelier-btn-primary py-2.5 text-xs justify-center"
+                      className="atelier-btn atelier-btn-primary py-2.5 t-body justify-center"
                     >
                       <Wand2 className="w-3.5 h-3.5" /> AI 辅助生成自设
                     </button>
@@ -2322,7 +2322,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                           updatedAt: Date.now(),
                         })
                       }
-                      className="atelier-btn py-2.5 text-xs justify-center"
+                      className="atelier-btn py-2.5 t-body justify-center"
                       style={{ borderColor: "var(--accent-border)", color: "var(--accent)" }}
                     >
                       <Plus className="w-3.5 h-3.5" /> 手动新建自设
@@ -2357,7 +2357,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
             >
               <div className="flex items-center gap-2 min-w-0">
                 <Bookmark className="w-4 h-4 shrink-0" style={{ color: "var(--accent)" }} />
-                <span className="text-sm font-semibold truncate">
+                <span className="t-card-title truncate">
                   剧情存档与对话管理
                 </span>
               </div>
@@ -2381,7 +2381,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                     setCheckpointModalOpen(false);
                     onNewChat();
                   }}
-                  className="atelier-btn atelier-btn-primary py-2.5 px-3 text-xs justify-center"
+                  className="atelier-btn atelier-btn-primary py-2.5 px-3 t-body justify-center"
                 >
                   <MessageSquarePlus className="w-3.5 h-3.5" /> 新开一局对话
                 </button>
@@ -2394,7 +2394,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                       setCheckpointModalOpen(false);
                       onEndChat();
                     }}
-                    className="atelier-btn py-2.5 px-3 text-xs justify-center font-semibold"
+                    className="atelier-btn py-2.5 px-3 t-body justify-center font-semibold"
                     style={{
                       background: "var(--danger)",
                       borderColor: "var(--danger)",
@@ -2408,7 +2408,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                     type="button"
                     data-end-chat-btn="true"
                     onClick={() => setConfirmEndChat(true)}
-                    className="atelier-btn py-2.5 px-3 text-xs justify-center"
+                    className="atelier-btn py-2.5 px-3 t-body justify-center"
                     style={{
                       borderColor: "rgba(225,29,72,0.35)",
                       color: "var(--danger)",
@@ -2428,8 +2428,8 @@ export const ChatView: React.FC<ChatViewProps> = ({
                 }}
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold">保存当前进度为存档点</span>
-                  <span className="text-[11px] font-mono" style={{ color: "var(--muted)" }}>
+                  <span className="t-note font-semibold">保存当前进度为存档点</span>
+                  <span className="t-meta-detail" style={{ color: "var(--muted)" }}>
                     当前共 {sortedMessages.length} 楼
                   </span>
                 </div>
@@ -2438,7 +2438,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                     value={cpNameInput}
                     onChange={(e) => setCpNameInput(e.target.value)}
                     placeholder="可选名称，如：山谷抉择前 / 表白前夕"
-                    className="atelier-input flex-1 px-2.5 py-1.5 text-xs"
+                    className="atelier-input flex-1 px-2.5 py-1.5 t-body"
                   />
                   <button
                     type="button"
@@ -2448,12 +2448,12 @@ export const ChatView: React.FC<ChatViewProps> = ({
                       onSaveCheckpoint(cpNameInput.trim() || undefined);
                       setCpNameInput("");
                     }}
-                    className="atelier-btn atelier-btn-primary px-3 py-1.5 text-xs shrink-0"
+                    className="atelier-btn atelier-btn-primary px-3 py-1.5 t-body shrink-0"
                   >
                     <Save className="w-3.5 h-3.5" /> 存档
                   </button>
                 </div>
-                <div className="text-[10.5px]" style={{ color: "var(--muted)" }}>
+                <div className="t-meta" style={{ color: "var(--muted)" }}>
                   提示：你也可以直接点击任意一条消息右上角的书签图标，将该楼之前的进度存为存档点。
                 </div>
               </div>
@@ -2461,14 +2461,14 @@ export const ChatView: React.FC<ChatViewProps> = ({
               {/* Saved Checkpoints List */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold">
+                  <span className="t-note font-semibold">
                     本场已保存存档（{session.checkpoints?.length || 0}）
                   </span>
                 </div>
 
                 {!(session.checkpoints && session.checkpoints.length > 0) ? (
                   <div
-                    className="p-4 rounded-xl border text-center text-xs"
+                    className="p-4 rounded-xl border text-center t-note"
                     style={{
                       background: "var(--surface-2)",
                       borderColor: "var(--border)",
@@ -2495,9 +2495,9 @@ export const ChatView: React.FC<ChatViewProps> = ({
                           >
                             <div className="flex items-start justify-between gap-2">
                               <div className="min-w-0">
-                                <div className="text-xs font-semibold truncate">{cp.name}</div>
+                                <div className="t-note font-semibold truncate">{cp.name}</div>
                                 <div
-                                  className="text-[10.5px] font-mono mt-0.5"
+                                  className="t-meta mt-0.5"
                                   style={{ color: "var(--muted)" }}
                                 >
                                   共 {cp.messageCount} 楼 ·{" "}
@@ -2516,7 +2516,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                             </div>
                             {cp.previewText && (
                               <div
-                                className="text-[11px] line-clamp-2 leading-relaxed"
+                                className="t-note line-clamp-2"
                                 style={{ color: "var(--text-2)" }}
                               >
                                 {cp.previewText}
@@ -2531,7 +2531,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                                     setCheckpointModalOpen(false);
                                     onLoadCheckpoint(cp.id);
                                   }}
-                                  className="atelier-btn atelier-btn-primary px-2.5 py-1 text-[11px]"
+                                  className="atelier-btn atelier-btn-primary px-2.5 py-1 t-body"
                                 >
                                   <RotateCcw className="w-3 h-3" /> 确认覆盖当前进度并读档
                                 </button>
@@ -2539,7 +2539,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                                 <button
                                   type="button"
                                   onClick={() => setConfirmLoadCpId(cp.id)}
-                                  className="atelier-btn px-2.5 py-1 text-[11px]"
+                                  className="atelier-btn px-2.5 py-1 t-body"
                                   style={{
                                     borderColor: "var(--accent-border)",
                                     color: "var(--accent)",
@@ -2554,7 +2554,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                                   setCheckpointModalOpen(false);
                                   onBranchFromCheckpoint(cp.id);
                                 }}
-                                className="atelier-btn px-2.5 py-1 text-[11px]"
+                                className="atelier-btn px-2.5 py-1 t-body"
                               >
                                 <GitBranch className="w-3 h-3" /> 从存档开分支
                               </button>

@@ -45,7 +45,7 @@ export function ChatBackgroundDialog({ appearance, save, onClose, onPreview }: {
 
   return (
     <ChatDialog title={t("聊天背景", "Chat background")} onClose={onClose}>
-      <div className="space-y-3 text-xs">
+      <div className="space-y-3 t-note">
         <p>{t("这些设置只用于当前聊天。", "These settings apply to this chat.")}</p>
         <div className="flex flex-wrap gap-2">
           <label className="atelier-btn cursor-pointer px-3 py-2">

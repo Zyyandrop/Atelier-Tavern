@@ -50,7 +50,7 @@ export const AiUsageBadge: React.FC<AiUsageBadgeProps> = ({
     return (
       <span
         data-ai-usage-badge="true"
-        className="inline-flex items-center flex-wrap gap-1.5 px-2 py-0.5 rounded-full border text-[10px] tabular-nums"
+        className="inline-flex items-center flex-wrap gap-1.5 px-2 py-0.5 rounded-full border t-meta tabular-nums"
         style={{
           background: "var(--surface-2)",
           borderColor: "var(--border)",
@@ -80,7 +80,7 @@ export const AiUsageBadge: React.FC<AiUsageBadgeProps> = ({
   return (
     <div
       data-ai-usage-badge="true"
-      className="px-2.5 py-2 rounded-xl border flex flex-wrap items-center justify-between gap-2 text-[11px]"
+      className="px-2.5 py-2 rounded-xl border flex flex-wrap items-center justify-between gap-2 t-note"
       style={{
         background: "var(--surface)",
         borderColor: "var(--accent-border)",
@@ -94,7 +94,7 @@ export const AiUsageBadge: React.FC<AiUsageBadgeProps> = ({
         </span>
         {shortModel && (
           <span
-            className="px-1.5 py-0.5 rounded-md text-[10px] font-mono truncate max-w-[160px]"
+            className="px-1.5 py-0.5 rounded-md t-meta font-mono truncate max-w-[160px]"
             style={{ background: "var(--surface-2)", color: "var(--text-2)" }}
           >
             {shortModel}

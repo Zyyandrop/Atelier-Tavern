@@ -37,13 +37,13 @@ function SeriesRow({ name, subtitle, onOpen, children, expanded }: {
       <button type="button" className="flex w-full items-center gap-3 py-3 text-left" onClick={onOpen}>
         <Layers className="h-5 w-5 shrink-0" style={{ color: "var(--accent)" }} />
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-semibold">{name}</span>
-          <span className="block truncate text-[11px]" style={{ color: "var(--muted)" }}>{subtitle}</span>
+          <span className="block truncate t-card-title">{name}</span>
+          <span className="block truncate t-note" style={{ color: "var(--muted)" }}>{subtitle}</span>
         </span>
-        <span className="shrink-0 text-[11px]" style={{ color: "var(--accent)" }}>{t("打开系列", "Open series")}</span>
+        <span className="shrink-0 t-note" style={{ color: "var(--accent)" }}>{t("打开系列", "Open series")}</span>
       </button>
       <details className="border-t py-2" style={{ borderColor: "var(--border)" }} open={expanded ? true : undefined}>
-        <summary className="cursor-pointer text-xs" style={{ color: "var(--muted)" }}>
+        <summary className="cursor-pointer t-body" style={{ color: "var(--muted)" }}>
           {t("展开选择", "Choose another")}
         </summary>
         <div className="space-y-2 pt-2">{children}</div>
@@ -209,7 +209,7 @@ export const ChatHomeList: React.FC<ChatHomeListProps> = ({
 
   function seriesCardButton(character: CharacterCard) {
     return (
-      <button key={character.id} type="button" className="atelier-btn w-full justify-start px-2 py-1.5 text-xs"
+      <button key={character.id} type="button" className="atelier-btn w-full justify-start px-2 py-1.5 t-body"
         onClick={() => {
           const chat = latestSessionByCard.get(character.id);
           if (chat) onOpenSession(chat.id);
@@ -265,8 +265,8 @@ export const ChatHomeList: React.FC<ChatHomeListProps> = ({
               <span
                 className={
                   homeTab === "chats"
-                    ? "text-lg font-bold tracking-tight"
-                    : "text-sm font-medium"
+                    ? "t-title tracking-tight"
+                    : "t-body font-medium"
                 }
                 style={{
                   color: homeTab === "chats" ? "var(--text)" : "var(--muted)",
@@ -290,8 +290,8 @@ export const ChatHomeList: React.FC<ChatHomeListProps> = ({
               <span
                 className={
                   homeTab === "cards"
-                    ? "text-lg font-bold tracking-tight"
-                    : "text-sm font-medium"
+                    ? "t-title tracking-tight"
+                    : "t-body font-medium"
                 }
                 style={{
                   color: homeTab === "cards" ? "var(--text)" : "var(--muted)",
@@ -367,7 +367,7 @@ export const ChatHomeList: React.FC<ChatHomeListProps> = ({
                   ? t("搜索对话标题或最近剧情…", "Search chats\u2026")
                   : t("搜索本地角色卡名称、种族或简介…", "Search local characters\u2026")
               }
-              className="atelier-input w-full pl-8 pr-3 py-1.5 text-xs"
+              className="atelier-input w-full pl-8 pr-3 py-1.5 t-body"
             />
           </div>
         )}
@@ -381,10 +381,10 @@ export const ChatHomeList: React.FC<ChatHomeListProps> = ({
               /* Clean Empty Welcome Card */
               <div className="py-10 px-4 text-center space-y-5">
                 <div className="space-y-1.5">
-                  <div className="text-base font-semibold">
+                  <div className="t-title">
                     {search.trim() ? t("没有找到匹配的对话", "No matching chats") : t("当前暂无进行中的 AI 聊天", "No active chats yet")}
                   </div>
-                  <p className="text-xs leading-relaxed max-w-sm mx-auto" style={{ color: "var(--muted)" }}>
+                  <p className="t-note max-w-sm mx-auto" style={{ color: "var(--muted)" }}>
                     零内置预设 · 数据仅存本机。去 Furry 广场挑卡、从 FB 一键迁移、导入本地卡，或从零创作新角色。
                   </p>
                 </div>
@@ -393,14 +393,14 @@ export const ChatHomeList: React.FC<ChatHomeListProps> = ({
                   <button
                     type="button"
                     onClick={onGoDiscover}
-                    className="atelier-btn atelier-btn-primary py-2.5 px-3 text-xs justify-center"
+                    className="atelier-btn atelier-btn-primary py-2.5 px-3 t-body justify-center"
                   >
                     <Compass className="w-3.5 h-3.5" /> 去 Furry 广场
                   </button>
                   <button
                     type="button"
                     onClick={onOpenFbMigrate}
-                    className="atelier-btn py-2.5 px-3 text-xs justify-center"
+                    className="atelier-btn py-2.5 px-3 t-body justify-center"
                     style={{ borderColor: "var(--accent-border)", color: "var(--accent)" }}
                   >
                     <ArrowRightLeft className="w-3.5 h-3.5" /> FB → TA 迁移
@@ -408,14 +408,14 @@ export const ChatHomeList: React.FC<ChatHomeListProps> = ({
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="atelier-btn py-2.5 px-3 text-xs justify-center"
+                    className="atelier-btn py-2.5 px-3 t-body justify-center"
                   >
                     <Upload className="w-3.5 h-3.5" /> 导入本地卡
                   </button>
                   <button
                     type="button"
                     onClick={onGoStudio}
-                    className="atelier-btn py-2.5 px-3 text-xs justify-center"
+                    className="atelier-btn py-2.5 px-3 t-body justify-center"
                   >
                     <PenTool className="w-3.5 h-3.5" /> 从零创作卡
                   </button>
@@ -459,7 +459,7 @@ export const ChatHomeList: React.FC<ChatHomeListProps> = ({
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-1.5 min-w-0">
                           <span
-                            className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[10px] font-bold shrink-0"
+                            className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md t-meta font-bold shrink-0"
                             style={{
                               background: sess.isGroup
                                 ? "rgba(16,185,129,0.14)"
@@ -470,16 +470,16 @@ export const ChatHomeList: React.FC<ChatHomeListProps> = ({
                             <Sparkles className="w-2.5 h-2.5" />
                             {sess.isGroup ? t("群聊", "Group chat") : "AI"}
                           </span>
-                          <span className="text-[14px] font-semibold truncate">
+                          <span className="t-body font-semibold truncate">
                             {sess.title}
                           </span>
                           {key.startsWith("series:") && card && sess.title !== card.name && (
-                            <span className="truncate text-[10px]">{card.name}</span>
+                            <span className="truncate t-meta">{card.name}</span>
                           )}
-                          {sess.branchLabel && <span className="text-[10px] truncate">{sess.branchLabel}</span>}
+                          {sess.branchLabel && <span className="t-meta truncate">{sess.branchLabel}</span>}
                         </div>
                         <span
-                          className="text-[11px] font-mono tabular-nums shrink-0"
+                          className="t-meta-detail tabular-nums shrink-0"
                           style={{ color: "var(--muted)" }}
                         >
                           {formatRelativeTimeZh(sess.updatedAt)}
@@ -488,14 +488,14 @@ export const ChatHomeList: React.FC<ChatHomeListProps> = ({
 
                       <div className="flex items-center justify-between gap-2">
                         <p
-                          className="text-xs truncate flex-1"
+                          className="t-body truncate flex-1"
                           style={{ color: "var(--muted)" }}
                         >
                           {cleanPreview}
                         </p>
                         {(sess.checkpoints?.length || 0) > 0 && (
                           <span
-                            className="text-[10px] px-1.5 py-0.5 rounded-full shrink-0"
+                            className="t-meta px-1.5 py-0.5 rounded-full shrink-0"
                             style={{
                               background: "var(--surface-2)",
                               color: "var(--text-2)",
@@ -520,7 +520,7 @@ export const ChatHomeList: React.FC<ChatHomeListProps> = ({
                               setConfirmDeleteId(null);
                               onDeleteSession(sess.id);
                             }}
-                            className="px-2 py-1 rounded-lg text-[10.5px] font-semibold cursor-pointer"
+                            className="px-2 py-1 rounded-lg t-body font-semibold cursor-pointer"
                             style={{ background: "var(--danger)", color: "#fff" }}
                           >
                             删
@@ -528,7 +528,7 @@ export const ChatHomeList: React.FC<ChatHomeListProps> = ({
                           <button
                             type="button"
                             onClick={() => setConfirmDeleteId(null)}
-                            className="px-1.5 py-1 rounded-lg text-[10.5px] cursor-pointer"
+                            className="px-1.5 py-1 rounded-lg t-body cursor-pointer"
                             style={{ background: "var(--surface-2)", color: "var(--text-2)" }}
                           >
                             取消
@@ -572,8 +572,8 @@ export const ChatHomeList: React.FC<ChatHomeListProps> = ({
                     <summary className="flex items-center gap-3 py-3 cursor-pointer list-none [&::-webkit-details-marker]:hidden">
                       <CircleAvatar assetId={card?.avatarAssetId} name={name} isWorld={card?.cardKind === "world"} />
                       <div className="flex-1 min-w-0">
-                        <p className="truncate text-sm font-semibold">{name}</p>
-                        <p className="text-[11px]" style={{ color: "var(--muted)" }}>
+                        <p className="truncate t-card-title">{name}</p>
+                        <p className="t-note" style={{ color: "var(--muted)" }}>
                           {t(`${entries.length} 个对话`, `${entries.length} chats`)}
                         </p>
                       </div>
@@ -590,21 +590,21 @@ export const ChatHomeList: React.FC<ChatHomeListProps> = ({
             /* Local Cards Tab (1-Tap Start New Chat) */
             <>
               <div className="flex flex-wrap items-center justify-between gap-2 px-1 pb-1">
-                <span className="text-xs" style={{ color: "var(--muted)" }}>
+                <span className="t-note" style={{ color: "var(--muted)" }}>
                   {t("点击任意角色卡即可新开一局 AI 聊天", "Choose a character to start a new chat.")}
                 </span>
                 <div className="flex items-center gap-1.5">
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="atelier-btn px-2.5 py-1 text-xs"
+                    className="atelier-btn px-2.5 py-1 t-body"
                   >
                     <Upload className="w-3 h-3" /> 导入卡
                   </button>
                   <button
                     type="button"
                     onClick={onGoStudio}
-                    className="atelier-btn atelier-btn-primary px-2.5 py-1 text-xs"
+                    className="atelier-btn atelier-btn-primary px-2.5 py-1 t-body"
                   >
                     <Plus className="w-3 h-3" /> 新建卡
                   </button>
@@ -613,7 +613,7 @@ export const ChatHomeList: React.FC<ChatHomeListProps> = ({
 
               {filteredCards.length === 0 ? (
                 <div
-                  className="py-10 px-4 text-center rounded-2xl border text-xs space-y-2"
+                  className="py-10 px-4 text-center rounded-2xl border t-note space-y-2"
                   style={{ background: "var(--surface)", borderColor: "var(--border)", color: "var(--muted)" }}
                 >
                   <div>{t("本地卡库还是空的，去 Furry 广场挑卡或从 FB 快速迁移吧！", "Your card library is empty. Find a character in Discover or import a card.")}</div>
@@ -641,10 +641,10 @@ export const ChatHomeList: React.FC<ChatHomeListProps> = ({
                     />
                     <div className="flex-1 min-w-0 space-y-0.5">
                       <div className="flex items-center gap-1.5">
-                        <span className="text-sm font-semibold truncate">{c.name}</span>
+                        <span className="t-card-title truncate">{c.name}</span>
                         {isSealedCard(c) && (
                           <span
-                            className="inline-flex items-center gap-0.5 text-[10px] px-1.5 py-0.5 rounded-full shrink-0"
+                            className="inline-flex items-center gap-0.5 t-meta px-1.5 py-0.5 rounded-full shrink-0"
                             style={{
                               background: "var(--accent-soft)",
                               color: "var(--accent)",
@@ -656,14 +656,14 @@ export const ChatHomeList: React.FC<ChatHomeListProps> = ({
                         )}
                         {c.species && (
                           <span
-                            className="text-[10px] px-1.5 py-0.5 rounded-full shrink-0"
+                            className="t-meta px-1.5 py-0.5 rounded-full shrink-0"
                             style={{ background: "var(--surface-2)", color: "var(--text-2)" }}
                           >
                             {c.species}
                           </span>
                         )}
                       </div>
-                      <p className="text-xs truncate" style={{ color: "var(--muted)" }}>
+                      <p className="t-note truncate" style={{ color: "var(--muted)" }}>
                         {c.tagline ||
                           (isSealedCard(c)
                             ? "🔒 Lv.1 作者保护卡（点击直接开启对话）"
@@ -672,7 +672,7 @@ export const ChatHomeList: React.FC<ChatHomeListProps> = ({
                       </p>
                     </div>
                     <span
-                      className="atelier-btn px-2.5 py-1 text-[11px] shrink-0"
+                      className="atelier-btn px-2.5 py-1 t-body shrink-0"
                       style={{ borderColor: "var(--accent-border)", color: "var(--accent)" }}
                     >
                       <MessageSquarePlus className="w-3 h-3" /> {t("开聊", "Chat")}

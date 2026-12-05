@@ -245,10 +245,10 @@ export const FbMigrateModal: React.FC<FbMigrateModalProps> = ({
           <div className="flex items-center gap-2 min-w-0">
             <ArrowRightLeft className="w-4 h-4 shrink-0" style={{ color: "var(--accent)" }} />
             <div className="min-w-0">
-              <h3 className="text-sm font-semibold truncate">
+              <h3 className="t-title truncate">
                 FB → TA 快速迁移（一键无损适配）
               </h3>
-              <p className="text-[11px] truncate" style={{ color: "var(--muted)" }}>
+              <p className="t-note truncate" style={{ color: "var(--muted)" }}>
                 把 FurryBar 卡内容一股脑粘进来，AI 或本地开源模型自动拆分成标准角色卡 + 世界书
               </p>
             </div>
@@ -264,14 +264,14 @@ export const FbMigrateModal: React.FC<FbMigrateModalProps> = ({
         </div>
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3.5 text-xs">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3.5 t-note">
           {/* Step 1: One-shot Dump Textarea */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between gap-2">
               <span className="font-semibold">
                 1. 粘贴 FurryBar 原卡全部内容（支持混贴，无需手工分段）
               </span>
-              <span className="text-[10.5px] font-mono" style={{ color: "var(--muted)" }}>
+              <span className="t-meta" style={{ color: "var(--muted)" }}>
                 已粘贴 {rawText.length.toLocaleString()} 字
               </span>
             </div>
@@ -281,7 +281,7 @@ export const FbMigrateModal: React.FC<FbMigrateModalProps> = ({
               value={rawText}
               onChange={(e) => setRawText(e.target.value)}
               placeholder={`直接把 FurryBar 编辑页里的：故事线标题、简介、自由模式、开场白、回复格式（<!-- --> / <small> / 行动选项）、世界书条目1/2/3…… 全部一股脑复制粘到这里！`}
-              className="atelier-input w-full p-3 text-xs leading-relaxed"
+              className="atelier-input w-full p-3 t-body"
             />
           </div>
 
@@ -298,7 +298,7 @@ export const FbMigrateModal: React.FC<FbMigrateModalProps> = ({
                 type="button"
                 data-toggle-local-models-btn="true"
                 onClick={() => setShowLocalGuide((v) => !v)}
-                className="inline-flex items-center gap-1 text-[11px] font-medium cursor-pointer hover:underline"
+                className="inline-flex items-center gap-1 t-body font-medium cursor-pointer hover:underline"
                 style={{ color: "var(--accent)" }}
               >
                 <Download className="w-3 h-3" />
@@ -308,14 +308,14 @@ export const FbMigrateModal: React.FC<FbMigrateModalProps> = ({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <label className="space-y-1">
-                <span className="text-[10.5px]" style={{ color: "var(--muted)" }}>
+                <span className="t-meta" style={{ color: "var(--muted)" }}>
                   选择 API 节点（OpenRouter / 国内 Coding Plan / DeepSeek / 本地 Ollama）
                 </span>
                 <select
                   data-fb-preset-select="true"
                   value={selectedPresetId}
                   onChange={(e) => setSelectedPresetId(e.target.value)}
-                  className="atelier-input w-full px-2.5 py-1.5 text-xs"
+                  className="atelier-input w-full px-2.5 py-1.5 t-body"
                 >
                   {apiPresets.map((p) => (
                     <option key={p.id} value={p.id}>
@@ -326,14 +326,14 @@ export const FbMigrateModal: React.FC<FbMigrateModalProps> = ({
               </label>
 
               <label className="space-y-1">
-                <span className="text-[10.5px]" style={{ color: "var(--muted)" }}>
+                <span className="t-meta" style={{ color: "var(--muted)" }}>
                   选择该节点提供的模型
                 </span>
                 <select
                   data-fb-model-select="true"
                   value={selectedModel}
                   onChange={(e) => setSelectedModel(e.target.value)}
-                  className="atelier-input w-full px-2.5 py-1.5 text-xs"
+                  className="atelier-input w-full px-2.5 py-1.5 t-body"
                 >
                   {adaptiveModels.map((m) => (
                     <option key={m.id} value={m.id}>
@@ -360,19 +360,19 @@ export const FbMigrateModal: React.FC<FbMigrateModalProps> = ({
                     type="button"
                     data-add-ollama-btn="true"
                     onClick={handleAddLocalOllamaPreset}
-                    className="atelier-btn px-2.5 py-1 text-[11px]"
+                    className="atelier-btn px-2.5 py-1 t-body"
                     style={{ borderColor: "var(--accent-border)", color: "var(--accent)" }}
                   >
                     + 一键添加本地 Ollama 节点
                   </button>
                 </div>
 
-                <div className="flex flex-wrap gap-2 text-[11px]">
+                <div className="flex flex-wrap gap-2 t-note">
                   <a
                     href="https://ollama.com/download"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="atelier-btn px-2.5 py-1 text-[11px]"
+                    className="atelier-btn px-2.5 py-1 t-body"
                   >
                     <Download className="w-3 h-3" /> 下载 Ollama（Win/Mac/Linux）
                     <ExternalLink className="w-2.5 h-2.5 opacity-60" />
@@ -381,7 +381,7 @@ export const FbMigrateModal: React.FC<FbMigrateModalProps> = ({
                     href="https://lmstudio.ai/"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="atelier-btn px-2.5 py-1 text-[11px]"
+                    className="atelier-btn px-2.5 py-1 t-body"
                   >
                     <Download className="w-3 h-3" /> 下载 LM Studio（可视化一键下模型）
                     <ExternalLink className="w-2.5 h-2.5 opacity-60" />
@@ -397,20 +397,20 @@ export const FbMigrateModal: React.FC<FbMigrateModalProps> = ({
                     >
                       <div className="min-w-0 space-y-0.5">
                         <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="font-semibold text-[11.5px]">{m.name}</span>
+                          <span className="font-semibold t-note">{m.name}</span>
                           {m.recommended && (
                             <span
-                              className="text-[9.5px] px-1.5 py-0.2 rounded-full"
+                              className="t-meta px-1.5 py-0.2 rounded-full"
                               style={{ background: "var(--accent-soft)", color: "var(--accent)" }}
                             >
                               推荐
                             </span>
                           )}
-                          <span className="text-[10px] font-mono" style={{ color: "var(--muted)" }}>
+                          <span className="t-meta" style={{ color: "var(--muted)" }}>
                             {m.sizeHint} · {m.vramHint}
                           </span>
                         </div>
-                        <div className="text-[10.5px]" style={{ color: "var(--text-2)" }}>
+                        <div className="t-meta" style={{ color: "var(--text-2)" }}>
                           {m.desc}
                         </div>
                       </div>
@@ -423,7 +423,7 @@ export const FbMigrateModal: React.FC<FbMigrateModalProps> = ({
                             setTimeout(() => setCopiedCmd(null), 1800);
                             onNotify(`已复制拉取命令：${m.ollamaCommand}`);
                           }}
-                          className="atelier-btn px-2 py-1 text-[10.5px] font-mono"
+                          className="atelier-btn px-2 py-1 t-body"
                         >
                           {copiedCmd === m.id ? (
                             <>
@@ -439,7 +439,7 @@ export const FbMigrateModal: React.FC<FbMigrateModalProps> = ({
                           href={m.ggufUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="atelier-btn px-2 py-1 text-[10.5px]"
+                          className="atelier-btn px-2 py-1 t-body"
                           style={{ color: "var(--accent)", borderColor: "var(--accent-border)" }}
                           title="下载 GGUF 开源权重（支持手机端 PocketPal / ChatterUI / Termux llama.cpp）"
                         >
@@ -449,7 +449,7 @@ export const FbMigrateModal: React.FC<FbMigrateModalProps> = ({
                     </div>
                   ))}
                 </div>
-                <div className="text-[10.5px]" style={{ color: "var(--muted)" }}>
+                <div className="t-meta" style={{ color: "var(--muted)" }}>
                   提示：电脑运行 Ollama 后（若手机局域网连电脑，可在设置里把 Base URL 改为 `http://电脑局域网IP:11434/v1`），即可零费用离线拆卡与聊天。
                 </div>
               </div>
@@ -461,7 +461,7 @@ export const FbMigrateModal: React.FC<FbMigrateModalProps> = ({
                 <button
                   type="button"
                   onClick={() => abortRef.current?.abort()}
-                  className="atelier-btn px-3.5 py-2 text-xs"
+                  className="atelier-btn px-3.5 py-2 t-body"
                   style={{
                     background: "rgba(225,29,72,0.12)",
                     borderColor: "rgba(225,29,72,0.3)",
@@ -477,7 +477,7 @@ export const FbMigrateModal: React.FC<FbMigrateModalProps> = ({
                     data-fb-ai-migrate-btn="true"
                     disabled={!rawText.trim()}
                     onClick={handleRunAiMigrate}
-                    className="atelier-btn atelier-btn-primary px-4 py-2 text-xs"
+                    className="atelier-btn atelier-btn-primary px-4 py-2 t-body"
                   >
                     <Wand2 className="w-3.5 h-3.5" /> AI 智能无损适配
                   </button>
@@ -486,7 +486,7 @@ export const FbMigrateModal: React.FC<FbMigrateModalProps> = ({
                     data-fb-offline-migrate-btn="true"
                     disabled={!rawText.trim()}
                     onClick={handleOfflineMigrate}
-                    className="atelier-btn px-3.5 py-2 text-xs"
+                    className="atelier-btn px-3.5 py-2 t-body"
                     style={{ borderColor: "var(--accent-border)", color: "var(--accent)" }}
                   >
                     <Sparkles className="w-3.5 h-3.5" /> 纯离线规则拆解（0 秒零消耗）
@@ -496,7 +496,7 @@ export const FbMigrateModal: React.FC<FbMigrateModalProps> = ({
             </div>
 
             {running && (
-              <div className="flex items-center gap-2 text-[11px]" style={{ color: "var(--accent)" }}>
+              <div className="flex items-center gap-2 t-note" style={{ color: "var(--accent)" }}>
                 <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
                 <span>
                   {statusText}（耗时 {elapsedSec.toFixed(1)}s · 已接收 {streamChars} 字）
@@ -507,7 +507,7 @@ export const FbMigrateModal: React.FC<FbMigrateModalProps> = ({
 
           {errorMsg && (
             <div
-              className="p-2.5 rounded-xl border flex items-start gap-2 text-xs"
+              className="p-2.5 rounded-xl border flex items-start gap-2 t-note"
               style={{
                 background: "rgba(225,29,72,0.08)",
                 borderColor: "rgba(225,29,72,0.3)",
@@ -531,18 +531,18 @@ export const FbMigrateModal: React.FC<FbMigrateModalProps> = ({
                   <Check className="w-4 h-4" />
                   <span>适配就绪：{draft.name}</span>
                   <span
-                    className="text-[10px] px-1.5 py-0.5 rounded-full font-normal"
+                    className="t-meta px-1.5 py-0.5 rounded-full font-normal"
                     style={{ background: "var(--surface)", color: "var(--text-2)" }}
                   >
                     {draft.species}
                   </span>
                 </div>
-                <span className="text-[10.5px]" style={{ color: "var(--muted)" }}>
+                <span className="t-meta" style={{ color: "var(--muted)" }}>
                   {draft.method === "ai" ? "AI 智能适配" : "本地规则拆解"}
                 </span>
               </div>
 
-              <div className="text-[11px]" style={{ color: "var(--text-2)" }}>
+              <div className="t-note" style={{ color: "var(--text-2)" }}>
                 {draft.summaryNote}
               </div>
 
@@ -555,29 +555,29 @@ export const FbMigrateModal: React.FC<FbMigrateModalProps> = ({
                 />
               )}
 
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center font-mono text-[11px]">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center t-meta-detail">
                 <div className="p-2 rounded-xl border" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
                   <div className="font-bold">{draft.firstMes.length}</div>
-                  <div className="text-[10px]" style={{ color: "var(--muted)" }}>开场白字数</div>
+                  <div className="t-meta" style={{ color: "var(--muted)" }}>开场白字数</div>
                 </div>
                 <div className="p-2 rounded-xl border" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
                   <div className="font-bold">{draft.responseFormat.length}</div>
-                  <div className="text-[10px]" style={{ color: "var(--muted)" }}>回复格式字数</div>
+                  <div className="t-meta" style={{ color: "var(--muted)" }}>回复格式字数</div>
                 </div>
                 <div className="p-2 rounded-xl border" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
                   <div className="font-bold">{draft.freeModeRules.length}</div>
-                  <div className="text-[10px]" style={{ color: "var(--muted)" }}>自由模式字数</div>
+                  <div className="t-meta" style={{ color: "var(--muted)" }}>自由模式字数</div>
                 </div>
                 <div className="p-2 rounded-xl border" style={{ background: "var(--surface)", borderColor: "var(--border)" }}>
                   <div className="font-bold" style={{ color: "var(--accent)" }}>
                     {draft.lorebooks.length} 条
                   </div>
-                  <div className="text-[10px]" style={{ color: "var(--muted)" }}>拆分世界书</div>
+                  <div className="t-meta" style={{ color: "var(--muted)" }}>拆分世界书</div>
                 </div>
               </div>
 
               {draft.lorebooks.length > 0 && (
-                <div className="flex flex-wrap gap-1 text-[10.5px]">
+                <div className="flex flex-wrap gap-1 t-meta">
                   {draft.lorebooks.slice(0, 12).map((lb, idx) => (
                     <span
                       key={idx}
@@ -588,7 +588,7 @@ export const FbMigrateModal: React.FC<FbMigrateModalProps> = ({
                     </span>
                   ))}
                   {draft.lorebooks.length > 12 && (
-                    <span className="px-2 py-0.5 text-[10px]" style={{ color: "var(--muted)" }}>
+                    <span className="px-2 py-0.5 t-meta" style={{ color: "var(--muted)" }}>
                       +{draft.lorebooks.length - 12} 条…
                     </span>
                   )}
@@ -600,7 +600,7 @@ export const FbMigrateModal: React.FC<FbMigrateModalProps> = ({
                   type="button"
                   data-fb-import-edit-btn="true"
                   onClick={() => handleCommitImport(false)}
-                  className="atelier-btn px-3.5 py-2 text-xs"
+                  className="atelier-btn px-3.5 py-2 t-body"
                 >
                   导入并去创作站微调
                 </button>
@@ -608,7 +608,7 @@ export const FbMigrateModal: React.FC<FbMigrateModalProps> = ({
                   type="button"
                   data-fb-import-play-btn="true"
                   onClick={() => handleCommitImport(true)}
-                  className="atelier-btn atelier-btn-primary px-4 py-2 text-xs"
+                  className="atelier-btn atelier-btn-primary px-4 py-2 t-body"
                 >
                   <Play className="w-3.5 h-3.5 fill-current" /> 导入并立即开玩
                 </button>

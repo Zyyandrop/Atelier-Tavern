@@ -153,7 +153,7 @@ const CardThumb: React.FC<{ assetId?: string; name: string }> = ({ assetId, name
     />
   ) : (
     <div
-      className="w-10 h-10 rounded-xl flex items-center justify-center text-xs font-semibold shrink-0"
+      className="w-10 h-10 rounded-xl flex items-center justify-center t-note font-semibold shrink-0"
       style={{ background: "var(--accent-soft)", color: "var(--accent)" }}
     >
       {name.slice(0, 1)}
@@ -412,7 +412,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
               setSeriesSaving(false);
             }
           }}>
-            <label className="block text-xs">
+            <label className="block t-note">
               {t("加入已有系列", "Choose an existing series")}
               <select className="atelier-input mt-1 w-full px-3 py-2" value={seriesNames.includes(seriesDialog.name) ? seriesDialog.name : ""}
                 onChange={(event) => setSeriesDialog({ ...seriesDialog, name: event.currentTarget.value })}>
@@ -420,16 +420,16 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                 {seriesNames.map((name) => <option key={name} value={name}>{name}</option>)}
               </select>
             </label>
-            <label className="block text-xs">
+            <label className="block t-note">
               {t("系列名称", "Series name")}
               <input className="atelier-input mt-1 w-full px-3 py-2" maxLength={60}
                 value={seriesDialog.name} onChange={(event) => setSeriesDialog({ ...seriesDialog, name: event.currentTarget.value })}
                 placeholder={t("输入新名称可创建系列", "Enter a new name to create a series")} />
             </label>
             <div className="flex items-center justify-between gap-2">
-              <button type="button" className="atelier-btn px-3 py-2 text-xs" disabled={seriesSaving || !seriesDialog.name}
+              <button type="button" className="atelier-btn px-3 py-2 t-body" disabled={seriesSaving || !seriesDialog.name}
                 onClick={() => setSeriesDialog({ ...seriesDialog, name: "" })}>{t("移出系列", "Remove from series")}</button>
-              <button type="submit" className="atelier-btn atelier-btn-primary px-3 py-2 text-xs" disabled={seriesSaving}>
+              <button type="submit" className="atelier-btn atelier-btn-primary px-3 py-2 t-body" disabled={seriesSaving}>
                 {t("保存", "Save")}
               </button>
             </div>
@@ -459,11 +459,13 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
           )}
           <Sparkles className="w-4 h-4 shrink-0" style={{ color: "var(--accent)" }} />
           <div>
-            <h1 className="text-sm font-semibold">长篇剧本与 Furry 创作站</h1>
-            <div className="text-[11px]" style={{ color: "var(--muted)" }}>
-              彻底取消 32,000 字上限 · 当前总长{" "}
-              <strong style={{ color: "var(--accent)" }}>{stats.chars.toLocaleString()}</strong> 字（约{" "}
-              {stats.tokens.toLocaleString()} Tokens）· 自动保存草稿
+            <h1 className="t-display">长篇剧本与 Furry 创作站</h1>
+            <div className="t-note" style={{ color: "var(--muted)" }}>
+              <span className="inline-block">
+                <strong style={{ color: "var(--accent)" }}>{stats.chars.toLocaleString()}</strong>{" "}
+                {t("字", "characters")} · {t("约", "approx.")} {stats.tokens.toLocaleString()} tokens
+              </span>{" · "}
+              <span className="inline-block">{t("自动保存草稿", "Drafts autosave")}</span>
             </div>
           </div>
         </div>
@@ -473,7 +475,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
             type="button"
             data-open-fb-migrate-btn="true"
             onClick={onOpenFbMigrate}
-            className="atelier-btn px-2.5 py-1.5 text-xs"
+            className="atelier-btn px-2.5 py-1.5 t-body"
             style={{
               background: "var(--accent-soft)",
               borderColor: "var(--accent-border)",
@@ -490,7 +492,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
               setSelectedCardId(created.id);
               setSubTab("base");
             }}
-            className="atelier-btn px-2.5 py-1.5 text-xs"
+            className="atelier-btn px-2.5 py-1.5 t-body"
           >
             <Plus className="w-3.5 h-3.5" /> 新建兽人角色
           </button>
@@ -501,7 +503,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
               setSelectedCardId(created.id);
               setSubTab("base");
             }}
-            className="atelier-btn px-2.5 py-1.5 text-xs"
+            className="atelier-btn px-2.5 py-1.5 t-body"
           >
             <Globe2 className="w-3.5 h-3.5" /> 新建大世界卡
           </button>
@@ -516,7 +518,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                       setPolishModel(activeApiPreset?.model || "anthropic/claude-sonnet-5.5");
                       setPolishOpen((v) => !v);
                     }}
-                    className="atelier-btn px-2.5 py-1.5 text-xs"
+                    className="atelier-btn px-2.5 py-1.5 t-body"
                     style={{
                       background: polishOpen ? "var(--accent)" : "var(--accent-soft)",
                       borderColor: "var(--accent-border)",
@@ -533,7 +535,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                         setUndoSnapshot(null);
                         onNotify("已撤销上次 AI 润色，恢复原角色卡设定。");
                       }}
-                      className="atelier-btn px-2.5 py-1.5 text-xs"
+                      className="atelier-btn px-2.5 py-1.5 t-body"
                     >
                       <RotateCcw className="w-3.5 h-3.5" /> 撤销润色
                     </button>
@@ -546,20 +548,20 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                       setPublishPrivacyChecked(false);
                       setPublishOpen(true);
                     }}
-                    className="atelier-btn px-2.5 py-1.5 text-xs"
+                    className="atelier-btn px-2.5 py-1.5 t-body"
                   >
                     <Share2 className="w-3.5 h-3.5" /> {t("发布与导出", "Publish & export")}
                   </button>
                 </>
               )}
-              <button type="button" className="atelier-btn px-2.5 py-1.5 text-xs"
+              <button type="button" className="atelier-btn px-2.5 py-1.5 t-body"
                 onClick={() => setSeriesDialog({ cardId: card.id, name: card.seriesName ?? "" })}>
                 <Layers className="h-3.5 w-3.5" /> {card.seriesName || t("角色卡系列", "Card series")}
               </button>
               <button
                 type="button"
                 onClick={() => onPlayCard(card)}
-                className="atelier-btn atelier-btn-primary px-3 py-1.5 text-xs"
+                className="atelier-btn atelier-btn-primary px-3 py-1.5 t-body"
               >
                 <Play className="w-3.5 h-3.5 fill-current" /> 立即开玩
               </button>
@@ -596,7 +598,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                 <CardThumb assetId={c.avatarAssetId} name={c.name} />
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-1 min-w-0">
-                    <span className="text-xs font-semibold truncate">{c.name}</span>
+                    <span className="t-card-title truncate">{c.name}</span>
                     {cSealed && (
                       <Lock
                         className="w-3 h-3 shrink-0"
@@ -604,7 +606,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                       />
                     )}
                   </div>
-                  <div className="flex items-center gap-1 mt-0.5 text-[10px]" style={{ color: "var(--muted)" }}>
+                  <div className="flex items-center gap-1 mt-0.5 t-meta" style={{ color: "var(--muted)" }}>
                     <span>
                       {cSealed
                         ? "🔒 Lv.1 保护卡"
@@ -634,9 +636,9 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                 <CardThumb assetId={card.avatarAssetId} name={card.name} />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <h2 className="text-base font-bold truncate">{card.name}</h2>
+                    <h2 className="t-card-title truncate">{card.name}</h2>
                     <span
-                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold"
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full t-meta-detail font-semibold"
                       style={{
                         background: "var(--accent-soft)",
                         color: "var(--accent)",
@@ -646,14 +648,14 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                       <Lock className="w-3 h-3" /> Lv.1 作者保护卡
                     </span>
                   </div>
-                  <p className="text-xs mt-1" style={{ color: "var(--muted)" }}>
+                  <p className="t-note mt-1" style={{ color: "var(--muted)" }}>
                     {card.tagline || "仅限本地游玩 · 核心设定与世界书已加密"}
                   </p>
                 </div>
               </div>
 
               <div
-                className="p-3.5 rounded-xl border text-xs leading-relaxed space-y-2"
+                className="p-3.5 rounded-xl border t-note space-y-2"
                 style={{
                   background: "var(--surface-2)",
                   borderColor: "var(--border)",
@@ -671,7 +673,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                   ，总计约 <strong>~{card.protection?.estimatedSealedTokens || 0} tokens</strong>
                   ）均以 AES-256-GCM 密文形态保存在本地，仅在对话发送时于内存瞬时拼装。
                 </p>
-                <ul className="list-disc pl-4 space-y-1 text-[11.5px]">
+                <ul className="list-disc pl-4 space-y-1 t-note">
                   <li>禁止在创作站查看源码、修改设定或使用 AI 润色魔改</li>
                   <li>禁止明文导出 PNG / V3 JSON</li>
                   <li>对话界面「上下文预览」将自动脱敏隐藏作者设定段</li>
@@ -683,7 +685,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                   {card.tags.map((t) => (
                     <span
                       key={t}
-                      className="px-2 py-0.5 rounded-full text-[10.5px]"
+                      className="px-2 py-0.5 rounded-full t-meta"
                       style={{ background: "var(--surface-2)", color: "var(--text-2)" }}
                     >
                       #{t}
@@ -696,7 +698,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                 <button
                   type="button"
                   onClick={() => onPlayCard(card)}
-                  className="atelier-btn atelier-btn-primary px-4 py-2 text-xs"
+                  className="atelier-btn atelier-btn-primary px-4 py-2 t-body"
                 >
                   <Play className="w-3.5 h-3.5 fill-current" /> 立即进入对话游玩
                 </button>
@@ -714,11 +716,11 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <div className="text-xs font-semibold flex items-center gap-1.5">
+                    <div className="t-title flex items-center gap-1.5">
                       <Wand2 className="w-3.5 h-3.5" style={{ color: "var(--accent)" }} />
                       <span>AI 角色卡润色与 FurryBar 大师架构适配（当前卡：{card.name}）</span>
                     </div>
-                    <div className="text-[11px] mt-0.5" style={{ color: "var(--muted)" }}>
+                    <div className="t-note mt-0.5" style={{ color: "var(--muted)" }}>
                       已内置「四段式标杆架构」（隐藏导演推演+Body Check防人化+分镜+记忆归档 → &lt;small&gt;进度条状态栏 → 剧情演绎 → 六维选项），失败时自动学习并修复，生成后只需微调细节
                     </div>
                   </div>
@@ -735,7 +737,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                 {/* Mode Switch: Master Blueprint vs Light Polish */}
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div
-                    className="inline-flex p-0.5 rounded-xl border text-[11px]"
+                    className="inline-flex p-0.5 rounded-xl border t-meta-detail"
                     style={{ background: "var(--surface)", borderColor: "var(--border)" }}
                   >
                     <button
@@ -774,7 +776,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                   <button
                     type="button"
                     onClick={() => setShowBlueprintInspector((v) => !v)}
-                    className="text-[11px] font-medium hover:underline cursor-pointer"
+                    className="t-body font-medium hover:underline cursor-pointer"
                     style={{ color: "var(--accent)" }}
                   >
                     {showBlueprintInspector
@@ -785,7 +787,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
 
                 {showBlueprintInspector && (
                   <div
-                    className="p-3 rounded-xl border space-y-2.5 text-[11px]"
+                    className="p-3 rounded-xl border space-y-2.5 t-note"
                     style={{ background: "var(--surface)", borderColor: "var(--border)" }}
                   >
                     <div>
@@ -817,21 +819,21 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                           }))
                         }
                         placeholder="可留空（默认已内置你的四段式大师范本规范）…"
-                        className="atelier-input w-full p-2 text-[11px]"
+                        className="atelier-input w-full p-2 t-body"
                       />
                     </div>
                   </div>
                 )}
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 t-note">
                   <label className="space-y-1">
-                    <span className="text-[11px] font-medium" style={{ color: "var(--text-2)" }}>
+                    <span className="t-note font-medium" style={{ color: "var(--text-2)" }}>
                       选择润色与格式适配模型（复用当前 API Key）
                     </span>
                     <select
                       value={polishModel}
                       onChange={(e) => setPolishModel(e.target.value)}
-                      className="atelier-input w-full px-2.5 py-1.5 text-xs"
+                      className="atelier-input w-full px-2.5 py-1.5 t-body"
                     >
                       {adaptiveModels.map((m) => (
                         <option key={m.id} value={m.id}>
@@ -842,13 +844,13 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                   </label>
 
                   <label className="space-y-1">
-                    <span className="text-[11px] font-medium" style={{ color: "var(--text-2)" }}>
+                    <span className="t-note font-medium" style={{ color: "var(--text-2)" }}>
                       单次输出上限 (Max Tokens)
                     </span>
                     <select
                       value={polishMaxTokens}
                       onChange={(e) => setPolishMaxTokens(Number(e.target.value) || 16384)}
-                      className="atelier-input w-full px-2.5 py-1.5 text-xs"
+                      className="atelier-input w-full px-2.5 py-1.5 t-body"
                     >
                       <option value={8192}>8,192（标准润色）</option>
                       <option value={16384}>16,384（推荐 · 防截断）</option>
@@ -857,7 +859,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                   </label>
 
                   <div className="space-y-1">
-                    <span className="text-[11px] font-medium block" style={{ color: "var(--text-2)" }}>
+                    <span className="t-note font-medium block" style={{ color: "var(--text-2)" }}>
                       内容分级档位（同步广场与对话回复）
                     </span>
                     <div className="flex flex-wrap gap-1">
@@ -869,7 +871,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                             type="button"
                             onClick={() => onChangeContentRating(opt.id)}
                             title={opt.desc}
-                            className="px-2 py-1 rounded-lg border text-[11px] font-medium cursor-pointer"
+                            className="px-2 py-1 rounded-lg border t-body font-medium cursor-pointer"
                             style={{
                               background: active
                                 ? opt.caution
@@ -896,7 +898,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                   </div>
                 </div>
 
-                <div className="flex flex-wrap gap-x-4 gap-y-2 text-xs">
+                <div className="flex flex-wrap gap-x-4 gap-y-2 t-body">
                   {(
                     [
                       ["injectDirectorComment", "注入 <!-- --> 隐藏导演引擎（分镜/Body Check/记忆/知情边界）"],
@@ -932,13 +934,13 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                       }))
                     }
                     placeholder="可选微调方向：如「偏古风悬疑」「增加药量与兽性槽位」「加强傲娇反差」…"
-                    className="atelier-input flex-1 min-w-[200px] px-3 py-1.5 text-xs"
+                    className="atelier-input flex-1 min-w-[200px] px-3 py-1.5 t-body"
                   />
                   {polishing ? (
                     <button
                       type="button"
                       onClick={() => polishAbortRef.current?.abort()}
-                      className="atelier-btn px-3 py-1.5 text-xs shrink-0"
+                      className="atelier-btn px-3 py-1.5 t-body shrink-0"
                       style={{
                         background: "rgba(225,29,72,0.12)",
                         borderColor: "rgba(225,29,72,0.3)",
@@ -953,7 +955,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                         type="button"
                         data-offline-scaffold-btn="true"
                         onClick={handleOfflineMasterScaffold}
-                        className="atelier-btn px-3 py-1.5 text-xs shrink-0"
+                        className="atelier-btn px-3 py-1.5 t-body shrink-0"
                         style={{ borderColor: "var(--accent-border)", color: "var(--accent)" }}
                         title="零消耗离线直接生成四段式大师架构骨架与核心世界书种子，方便你直接微调"
                       >
@@ -962,7 +964,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                       <button
                         type="button"
                         onClick={handleRunAiPolish}
-                        className="atelier-btn atelier-btn-primary px-3.5 py-1.5 text-xs shrink-0"
+                        className="atelier-btn atelier-btn-primary px-3.5 py-1.5 t-body shrink-0"
                       >
                         <Wand2 className="w-3.5 h-3.5" /> AI 按大师架构重塑
                       </button>
@@ -971,7 +973,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                 </div>
 
                 {polishing && (
-                  <div className="flex items-center gap-2 text-xs" style={{ color: "var(--accent)" }}>
+                  <div className="flex items-center gap-2 t-note" style={{ color: "var(--accent)" }}>
                     <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
                     <span>
                       {polishStatus || `正在调用 ${polishModel} 重塑角色卡`}（已生成 {polishChars} 字）…
@@ -981,7 +983,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
 
                 {polishError && (
                   <div
-                    className="p-2.5 rounded-xl border text-xs"
+                    className="p-2.5 rounded-xl border t-note"
                     style={{
                       background: "rgba(225,29,72,0.08)",
                       borderColor: "rgba(225,29,72,0.3)",
@@ -1009,7 +1011,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                     style={{ background: "var(--surface)", borderColor: "var(--accent-border)" }}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-xs font-semibold" style={{ color: "var(--success)" }}>
+                      <span className="t-note font-semibold" style={{ color: "var(--success)" }}>
                         <Check className="w-3.5 h-3.5 inline mr-1" />
                         就绪：{polishPreview.summaryNote}
                       </span>
@@ -1017,7 +1019,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                         <button
                           type="button"
                           onClick={() => setPolishPreview(null)}
-                          className="atelier-btn px-2.5 py-1 text-xs"
+                          className="atelier-btn px-2.5 py-1 t-body"
                         >
                           放弃
                         </button>
@@ -1025,7 +1027,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                           type="button"
                           data-apply-polish-btn="true"
                           onClick={handleApplyPolish}
-                          className="atelier-btn atelier-btn-primary px-3 py-1 text-xs"
+                          className="atelier-btn atelier-btn-primary px-3 py-1 t-body"
                         >
                           一键应用到当前角色卡
                         </button>
@@ -1044,7 +1046,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
 
                     {polishPreview.suggestedLorebooks && polishPreview.suggestedLorebooks.length > 0 && (
                       <label
-                        className="flex flex-wrap items-center gap-2 p-2 rounded-lg border text-[11px] cursor-pointer"
+                        className="flex flex-wrap items-center gap-2 p-2 rounded-lg border t-body cursor-pointer"
                         style={{ background: "var(--accent-soft)", borderColor: "var(--accent-border)" }}
                       >
                         <input
@@ -1062,7 +1064,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                       </label>
                     )}
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]" style={{ color: "var(--text-2)" }}>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 t-note" style={{ color: "var(--text-2)" }}>
                       {polishPreview.responseFormat && (
                         <div className="p-2 rounded-lg border max-h-32 overflow-y-auto" style={{ background: "var(--surface-2)", borderColor: "var(--border)" }}>
                           <div className="font-semibold mb-1">四段式回复格式（隐藏引擎 + 状态栏 + 六维选项）：</div>
@@ -1083,7 +1085,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
 
             {/* Sub-tabs */}
             <div
-              className="px-4 sm:px-6 pt-2.5 border-b flex items-center gap-5 text-xs font-medium shrink-0 overflow-x-auto"
+              className="px-4 sm:px-6 pt-2.5 border-b flex items-center gap-5 t-body font-medium shrink-0 overflow-x-auto"
               style={{ borderColor: "var(--border)", background: "var(--surface)" }}
             >
               {[
@@ -1113,7 +1115,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                   <>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                       <label className="space-y-1">
-                        <span className="text-xs font-medium" style={{ color: "var(--muted)" }}>
+                        <span className="t-note font-medium" style={{ color: "var(--muted)" }}>
                           角色 / 大世界名称
                         </span>
                         <input
@@ -1121,11 +1123,11 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                           onChange={(e) =>
                             onSaveCard({ ...card, name: e.target.value, updatedAt: Date.now() })
                           }
-                          className="atelier-input w-full px-3 py-2 text-xs font-medium"
+                          className="atelier-input w-full px-3 py-2 t-body font-medium"
                         />
                       </label>
                       <label className="space-y-1">
-                        <span className="text-xs font-medium" style={{ color: "var(--muted)" }}>
+                        <span className="t-note font-medium" style={{ color: "var(--muted)" }}>
                           卡片类型（决定在微信式群聊中的角色）
                         </span>
                         <select
@@ -1137,14 +1139,14 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                               updatedAt: Date.now(),
                             })
                           }
-                          className="atelier-input w-full px-3 py-2 text-xs"
+                          className="atelier-input w-full px-3 py-2 t-body"
                         >
                           <option value="character">普通 Furry 角色卡（作为成员发言）</option>
                           <option value="world">大世界 / 规则引擎卡（作为共享底座与旁白 GM）</option>
                         </select>
                       </label>
                       <label className="space-y-1">
-                        <span className="text-xs font-medium" style={{ color: "var(--muted)" }}>
+                        <span className="t-note font-medium" style={{ color: "var(--muted)" }}>
                           兽人种族（如 狐族 / 犬科 / 猫科 / 龙鳞兽）
                         </span>
                         <input
@@ -1153,11 +1155,11 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                             onSaveCard({ ...card, species: e.target.value, updatedAt: Date.now() })
                           }
                           placeholder="例如：银狐兽人 / 灰狼 / 雪豹 / 东方龙"
-                          className="atelier-input w-full px-3 py-2 text-xs"
+                          className="atelier-input w-full px-3 py-2 t-body"
                         />
                       </label>
                       <label className="space-y-1">
-                        <span className="text-xs font-medium" style={{ color: "var(--muted)" }}>
+                        <span className="t-note font-medium" style={{ color: "var(--muted)" }}>
                           标签（逗号分隔，自动带工坊标 #{cleanWorkshopTag}）
                         </span>
                         <input
@@ -1172,7 +1174,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                               updatedAt: Date.now(),
                             })
                           }
-                          className="atelier-input w-full px-3 py-2 text-xs"
+                          className="atelier-input w-full px-3 py-2 t-body"
                         />
                       </label>
                     </div>
@@ -1204,21 +1206,21 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                       <button
                         type="button"
                         onClick={() => avatarInputRef.current?.click()}
-                        className="atelier-btn px-3 py-1.5 text-xs"
+                        className="atelier-btn px-3 py-1.5 t-body"
                       >
                         <ImageIcon className="w-3.5 h-3.5" /> {t("更换头像", "Change avatar")}
                       </button>
                       <button
                         type="button"
                         onClick={() => bgInputRef.current?.click()}
-                        className="atelier-btn px-3 py-1.5 text-xs"
+                        className="atelier-btn px-3 py-1.5 t-body"
                       >
                         <Upload className="w-3.5 h-3.5" /> {t("设置 9:16 聊天背景", "Set chat background")}
                       </button>
                     </div>
 
                     <label className="block space-y-1">
-                      <span className="text-xs font-medium" style={{ color: "var(--muted)" }}>
+                      <span className="t-note font-medium" style={{ color: "var(--muted)" }}>
                         一句话简介 (Tagline)
                       </span>
                       <input
@@ -1226,12 +1228,12 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                         onChange={(e) =>
                           onSaveCard({ ...card, tagline: e.target.value, updatedAt: Date.now() })
                         }
-                        className="atelier-input w-full px-3 py-2 text-xs"
+                        className="atelier-input w-full px-3 py-2 t-body"
                       />
                     </label>
 
                     <label className="block space-y-1">
-                      <span className="text-xs font-medium" style={{ color: "var(--muted)" }}>
+                      <span className="t-note font-medium" style={{ color: "var(--muted)" }}>
                         详细设定 / 世界观（无字数上限 · 已写 {card.description.length} 字）
                       </span>
                       <textarea
@@ -1240,12 +1242,12 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                         onChange={(e) =>
                           onSaveCard({ ...card, description: e.target.value, updatedAt: Date.now() })
                         }
-                        className="atelier-input w-full p-3 text-xs leading-relaxed"
+                        className="atelier-input w-full p-3 t-body"
                       />
                     </label>
 
                     <label className="block space-y-1">
-                      <span className="text-xs font-medium" style={{ color: "var(--muted)" }}>
+                      <span className="t-note font-medium" style={{ color: "var(--muted)" }}>
                         当前场景 (Scenario)
                       </span>
                       <textarea
@@ -1254,7 +1256,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                         onChange={(e) =>
                           onSaveCard({ ...card, scenario: e.target.value, updatedAt: Date.now() })
                         }
-                        className="atelier-input w-full p-3 text-xs leading-relaxed"
+                        className="atelier-input w-full p-3 t-body"
                       />
                     </label>
                   </>
@@ -1267,10 +1269,10 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                       className="p-3.5 rounded-2xl border space-y-2"
                       style={{ background: "var(--surface-2)", borderColor: "var(--border)" }}
                     >
-                      <div className="text-xs font-semibold">
+                      <div className="t-note font-semibold">
                         原生隐藏块与 RPG 四段式模板（一键插入）
                       </div>
-                      <p className="text-[11px]" style={{ color: "var(--text-2)" }}>
+                      <p className="t-note" style={{ color: "var(--text-2)" }}>
                         本酒馆原生识别 <code className="font-mono">&lt;!-- ... --&gt;</code> 后台推演块（如 Lorebook Index / Plot Basis / Event_Pool）、
                         <code className="font-mono">&lt;hidden_state&gt;</code> 状态栏以及编号行动选项，渲染时自动折叠隔离，不污染正文与聊天列表预览。
                       </p>
@@ -1284,7 +1286,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                               updatedAt: Date.now(),
                             })
                           }
-                          className="atelier-btn px-2.5 py-1 text-[11px]"
+                          className="atelier-btn px-2.5 py-1 t-body"
                         >
                           ＋ 开场白插入 &lt;!-- 推演块 --&gt;
                         </button>
@@ -1297,7 +1299,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                               updatedAt: Date.now(),
                             })
                           }
-                          className="atelier-btn px-2.5 py-1 text-[11px]"
+                          className="atelier-btn px-2.5 py-1 t-body"
                         >
                           ＋ 开场白插入 &lt;hidden_state&gt; 状态栏
                         </button>
@@ -1310,7 +1312,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                               updatedAt: Date.now(),
                             })
                           }
-                          className="atelier-btn px-2.5 py-1 text-[11px]"
+                          className="atelier-btn px-2.5 py-1 t-body"
                         >
                           ＋ 套用四段式回复格式规范
                         </button>
@@ -1318,7 +1320,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                     </div>
 
                     <label className="block space-y-1">
-                      <span className="text-xs font-medium" style={{ color: "var(--muted)" }}>
+                      <span className="t-note font-medium" style={{ color: "var(--muted)" }}>
                         自由模式与沙盒规则 (Free Mode Rules)
                       </span>
                       <textarea
@@ -1332,12 +1334,12 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                           })
                         }
                         placeholder="例如：自由模式下，user 可在各场景自由行动，NPC 严守知情边界…"
-                        className="atelier-input w-full p-3 text-xs leading-relaxed"
+                        className="atelier-input w-full p-3 t-body"
                       />
                     </label>
 
                     <label className="block space-y-1">
-                      <span className="text-xs font-medium" style={{ color: "var(--muted)" }}>
+                      <span className="t-note font-medium" style={{ color: "var(--muted)" }}>
                         回复格式与隐藏块指令 (Response Format)
                       </span>
                       <textarea
@@ -1351,12 +1353,12 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                           })
                         }
                         placeholder="定义 <!-- --> 后台推演块、状态栏、正文与行动选项的输出协议…"
-                        className="atelier-input w-full p-3 text-xs leading-relaxed font-mono"
+                        className="atelier-input w-full p-3 t-body"
                       />
                     </label>
 
                     <label className="block space-y-1">
-                      <span className="text-xs font-medium" style={{ color: "var(--muted)" }}>
+                      <span className="t-note font-medium" style={{ color: "var(--muted)" }}>
                         主开场白 (First Message · {card.firstMes.length} 字)
                       </span>
                       <textarea
@@ -1365,7 +1367,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                         onChange={(e) =>
                           onSaveCard({ ...card, firstMes: e.target.value, updatedAt: Date.now() })
                         }
-                        className="atelier-input w-full p-3 text-xs leading-relaxed"
+                        className="atelier-input w-full p-3 t-body"
                       />
                     </label>
                   </>
@@ -1376,14 +1378,14 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                 {subTab === "lorebook" && (
                   <div className="space-y-3.5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="text-xs" style={{ color: "var(--text-2)" }}>
+                      <div className="t-note" style={{ color: "var(--text-2)" }}>
                         共 <strong>{cardLorebooks.length}</strong> 条绑定世界书（蓝灯常驻 / 绿灯关键词触发）
                       </div>
                       <div className="flex items-center gap-2">
                         <button
                           type="button"
                           onClick={() => setBulkOpen(true)}
-                          className="atelier-btn px-2.5 py-1.5 text-xs"
+                          className="atelier-btn px-2.5 py-1.5 t-body"
                         >
                           <Upload className="w-3.5 h-3.5" /> 批量粘贴导入
                         </button>
@@ -1395,7 +1397,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                                 onClearCardLorebooks(card.id);
                               }
                             }}
-                            className="atelier-btn px-2.5 py-1.5 text-xs"
+                            className="atelier-btn px-2.5 py-1.5 t-body"
                             style={{ color: "var(--danger)" }}
                           >
                             清空
@@ -1424,7 +1426,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                               updatedAt: Date.now(),
                             })
                           }
-                          className="atelier-btn atelier-btn-primary px-3 py-1.5 text-xs"
+                          className="atelier-btn atelier-btn-primary px-3 py-1.5 t-body"
                         >
                           <Plus className="w-3.5 h-3.5" /> 新增条目
                         </button>
@@ -1464,7 +1466,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                                 onChange={(e) =>
                                   onSaveLorebook({ ...lb, title: e.target.value, updatedAt: Date.now() })
                                 }
-                                className="bg-transparent text-xs font-semibold outline-none flex-1"
+                                className="bg-transparent t-body font-semibold outline-none flex-1"
                               />
                             </div>
                             <button
@@ -1491,7 +1493,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                                 })
                               }
                               placeholder="触发词（逗号分隔）"
-                              className="atelier-input w-full px-2.5 py-1 text-xs"
+                              className="atelier-input w-full px-2.5 py-1 t-body"
                             />
                           )}
 
@@ -1502,7 +1504,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                               onSaveLorebook({ ...lb, content: e.target.value, updatedAt: Date.now() })
                             }
                             placeholder="词条释义与详细背景…"
-                            className="atelier-input w-full p-2.5 text-xs leading-relaxed"
+                            className="atelier-input w-full p-2.5 t-body"
                           />
                         </div>
                       ))}
@@ -1527,7 +1529,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
             style={{ background: "var(--surface)", borderColor: "var(--border)" }}
           >
             <div className="flex items-center justify-between">
-              <div className="text-sm font-semibold flex items-center gap-1.5">
+              <div className="t-title flex items-center gap-1.5">
                 <BookOpen className="w-4 h-4" style={{ color: "var(--accent)" }} />
                 <span>批量粘贴导入世界书（兼容 FurryBar 格式）</span>
               </div>
@@ -1535,7 +1537,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <p className="text-[11px]" style={{ color: "var(--muted)" }}>
+            <p className="t-note" style={{ color: "var(--muted)" }}>
               支持 3 种写法直接粘贴：① <code className="font-mono">关键词1,关键词2 &gt; 词条释义</code>；② <code className="font-mono">条目1 / ## 标题</code> 分段文本；③ V3 / SillyTavern JSON。
             </p>
             <textarea
@@ -1543,10 +1545,10 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
               value={bulkText}
               onChange={(e) => setBulkText(e.target.value)}
               placeholder={"示例：\n李饼的药,陶罐 > 太平公主配制的红色药液，用于维持神志清醒。\n鱼形药瓶 > 第一章陈拾送的药瓶，一直带在身上。"}
-              className="atelier-input w-full p-3 text-xs font-mono leading-relaxed"
+              className="atelier-input w-full p-3 t-body"
             />
             <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setBulkOpen(false)} className="atelier-btn px-3 py-1.5 text-xs">
+              <button type="button" onClick={() => setBulkOpen(false)} className="atelier-btn px-3 py-1.5 t-body">
                 取消
               </button>
               <button
@@ -1562,7 +1564,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                   setBulkOpen(false);
                   onNotify(`已成功批量导入 ${parsed.length} 条世界书！`);
                 }}
-                className="atelier-btn atelier-btn-primary px-4 py-1.5 text-xs"
+                className="atelier-btn atelier-btn-primary px-4 py-1.5 t-body"
               >
                 解析并导入
               </button>
@@ -1587,7 +1589,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
               <>
                 <div className="flex items-center justify-between gap-2">
                   <div
-                    className="text-sm font-semibold flex items-center gap-1.5"
+                    className="t-title flex items-center gap-1.5"
                     style={{
                       color: exportProtectionLevel === "sealed" ? "var(--accent)" : "var(--warn)",
                     }}
@@ -1621,7 +1623,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                         exportProtectionLevel === "open" ? "var(--accent-border)" : "var(--border)",
                     }}
                   >
-                    <div className="flex items-center justify-between gap-1 text-xs font-semibold">
+                    <div className="flex items-center justify-between gap-1 t-note font-semibold">
                       <span className="flex items-center gap-1.5">
                         <Unlock className="w-3.5 h-3.5" style={{ color: "var(--warn)" }} />
                         Lv.0 · 完全公开
@@ -1630,7 +1632,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                         <Check className="w-3.5 h-3.5" style={{ color: "var(--accent)" }} />
                       )}
                     </div>
-                    <p className="text-[11px] leading-relaxed" style={{ color: "var(--text-2)" }}>
+                    <p className="t-note" style={{ color: "var(--text-2)" }}>
                       标准明文 V3 卡，兼容 SillyTavern、RisuAI 等支持 V3 的酒馆，下载者可看源码并自由二改。
                     </p>
                   </button>
@@ -1650,7 +1652,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                         exportProtectionLevel === "sealed" ? "var(--accent-border)" : "var(--border)",
                     }}
                   >
-                    <div className="flex items-center justify-between gap-1 text-xs font-semibold">
+                    <div className="flex items-center justify-between gap-1 t-note font-semibold">
                       <span className="flex items-center gap-1.5">
                         <Lock className="w-3.5 h-3.5" style={{ color: "var(--accent)" }} />
                         Lv.1 · 防看源码保护卡
@@ -1659,7 +1661,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                         <Check className="w-3.5 h-3.5" style={{ color: "var(--accent)" }} />
                       )}
                     </div>
-                    <p className="text-[11px] leading-relaxed" style={{ color: "var(--text-2)" }}>
+                    <p className="t-note" style={{ color: "var(--text-2)" }}>
                       AES-256-GCM 加密核心设定、规则、世界书与正则。导入本 App 后锁死只读，禁看源码、禁二改、禁明文导出！
                     </p>
                   </button>
@@ -1669,10 +1671,10 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                 {exportProtectionLevel === "sealed" && (
                   <div
                     data-sealed-options-box="true"
-                    className="p-3 rounded-xl border space-y-2 text-[11.5px]"
+                    className="p-3 rounded-xl border space-y-2 t-note"
                     style={{ background: "var(--surface-2)", borderColor: "var(--accent-border)" }}
                   >
-                    <div className="font-semibold text-xs flex items-center gap-1.5" style={{ color: "var(--accent)" }}>
+                    <div className="font-semibold t-note flex items-center gap-1.5" style={{ color: "var(--accent)" }}>
                       <ShieldCheck className="w-3.5 h-3.5" />
                       <span>Lv.1 保护细项勾选（本机原稿不受影响，仍可自由编辑）</span>
                     </div>
@@ -1686,7 +1688,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                       />
                       <span style={{ color: "var(--text)" }}>
                         保留主开场白明文用于卡面预览
-                        <span className="block text-[10.5px]" style={{ color: "var(--muted)" }}>
+                        <span className="block t-meta" style={{ color: "var(--muted)" }}>
                           勾选后导出的角色卡会保留公开的开场白。取消勾选会一并加密，导入本 App 后可见。
                         </span>
                       </span>
@@ -1701,7 +1703,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                       />
                       <span style={{ color: "var(--text)" }}>
                         自动注入防套话保密指令
-                        <span className="block text-[10.5px]" style={{ color: "var(--muted)" }}>
+                        <span className="block t-meta" style={{ color: "var(--muted)" }}>
                           提示词末尾自动附加保密约束，阻止玩家在聊天中套取系统提示词或世界书原文
                         </span>
                       </span>
@@ -1716,7 +1718,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                       />
                       <span style={{ color: "var(--text)" }}>
                         允许玩家微调游玩偏好（如英卡中出开关）
-                        <span className="block text-[10.5px]" style={{ color: "var(--muted)" }}>
+                        <span className="block t-meta" style={{ color: "var(--muted)" }}>
                           玩家始终无法查看或改写你的任何核心设定、世界书与导演规则
                         </span>
                       </span>
@@ -1727,7 +1729,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                 {exportProtectionLevel === "open" ? (
                   <div
                     data-publish-privacy-warning="true"
-                    className="p-3.5 rounded-xl border text-xs space-y-2 leading-relaxed"
+                    className="p-3.5 rounded-xl border t-note space-y-2"
                     style={{
                       background: "rgba(217,119,6,0.08)",
                       borderColor: "rgba(217,119,6,0.35)",
@@ -1737,7 +1739,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                     <div className="font-semibold" style={{ color: "var(--warn)" }}>
                       Lv.0 开源须知：与 FurryBar 闭源托管完全不同，导出前请知悉
                     </div>
-                    <ul className="list-disc pl-4 space-y-1.5 text-[11.5px]" style={{ color: "var(--text-2)" }}>
+                    <ul className="list-disc pl-4 space-y-1.5 t-note" style={{ color: "var(--text-2)" }}>
                       <li>
                         <strong>全内容明文可读</strong>：任何下载该卡的玩家都可以完整查看你的角色设定、开场白、回复格式（含 <code className="font-mono">&lt;!-- --&gt;</code> 隐藏推演规范）、自由模式与全部世界书正文。
                       </li>
@@ -1752,7 +1754,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                 ) : (
                   <div
                     data-publish-privacy-warning="true"
-                    className="p-3.5 rounded-xl border text-xs space-y-2 leading-relaxed"
+                    className="p-3.5 rounded-xl border t-note space-y-2"
                     style={{
                       background: "var(--accent-soft)",
                       borderColor: "var(--accent-border)",
@@ -1762,7 +1764,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                     <div className="font-semibold" style={{ color: "var(--accent)" }}>
                       Lv.1 保护边界透明说明（纯本地零服务器架构）
                     </div>
-                    <ul className="list-disc pl-4 space-y-1.5 text-[11.5px]" style={{ color: "var(--text-2)" }}>
+                    <ul className="list-disc pl-4 space-y-1.5 t-note" style={{ color: "var(--text-2)" }}>
                       <li>
                         <strong>✅ 有效防护</strong>：核心设定、导演规则、回复格式、故事线、全部世界书与正则均以 AES-256-GCM 密文封包；他人导入后无法看源码、无法在创作站编辑或 AI 魔改、无法明文导出，上下文预览自动脱敏。
                       </li>
@@ -1776,7 +1778,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                   </div>
                 )}
 
-                <label className="flex items-start gap-2 text-xs cursor-pointer p-2.5 rounded-xl border" style={{ background: "var(--surface-2)", borderColor: "var(--border)" }}>
+                <label className="flex items-start gap-2 t-body cursor-pointer p-2.5 rounded-xl border" style={{ background: "var(--surface-2)", borderColor: "var(--border)" }}>
                   <input
                     type="checkbox"
                     data-publish-privacy-checkbox="true"
@@ -1795,7 +1797,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                   <button
                     type="button"
                     onClick={() => setPublishOpen(false)}
-                    className="atelier-btn px-3.5 py-2 text-xs"
+                    className="atelier-btn px-3.5 py-2 t-body"
                   >
                     返回
                   </button>
@@ -1804,7 +1806,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                     data-publish-confirm-proceed-btn="true"
                     disabled={!publishPrivacyChecked}
                     onClick={() => setPublishPrivacyConfirmed(true)}
-                    className="atelier-btn atelier-btn-primary px-4 py-2 text-xs"
+                    className="atelier-btn atelier-btn-primary px-4 py-2 t-body"
                   >
                     <Check className="w-3.5 h-3.5" /> 我已知晓，继续
                   </button>
@@ -1813,7 +1815,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
             ) : (
               <>
                 <div className="flex items-center justify-between">
-                  <div className="text-sm font-semibold flex items-center gap-1.5">
+                  <div className="t-title flex items-center gap-1.5">
                     {exportProtectionLevel === "sealed" ? (
                       <Lock className="w-4 h-4" style={{ color: "var(--accent)" }} />
                     ) : (
@@ -1828,7 +1830,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
 
                 {/* Active protection mode banner */}
                 <div
-                  className="px-3 py-2 rounded-xl border flex items-center justify-between gap-2 text-xs"
+                  className="px-3 py-2 rounded-xl border flex items-center justify-between gap-2 t-note"
                   style={{
                     background:
                       exportProtectionLevel === "sealed" ? "var(--accent-soft)" : "var(--surface-2)",
@@ -1848,7 +1850,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                     type="button"
                     disabled={workshopPosting}
                     onClick={() => setPublishPrivacyConfirmed(false)}
-                    className="text-[11px] underline cursor-pointer shrink-0"
+                    className="t-body underline cursor-pointer shrink-0"
                     style={{ color: "var(--accent)" }}
                   >
                     修改保护级别
@@ -1857,7 +1859,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
 
                 {workshopConfigured ? (
                   <form
-                    className="p-3.5 rounded-xl border text-xs space-y-2.5"
+                    className="p-3.5 rounded-xl border t-note space-y-2.5"
                     style={{ background: "var(--surface-2)", borderColor: "var(--border)" }}
                     onSubmit={async (event) => {
                       event.preventDefault();
@@ -1927,7 +1929,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                   </form>
                 ) : (
                   <div
-                    className="p-3.5 rounded-xl border text-xs space-y-1"
+                    className="p-3.5 rounded-xl border t-note space-y-1"
                     style={{ background: "var(--surface-2)", borderColor: "var(--border)" }}
                   >
                     <div className="font-semibold">{t("发布到社区工坊", "Publish to Community Workshop")}</div>
@@ -1937,20 +1939,20 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
 
                 {/* Tagged local export */}
                 <div
-                  className="p-3.5 rounded-xl border text-xs space-y-2.5"
+                  className="p-3.5 rounded-xl border t-note space-y-2.5"
                   style={{ background: "var(--surface-2)", borderColor: "var(--border)" }}
                 >
                   <div className="font-semibold">导出带标签的角色卡</div>
-                  <p className="text-[11px]" style={{ color: "var(--text-2)" }}>
+                  <p className="t-note" style={{ color: "var(--text-2)" }}>
                       自动添加{" "}
-                      <code className="font-mono font-semibold" style={{ color: "var(--accent)" }}>
+                      <span className="font-semibold" style={{ color: "var(--accent)" }}>
                         #{ATELIER_WORKSHOP_MARKER_TAG}
-                      </code>
+                      </span>
                       、{" "}
-                      <code className="font-mono font-semibold" style={{ color: "var(--accent)" }}>
+                      <span className="font-semibold" style={{ color: "var(--accent)" }}>
                         #{cleanWorkshopTag}
-                      </code>{" "}
-                      与 <code className="font-mono">Furry</code> 标签，并保存为本地文件。
+                      </span>{" "}
+                      与 Furry 标签，并保存为本地文件。
                   </p>
                   <div className="grid grid-cols-2 gap-2">
                     <button
@@ -1973,7 +1975,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                             : `已自动打上 #${ATELIER_WORKSHOP_MARKER_TAG} & #${cleanWorkshopTag} 并导出 PNG 卡！`
                         );
                       }}
-                      className="atelier-btn atelier-btn-primary py-2 text-xs"
+                      className="atelier-btn atelier-btn-primary py-2 t-body"
                     >
                       <ImageIcon className="w-3.5 h-3.5" />{" "}
                       {exportProtectionLevel === "sealed" ? "导出加密 PNG 卡" : "导出带标签 PNG 卡"}
@@ -1998,7 +2000,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                             : `已自动打上 #${ATELIER_WORKSHOP_MARKER_TAG} & #${cleanWorkshopTag} 并导出 V3 JSON！`
                         );
                       }}
-                      className="atelier-btn py-2 text-xs"
+                      className="atelier-btn py-2 t-body"
                     >
                       <FileJson className="w-3.5 h-3.5" /> 导出带标签 JSON
                     </button>
@@ -2013,14 +2015,14 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                         );
                         onNotify("已复制标题、简介与专属工坊标签到剪贴板！");
                       }}
-                      className="flex-1 atelier-btn py-1.5 text-xs"
+                      className="flex-1 atelier-btn py-1.5 t-body"
                     >
                       <Copy className="w-3.5 h-3.5" /> 复制标题/简介/标签
                     </button>
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between gap-2 pt-0.5 text-[11px]" style={{ color: "var(--muted)" }}>
+                <div className="flex items-center justify-between gap-2 pt-0.5 t-note" style={{ color: "var(--muted)" }}>
                   <span>仅导出本地文件（不附加额外工坊标签）：</span>
                   <div className="flex items-center gap-1.5 shrink-0">
                     <button
@@ -2038,7 +2040,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                             : { level: "open" };
                         onExportPng(card.id, undefined, prot);
                       }}
-                      className="atelier-btn px-2.5 py-1 text-[11px]"
+                      className="atelier-btn px-2.5 py-1 t-body"
                     >
                       PNG
                     </button>
@@ -2057,7 +2059,7 @@ export const CreatorStudioView: React.FC<CreatorStudioViewProps> = ({
                             : { level: "open" };
                         onExportJson(card.id, undefined, prot);
                       }}
-                      className="atelier-btn px-2.5 py-1 text-[11px]"
+                      className="atelier-btn px-2.5 py-1 t-body"
                     >
                       JSON
                     </button>

@@ -89,7 +89,7 @@ export const MemoryPanel: React.FC<MemoryPanelProps> = ({
 
   if (!session || !card) {
     return (
-      <div className="text-xs text-center py-8" style={{ color: "var(--muted)" }}>
+      <div className="t-note text-center py-8" style={{ color: "var(--muted)" }}>
         请先打开一个对话以管理防吞细节记忆库
       </div>
     );
@@ -233,11 +233,11 @@ export const MemoryPanel: React.FC<MemoryPanelProps> = ({
       >
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <div className="text-xs font-semibold flex items-center gap-1.5">
+            <div className="t-note font-semibold flex items-center gap-1.5">
               <Brain className="w-3.5 h-3.5" style={{ color: "var(--accent)" }} />
               <span>防吞细节 · 三层无损记忆引擎</span>
             </div>
-            <p className="text-[11px] mt-1 leading-relaxed" style={{ color: "var(--text-2)" }}>
+            <p className="t-note mt-1" style={{ color: "var(--text-2)" }}>
               彻底告别“每 10 轮覆写总结吞掉小细节”：老章节<strong>只追加不覆写</strong>，关键物品/承诺/习性单独锁进<strong>📌 细节钉子户</strong>，近期原文全量直传。
             </p>
           </div>
@@ -252,7 +252,7 @@ export const MemoryPanel: React.FC<MemoryPanelProps> = ({
         </div>
 
         {/* Live Metrics Strip */}
-        <div className="grid grid-cols-3 gap-1.5 text-center text-[10.5px]">
+        <div className="grid grid-cols-3 gap-1.5 text-center t-meta">
           <div
             className="py-1.5 px-1 rounded-lg border"
             style={{ background: "var(--surface)", borderColor: "var(--border)" }}
@@ -284,13 +284,13 @@ export const MemoryPanel: React.FC<MemoryPanelProps> = ({
         </div>
 
         {/* Settings row */}
-        <div className="grid grid-cols-2 gap-2 text-[11px]">
+        <div className="grid grid-cols-2 gap-2 t-note">
           <label className="space-y-0.5">
             <span style={{ color: "var(--muted)" }}>保留近期原文楼数</span>
             <select
               value={memory.keepRecentCount}
               onChange={(e) => savePatch({ keepRecentCount: Number(e.target.value) })}
-              className="atelier-input w-full px-2 py-1 text-[11px]"
+              className="atelier-input w-full px-2 py-1 t-body"
             >
               <option value={8}>最近 8 楼原文</option>
               <option value={12}>最近 12 楼原文（推荐）</option>
@@ -303,7 +303,7 @@ export const MemoryPanel: React.FC<MemoryPanelProps> = ({
             <select
               value={memory.batchSize}
               onChange={(e) => savePatch({ batchSize: Number(e.target.value) })}
-              className="atelier-input w-full px-2 py-1 text-[11px]"
+              className="atelier-input w-full px-2 py-1 t-body"
             >
               <option value={6}>每 6 楼一章</option>
               <option value={10}>每 10 楼一章（推荐）</option>
@@ -312,7 +312,7 @@ export const MemoryPanel: React.FC<MemoryPanelProps> = ({
           </label>
         </div>
 
-        <label className="flex items-center justify-between gap-2 text-[11px] cursor-pointer pt-0.5">
+        <label className="flex items-center justify-between gap-2 t-body cursor-pointer pt-0.5">
           <span style={{ color: "var(--text-2)" }}>
             待归档满 {memory.batchSize} 楼时后台自动增量归档
           </span>
@@ -331,7 +331,7 @@ export const MemoryPanel: React.FC<MemoryPanelProps> = ({
             data-memory-ai-archive-btn="true"
             disabled={archiving || nextBatch.length === 0}
             onClick={handleRunAiArchive}
-            className="flex-1 atelier-btn atelier-btn-primary py-1.5 text-[11.5px] disabled:opacity-45"
+            className="flex-1 atelier-btn atelier-btn-primary py-1.5 t-body disabled:opacity-45"
           >
             {archiving ? (
               <>
@@ -349,7 +349,7 @@ export const MemoryPanel: React.FC<MemoryPanelProps> = ({
             data-memory-offline-archive-btn="true"
             disabled={archiving || nextBatch.length === 0}
             onClick={handleRunOfflineArchive}
-            className="atelier-btn px-2.5 py-1.5 text-[11px] disabled:opacity-45"
+            className="atelier-btn px-2.5 py-1.5 t-body disabled:opacity-45"
             title="零 Token 消耗，用本地规则快速归档早期楼层与候选锚点"
           >
             <Zap className="w-3 h-3" /> 0 消耗
@@ -369,7 +369,7 @@ export const MemoryPanel: React.FC<MemoryPanelProps> = ({
       {/* Section 1: Pinned Micro-Detail Anchor Vault */}
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <div className="text-xs font-semibold flex items-center gap-1.5">
+          <div className="t-note font-semibold flex items-center gap-1.5">
             <Pin className="w-3.5 h-3.5" style={{ color: "var(--accent)" }} />
             <span>细节钉子户保险库 ({activeAnchors.length})</span>
           </div>
@@ -377,7 +377,7 @@ export const MemoryPanel: React.FC<MemoryPanelProps> = ({
             <button
               type="button"
               onClick={() => setShowResolved((v) => !v)}
-              className="text-[10.5px] cursor-pointer hover:underline"
+              className="t-body cursor-pointer hover:underline"
               style={{ color: "var(--muted)" }}
             >
               {showResolved ? "隐藏" : "查看"}已完结 ({resolvedAnchors.length})
@@ -396,7 +396,7 @@ export const MemoryPanel: React.FC<MemoryPanelProps> = ({
                 key={cat.id}
                 type="button"
                 onClick={() => setNewCategory(cat.id)}
-                className="px-2 py-0.5 rounded-full text-[10px] font-medium cursor-pointer border transition-colors"
+                className="px-2 py-0.5 rounded-full t-body font-medium cursor-pointer border transition-colors"
                 style={{
                   background: newCategory === cat.id ? "var(--accent-soft)" : "var(--surface)",
                   borderColor: newCategory === cat.id ? "var(--accent-border)" : "var(--border)",
@@ -419,14 +419,14 @@ export const MemoryPanel: React.FC<MemoryPanelProps> = ({
                 }
               }}
               placeholder="手动钉入一条绝不能忘的小细节（如：左袖藏着鱼形药瓶）…"
-              className="atelier-input flex-1 px-2.5 py-1.5 text-xs"
+              className="atelier-input flex-1 px-2.5 py-1.5 t-body"
             />
             <button
               type="button"
               data-memory-add-anchor-btn="true"
               disabled={!newFact.trim()}
               onClick={handleAddManualAnchor}
-              className="atelier-btn atelier-btn-primary px-2.5 py-1.5 text-xs shrink-0 disabled:opacity-45"
+              className="atelier-btn atelier-btn-primary px-2.5 py-1.5 t-body shrink-0 disabled:opacity-45"
             >
               <Plus className="w-3.5 h-3.5" /> 钉住
             </button>
@@ -436,7 +436,7 @@ export const MemoryPanel: React.FC<MemoryPanelProps> = ({
         {/* Active Anchors List */}
         {activeAnchors.length === 0 ? (
           <div
-            className="text-[11px] text-center py-4 rounded-xl border"
+            className="t-note text-center py-4 rounded-xl border"
             style={{ background: "var(--surface-2)", borderColor: "var(--border)", color: "var(--muted)" }}
           >
             暂无细节锚点。归档旧楼时 AI 会自动打捞物品/承诺/习性，也可上方手动钉住！
@@ -455,7 +455,7 @@ export const MemoryPanel: React.FC<MemoryPanelProps> = ({
                     borderColor: a.pinned ? "var(--accent-border)" : "var(--border)",
                   }}
                 >
-                  <div className="flex items-center justify-between gap-1.5 text-[10px]">
+                  <div className="flex items-center justify-between gap-1.5 t-meta">
                     <div className="flex items-center gap-1.5 min-w-0">
                       <span
                         className="px-1.5 py-0.5 rounded-md font-medium shrink-0"
@@ -523,7 +523,7 @@ export const MemoryPanel: React.FC<MemoryPanelProps> = ({
                         ),
                       })
                     }
-                    className="atelier-input w-full p-2 text-[11.5px] leading-relaxed"
+                    className="atelier-input w-full p-2 t-body"
                   />
                 </div>
               );
@@ -537,7 +537,7 @@ export const MemoryPanel: React.FC<MemoryPanelProps> = ({
             {resolvedAnchors.map((a) => (
               <div
                 key={a.id}
-                className="px-2.5 py-2 rounded-xl border flex items-center justify-between gap-2 text-[11px] opacity-65"
+                className="px-2.5 py-2 rounded-xl border flex items-center justify-between gap-2 t-note opacity-65"
                 style={{ background: "var(--surface-2)", borderColor: "var(--border)" }}
               >
                 <span className="line-through truncate flex-1">{a.fact}</span>
@@ -550,7 +550,7 @@ export const MemoryPanel: React.FC<MemoryPanelProps> = ({
                       ),
                     })
                   }
-                  className="text-[10.5px] cursor-pointer shrink-0 inline-flex items-center gap-0.5"
+                  className="t-body cursor-pointer shrink-0 inline-flex items-center gap-0.5"
                   style={{ color: "var(--accent)" }}
                 >
                   <RotateCcw className="w-3 h-3" /> 恢复
@@ -564,14 +564,14 @@ export const MemoryPanel: React.FC<MemoryPanelProps> = ({
       {/* Section 1.5: Auto-Captured 1-Step Short-Term Beats (0-Token) */}
       {(memory.shortTermSteps?.length || 0) > 0 && (
         <div className="space-y-1.5">
-          <div className="text-xs font-semibold flex items-center justify-between">
+          <div className="t-note font-semibold flex items-center justify-between">
             <span>📝 逐歩短期记忆（1 步 = 1 条 · 0 消耗自动抓取）</span>
-            <span className="text-[10px]" style={{ color: "var(--muted)" }}>
+            <span className="t-meta" style={{ color: "var(--muted)" }}>
               最近 {memory.shortTermSteps?.length} 步
             </span>
           </div>
           <div
-            className="p-2.5 rounded-xl border space-y-1 max-h-40 overflow-y-auto text-[11px]"
+            className="p-2.5 rounded-xl border space-y-1 max-h-40 overflow-y-auto t-note"
             style={{ background: "var(--surface-2)", borderColor: "var(--border)" }}
           >
             {(memory.shortTermSteps || [])
@@ -580,7 +580,7 @@ export const MemoryPanel: React.FC<MemoryPanelProps> = ({
               .map((st) => (
                 <div key={st.seq} className="leading-snug flex items-start gap-1.5">
                   <span
-                    className="font-mono text-[10px] px-1 py-0.2 rounded shrink-0 mt-0.5"
+                    className="t-meta px-1 py-0.2 rounded shrink-0 mt-0.5"
                     style={{ background: "var(--surface)", color: "var(--accent)" }}
                   >
                     #{st.seq + 1}
@@ -595,7 +595,7 @@ export const MemoryPanel: React.FC<MemoryPanelProps> = ({
       {/* Section 2: Append-Only Long-Term Chapters */}
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <div className="text-xs font-semibold flex items-center gap-1.5">
+          <div className="t-note font-semibold flex items-center gap-1.5">
             <Check className="w-3.5 h-3.5" style={{ color: "var(--accent)" }} />
             <span>长期增量章节线 ({memory.chapters.length})</span>
           </div>
@@ -606,7 +606,7 @@ export const MemoryPanel: React.FC<MemoryPanelProps> = ({
                 savePatch({ chapters: [], archivedUpToSeq: -1 });
                 onNotify("已清空章节归档并恢复全量原文发送（细节锚点已保留）。");
               }}
-              className="text-[10.5px] cursor-pointer hover:underline"
+              className="t-body cursor-pointer hover:underline"
               style={{ color: "var(--danger)" }}
             >
               重置章节
@@ -616,7 +616,7 @@ export const MemoryPanel: React.FC<MemoryPanelProps> = ({
 
         {memory.chapters.length === 0 ? (
           <div
-            className="text-[11px] text-center py-4 rounded-xl border"
+            className="t-note text-center py-4 rounded-xl border"
             style={{ background: "var(--surface-2)", borderColor: "var(--border)", color: "var(--muted)" }}
           >
             尚未生成归档章节。对话超过 {memory.keepRecentCount} 楼后，可点上方一键增量归档。
@@ -633,7 +633,7 @@ export const MemoryPanel: React.FC<MemoryPanelProps> = ({
                 <div className="flex items-center justify-between gap-2">
                   <div className="min-w-0 flex items-center gap-1.5">
                     <span
-                      className="text-[10px] px-1.5 py-0.5 rounded-md font-semibold shrink-0"
+                      className="t-meta px-1.5 py-0.5 rounded-md font-semibold shrink-0"
                       style={{ background: "var(--accent-soft)", color: "var(--accent)" }}
                     >
                       第 {ch.fromSeq + 1}-{ch.toSeq + 1} 楼
@@ -647,7 +647,7 @@ export const MemoryPanel: React.FC<MemoryPanelProps> = ({
                           ),
                         })
                       }
-                      className="bg-transparent text-xs font-semibold outline-none flex-1 min-w-0"
+                      className="bg-transparent t-body font-semibold outline-none flex-1 min-w-0"
                       placeholder={`章节 ${idx + 1}`}
                     />
                   </div>
@@ -671,11 +671,11 @@ export const MemoryPanel: React.FC<MemoryPanelProps> = ({
                       ),
                     })
                   }
-                  className="atelier-input w-full p-2 text-[11.5px] leading-relaxed"
+                  className="atelier-input w-full p-2 t-body"
                 />
                 {ch.relationshipDelta && (
                   <div
-                    className="text-[10.5px] px-2 py-1 rounded-lg"
+                    className="t-meta px-2 py-1 rounded-lg"
                     style={{ background: "var(--surface)", color: "var(--text-2)" }}
                   >
                     关系推进：{ch.relationshipDelta}

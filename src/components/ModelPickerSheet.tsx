@@ -21,6 +21,7 @@ import {
 import { fetchOpenRouterModels, fetchProviderModels } from "../engine/platform-http";
 import { getTrailingActionChoiceSlots } from "../engine/memory-utils";
 import { INTIMACY_PACING_OPTIONS } from "../engine/content-rating";
+import { useUiLanguage } from "./UiLanguage";
 
 interface ModelPickerSheetProps {
   open: boolean;
@@ -135,6 +136,7 @@ export const ModelPickerSheet: React.FC<ModelPickerSheetProps> = ({
   onPatchActivePreset,
   onOpenApiSettings,
 }) => {
+  const { t } = useUiLanguage();
   const [fetchingModels, setFetchingModels] = useState(false);
   const [fetchMsg, setFetchMsg] = useState<string | null>(null);
   const [showMoreModels, setShowMoreModels] = useState(false);
@@ -236,19 +238,19 @@ export const ModelPickerSheet: React.FC<ModelPickerSheetProps> = ({
           style={{ borderColor: "var(--border)" }}
         >
           <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <h3 className="text-sm font-semibold truncate">
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="t-title">
                 模型与回复参数
               </h3>
               <span
-                className="text-[10px] px-2 py-0.5 rounded-full font-medium shrink-0"
+                className="t-meta px-2 py-0.5 rounded-full font-medium min-w-0 wrap-anywhere"
                 style={{ background: "var(--accent-soft)", color: "var(--accent)" }}
               >
                 {providerTpl?.shortName || active?.name || "自定义节点"}
               </span>
             </div>
-            <p className="text-[11px] truncate" style={{ color: "var(--muted)" }}>
-              自动适配当前 API 节点的专属模型列表 · 支持一键切节点/拉取实时模型
+            <p className="t-note" style={{ color: "var(--muted)" }}>
+              {t("可切换节点或刷新模型列表。", "Switch endpoints or refresh the model list.")}
             </p>
           </div>
           <button
@@ -266,7 +268,7 @@ export const ModelPickerSheet: React.FC<ModelPickerSheetProps> = ({
           {/* Multi-Provider Node Switcher Strip */}
           {presets.length > 1 && (
             <div className="space-y-1.5">
-              <div className="text-[11px] font-medium" style={{ color: "var(--muted)" }}>
+              <div className="t-note font-medium" style={{ color: "var(--muted)" }}>
                 切换已接入的 API 节点（自动切换对应模型界面）
               </div>
               <div className="flex flex-wrap gap-1.5" data-picker-node-strip="true">
@@ -281,7 +283,7 @@ export const ModelPickerSheet: React.FC<ModelPickerSheetProps> = ({
                         setFetchMsg(null);
                         onSelectPreset(p.id);
                       }}
-                      className="px-2.5 py-1 rounded-full border text-[11px] font-medium inline-flex items-center gap-1.5 cursor-pointer anim-press"
+                      className="px-2.5 py-1 rounded-full border t-body font-medium inline-flex items-center gap-1.5 cursor-pointer anim-press"
                       style={{
                         background: isSel ? "var(--accent-soft)" : "var(--surface-2)",
                         borderColor: isSel ? "var(--accent)" : "var(--border)",
@@ -303,17 +305,15 @@ export const ModelPickerSheet: React.FC<ModelPickerSheetProps> = ({
           {/* Adaptive 3-Column Pill Grid for THIS Provider */}
           {active && (
             <div className="space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-medium" style={{ color: "var(--muted)" }}>
-                  {providerTpl
-                    ? `${providerTpl.shortName} 可用模型（点一下立即切换）`
-                    : "当前节点可用模型"}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="t-note font-medium" style={{ color: "var(--muted)" }}>
+                  {t("可用模型", "Available models")}
                 </span>
                 <button
                   type="button"
                   disabled={fetchingModels}
                   onClick={handleFetchLiveModels}
-                  className="inline-flex items-center gap-1 text-[10.5px] font-medium cursor-pointer hover:underline disabled:opacity-50"
+                  className="inline-flex items-center gap-1 t-body font-medium cursor-pointer hover:underline disabled:opacity-50"
                   style={{ color: "var(--accent)" }}
                 >
                   {fetchingModels ? (
@@ -321,7 +321,7 @@ export const ModelPickerSheet: React.FC<ModelPickerSheetProps> = ({
                   ) : (
                     <RefreshCw className="w-3 h-3" />
                   )}
-                  <span>拉取接口实时模型</span>
+                  <span>{t("刷新模型", "Refresh models")}</span>
                 </button>
               </div>
 
@@ -348,7 +348,7 @@ export const ModelPickerSheet: React.FC<ModelPickerSheetProps> = ({
                         className="w-1.5 h-1.5 rounded-full shrink-0"
                         style={{ background: hasKey ? "var(--success)" : "var(--warn)" }}
                       />
-                      <span className="text-[11.5px] font-semibold truncate">{m.shortLabel}</span>
+                      <span className="t-body font-semibold truncate">{m.shortLabel}</span>
                     </button>
                   );
                 })}
@@ -359,7 +359,7 @@ export const ModelPickerSheet: React.FC<ModelPickerSheetProps> = ({
                 type="button"
                 data-expand-more-models-btn="true"
                 onClick={handleToggleMoreModels}
-                className="w-full py-1.5 px-3 rounded-xl border text-[11px] font-medium flex items-center justify-center gap-1.5 cursor-pointer anim-press"
+                className="w-full py-1.5 px-3 rounded-xl border t-body font-medium flex items-center justify-center gap-1.5 cursor-pointer anim-press"
                 style={{
                   background: showMoreModels ? "var(--accent-soft)" : "var(--surface-2)",
                   borderColor: showMoreModels ? "var(--accent-border)" : "var(--border)",
@@ -404,12 +404,12 @@ export const ModelPickerSheet: React.FC<ModelPickerSheetProps> = ({
                       value={moreModelSearch}
                       onChange={(e) => setMoreModelSearch(e.target.value)}
                       placeholder="按关键词筛选此 API 的全部模型（如 claude / deepseek / qwen / grok / mistral）…"
-                      className="atelier-input w-full pl-8 pr-2.5 py-1.5 text-[11px]"
+                      className="atelier-input w-full pl-8 pr-2.5 py-1.5 t-body"
                     />
                   </div>
 
                   {filteredExtraModels.length === 0 ? (
-                    <div className="text-[11px] text-center py-3" style={{ color: "var(--muted)" }}>
+                    <div className="t-note text-center py-3" style={{ color: "var(--muted)" }}>
                       {fetchingModels
                         ? "正在拉取模型列表…"
                         : moreModelSearch.trim()
@@ -433,8 +433,8 @@ export const ModelPickerSheet: React.FC<ModelPickerSheetProps> = ({
                               color: isSelected ? "var(--accent)" : "var(--text)",
                             }}
                           >
-                            <div className="text-[11px] font-semibold truncate">{m.shortLabel}</div>
-                            <div className="text-[9.5px] font-mono truncate" style={{ color: "var(--muted)" }}>
+                            <div className="t-body font-semibold truncate">{m.shortLabel}</div>
+                            <div className="t-meta font-mono truncate" style={{ color: "var(--muted)" }}>
                               {m.id}
                             </div>
                           </button>
@@ -446,7 +446,7 @@ export const ModelPickerSheet: React.FC<ModelPickerSheetProps> = ({
               )}
 
               {fetchMsg && (
-                <div className="text-[10.5px] leading-snug" style={{ color: "var(--accent)" }}>
+                <div className="t-meta" style={{ color: "var(--accent)" }}>
                   {fetchMsg}
                 </div>
               )}
@@ -463,13 +463,13 @@ export const ModelPickerSheet: React.FC<ModelPickerSheetProps> = ({
                     }
                   }}
                   placeholder="手填任意模型 ID 或接入点（如 ep-2025... / qwen3:14b）"
-                  className="atelier-input flex-1 px-2.5 py-1.5 text-[11px] font-mono"
+                  className="atelier-input flex-1 px-2.5 py-1.5 t-body font-mono"
                 />
                 <button
                   type="button"
                   disabled={!customModelInput.trim()}
                   onClick={handleApplyCustomModel}
-                  className="atelier-btn px-2.5 py-1.5 text-[11px] shrink-0"
+                  className="atelier-btn px-2.5 py-1.5 t-body shrink-0"
                 >
                   使用
                 </button>
@@ -480,28 +480,28 @@ export const ModelPickerSheet: React.FC<ModelPickerSheetProps> = ({
           {/* Model Introduction & 5-Star Specs Card */}
           {active && (
             <div
-              className="p-3.5 rounded-2xl border space-y-2.5 text-xs"
+              className="p-3.5 rounded-2xl border space-y-2.5 t-note"
               style={{ background: "var(--surface-2)", borderColor: "var(--border)" }}
             >
-              <div className="flex items-center justify-between gap-2">
-                <div className="min-w-0">
-                  <div className="text-xs font-semibold flex items-center gap-1.5">
-                    <span className="truncate">模型介绍 · {active.shortLabel || active.name}</span>
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="min-w-0 flex-1 basis-48">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="t-title wrap-anywhere">{t("模型介绍", "About this model")}</span>
                     {curated && (
                       <span
-                        className="text-[10px] px-1.5 py-0.5 rounded-full font-medium shrink-0"
+                        className="t-meta px-1.5 py-0.5 rounded-full font-medium shrink-0"
                         style={{ background: "var(--accent-soft)", color: "var(--accent)" }}
                       >
                         {curated.tag}
                       </span>
                     )}
                   </div>
-                  <div className="text-[10.5px] font-mono truncate mt-0.5" style={{ color: "var(--muted)" }}>
+                  <div className="t-meta font-mono wrap-anywhere mt-0.5" style={{ color: "var(--muted)" }}>
                     {active.model}
                   </div>
                 </div>
                 <span
-                  className="text-[10px] px-2 py-0.5 rounded-full shrink-0"
+                  className="t-meta px-2 py-0.5 rounded-full shrink-0 self-start"
                   style={{
                     background: hasKey ? "rgba(16,185,129,0.12)" : "rgba(217,119,6,0.14)",
                     color: hasKey ? "var(--success)" : "var(--warn)",
@@ -513,11 +513,11 @@ export const ModelPickerSheet: React.FC<ModelPickerSheetProps> = ({
 
               {curated && (
                 <>
-                  <p className="text-[11.5px] leading-relaxed" style={{ color: "var(--text-2)" }}>
+                  <p className="t-note" style={{ color: "var(--text-2)" }}>
                     {curated.desc}
                   </p>
                   <div
-                    className="grid grid-cols-2 gap-x-3 gap-y-1 pt-1.5 border-t text-[11px] font-mono"
+                    className="grid grid-cols-2 gap-x-3 gap-y-1 pt-1.5 border-t t-meta-detail"
                     style={{ borderColor: "var(--border)", color: "var(--text-2)" }}
                   >
                     <div>
@@ -539,7 +539,7 @@ export const ModelPickerSheet: React.FC<ModelPickerSheetProps> = ({
               {/* Coding Plan vs Standard Endpoint 1-Tap Switcher (for Zhipu / Aliyun / Volc) */}
               {providerTpl?.codingPlanUrl && providerTpl?.standardUrl && (
                 <div
-                  className="flex flex-wrap items-center justify-between gap-1.5 pt-1.5 border-t text-[11px]"
+                  className="flex flex-wrap items-center justify-between gap-1.5 pt-1.5 border-t t-meta-detail"
                   style={{ borderColor: "var(--border)" }}
                 >
                   <span style={{ color: "var(--muted)" }}>接口线路：</span>
@@ -580,7 +580,7 @@ export const ModelPickerSheet: React.FC<ModelPickerSheetProps> = ({
                 </div>
               )}
 
-              <div className="flex flex-wrap gap-1.5 pt-0.5 text-[10.5px]">
+              <div className="flex flex-wrap gap-1.5 pt-0.5 t-meta">
                 {active.protocol === "openrouter" && active.openRouterPureLock && (
                   <span
                     className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full"
@@ -614,12 +614,12 @@ export const ModelPickerSheet: React.FC<ModelPickerSheetProps> = ({
           {/* Quick-Tune 1: Thinking Effort */}
           {active && (
             <div className="space-y-1.5" data-picker-thinking="true">
-              <div className="flex items-center justify-between text-xs">
+              <div className="flex items-center justify-between t-note">
                 <span className="font-semibold flex items-center gap-1.5">
                   <Brain className="w-3.5 h-3.5" style={{ color: "var(--accent)" }} />
                   <span>思考程度（Reasoning / Thinking）</span>
                 </span>
-                <span className="text-[10.5px]" style={{ color: "var(--muted)" }}>
+                <span className="t-meta" style={{ color: "var(--muted)" }}>
                   {active.thinkingEffort === "off"
                     ? "关闭更快省钱"
                     : `当前：${active.thinkingEffort.toUpperCase()}`}
@@ -640,8 +640,8 @@ export const ModelPickerSheet: React.FC<ModelPickerSheetProps> = ({
                         color: sel ? "var(--accent)" : "var(--text)",
                       }}
                     >
-                      <div className="text-xs font-semibold">{opt.label}</div>
-                      <div className="text-[10px]" style={{ color: "var(--muted)" }}>
+                      <div className="t-body font-semibold">{opt.label}</div>
+                      <div className="t-meta" style={{ color: "var(--muted)" }}>
                         {opt.sub}
                       </div>
                     </button>
@@ -654,9 +654,9 @@ export const ModelPickerSheet: React.FC<ModelPickerSheetProps> = ({
           {/* Quick-Tune 2: Reply Style (Temperature / Top-P) */}
           {active && (
             <div className="space-y-1.5" data-picker-reply-style="true">
-              <div className="flex items-center justify-between text-xs">
+              <div className="flex items-center justify-between t-note">
                 <span className="font-semibold">回复设置（文风张力）</span>
-                <span className="text-[10.5px] font-mono" style={{ color: "var(--muted)" }}>
+                <span className="t-meta font-mono" style={{ color: "var(--muted)" }}>
                   T={active.temperature} · P={active.topP}
                 </span>
               </div>
@@ -673,7 +673,7 @@ export const ModelPickerSheet: React.FC<ModelPickerSheetProps> = ({
                           topP: opt.topP,
                         })
                       }
-                      className="py-2 px-2 rounded-xl border text-xs font-medium cursor-pointer anim-press"
+                      className="py-2 px-2 rounded-xl border t-body font-medium cursor-pointer anim-press"
                       style={{
                         background: sel ? "var(--accent-soft)" : "var(--surface-2)",
                         borderColor: sel ? "var(--accent)" : "var(--border)",
@@ -691,9 +691,9 @@ export const ModelPickerSheet: React.FC<ModelPickerSheetProps> = ({
           {/* Quick-Tune 3: Reply Length (Max Tokens) */}
           {active && (
             <div className="space-y-1.5" data-picker-reply-length="true">
-              <div className="flex items-center justify-between text-xs">
+              <div className="flex items-center justify-between t-note">
                 <span className="font-semibold">回复长度（Max Tokens）</span>
-                <span className="text-[10.5px] font-mono" style={{ color: "var(--muted)" }}>
+                <span className="t-meta" style={{ color: "var(--muted)" }}>
                   上限 {currentLengthTokens.toLocaleString()}
                 </span>
               </div>
@@ -712,8 +712,8 @@ export const ModelPickerSheet: React.FC<ModelPickerSheetProps> = ({
                         color: sel ? "var(--accent)" : "var(--text)",
                       }}
                     >
-                      <div className="text-xs font-semibold">{opt.label}</div>
-                      <div className="text-[10px] font-mono" style={{ color: "var(--muted)" }}>
+                      <div className="t-body font-semibold">{opt.label}</div>
+                      <div className="t-meta font-mono" style={{ color: "var(--muted)" }}>
                         {opt.tokens >= 1000 ? `${Math.round(opt.tokens / 1024)}K` : opt.tokens}
                       </div>
                     </button>
@@ -725,9 +725,9 @@ export const ModelPickerSheet: React.FC<ModelPickerSheetProps> = ({
 
           {/* Quick-Tune 4: TA Golden Director Hidden-Block Mode */}
           <div className="space-y-1.5" data-picker-hidden-block="true">
-            <div className="flex items-center justify-between text-xs">
+            <div className="flex items-center justify-between t-note">
               <span className="font-semibold">隐藏块导演协议（防吞细节 & 省输出费）</span>
-              <span className="text-[10.5px]" style={{ color: "var(--muted)" }}>
+              <span className="t-meta" style={{ color: "var(--muted)" }}>
                 {HIDDEN_BLOCK_MODES.find((m) => m.id === hiddenBlockMode)?.label || "🤖 智能模式"}
               </span>
             </div>
@@ -747,24 +747,24 @@ export const ModelPickerSheet: React.FC<ModelPickerSheetProps> = ({
                       color: sel ? "var(--accent)" : "var(--text)",
                     }}
                   >
-                    <div className="text-[11.5px] font-semibold">{opt.label}</div>
-                    <div className="text-[10px]" style={{ color: "var(--muted)" }}>
+                    <div className="t-body font-semibold">{opt.label}</div>
+                    <div className="t-meta" style={{ color: "var(--muted)" }}>
                       {opt.sub}
                     </div>
                   </button>
                 );
               })}
             </div>
-            <p className="text-[10.5px] leading-relaxed" style={{ color: "var(--muted)" }}>
+            <p className="t-meta" style={{ color: "var(--muted)" }}>
               {HIDDEN_BLOCK_MODES.find((m) => m.id === hiddenBlockMode)?.desc}
             </p>
           </div>
 
           {/* Quick-Tune 5: Short-Term -> Long-Term Memory Archive Step Cadence */}
           <div className="space-y-1.5" data-picker-memory-steps="true">
-            <div className="flex items-center justify-between text-xs">
+            <div className="flex items-center justify-between t-note">
               <span className="font-semibold">长期记忆自动归档频率（每步自动记 1 条短记）</span>
-              <span className="text-[10.5px]" style={{ color: "var(--muted)" }}>
+              <span className="t-meta" style={{ color: "var(--muted)" }}>
                 {memoryAutoArchiveSteps > 0 ? `每 ${memoryAutoArchiveSteps} 步增量 1 章` : "仅手动归档"}
               </span>
             </div>
@@ -777,7 +777,7 @@ export const ModelPickerSheet: React.FC<ModelPickerSheetProps> = ({
                     type="button"
                     data-memory-step-opt={opt.steps}
                     onClick={() => onChangeMemoryAutoArchiveSteps(opt.steps)}
-                    className="py-1.5 px-1 rounded-xl border text-[11px] font-medium cursor-pointer anim-press"
+                    className="py-1.5 px-1 rounded-xl border t-body font-medium cursor-pointer anim-press"
                     style={{
                       background: sel ? "var(--accent-soft)" : "var(--surface-2)",
                       borderColor: sel ? "var(--accent)" : "var(--border)",
@@ -789,13 +789,13 @@ export const ModelPickerSheet: React.FC<ModelPickerSheetProps> = ({
                 );
               })}
             </div>
-            <p className="text-[10.5px] leading-relaxed" style={{ color: "var(--muted)" }}>
+            <p className="t-meta" style={{ color: "var(--muted)" }}>
               每步回复后 0 消耗自动捕获「本步短记」与「📌 细节锚点」；满设定步数时优先用轻量小模型增量追加 1 条长期章节，老章节永不覆写。
             </p>
           </div>
           {/* Quick-Tune 6: Trailing Action Choices (Toggle + 2-6 Count Selector) */}
           <div className="space-y-1.5" data-picker-trailing-choices="true">
-            <div className="flex items-center justify-between gap-2 text-xs">
+            <div className="flex items-center justify-between gap-2 t-note">
               <span className="font-semibold">回复尾部行动选项（下一步点选分支）</span>
               <button
                 type="button"
@@ -806,7 +806,7 @@ export const ModelPickerSheet: React.FC<ModelPickerSheetProps> = ({
                     trailingActionChoicesCount
                   )
                 }
-                className="px-2.5 py-0.5 rounded-full border text-[10.5px] font-semibold cursor-pointer anim-press shrink-0"
+                className="px-2.5 py-0.5 rounded-full border t-body font-semibold cursor-pointer anim-press shrink-0"
                 style={{
                   background: enableTrailingActionChoices
                     ? "var(--accent)"
@@ -833,7 +833,7 @@ export const ModelPickerSheet: React.FC<ModelPickerSheetProps> = ({
                         type="button"
                         data-trailing-choices-count={cnt}
                         onClick={() => onChangeTrailingActionChoices(true, cnt)}
-                        className="py-1.5 px-1 rounded-xl border text-[11px] font-medium cursor-pointer anim-press"
+                        className="py-1.5 px-1 rounded-xl border t-body font-medium cursor-pointer anim-press"
                         style={{
                           background: sel ? "var(--accent-soft)" : "var(--surface-2)",
                           borderColor: sel ? "var(--accent)" : "var(--border)",
@@ -845,7 +845,7 @@ export const ModelPickerSheet: React.FC<ModelPickerSheetProps> = ({
                     );
                   })}
                 </div>
-                <p className="text-[10.5px] leading-relaxed" style={{ color: "var(--muted)" }}>
+                <p className="t-meta" style={{ color: "var(--muted)" }}>
                   差异化梯度：
                   {getTrailingActionChoiceSlots(
                     trailingActionChoicesCount,
@@ -857,7 +857,7 @@ export const ModelPickerSheet: React.FC<ModelPickerSheetProps> = ({
                 </p>
               </>
             ) : (
-              <p className="text-[10.5px] leading-relaxed" style={{ color: "var(--muted)" }}>
+              <p className="t-meta" style={{ color: "var(--muted)" }}>
                 已关闭内置尾部选项指令；仅在角色卡自身要求时输出选项。
               </p>
             )}
@@ -865,9 +865,9 @@ export const ModelPickerSheet: React.FC<ModelPickerSheetProps> = ({
 
           {/* Quick-Tune 7: 18+ Intimacy Progression Pacing */}
           <div className="space-y-1.5" data-picker-intimacy-pacing="true">
-            <div className="flex items-center justify-between gap-2 text-xs">
+            <div className="flex items-center justify-between gap-2 t-note">
               <span className="font-semibold">亲密推进节奏（18+ 破冰防拉灯）</span>
-              <span className="text-[10.5px]" style={{ color: contentRating === "18+" || contentRating === "18+_intense" ? "var(--accent)" : "var(--muted)" }}>
+              <span className="t-meta" style={{ color: contentRating === "18+" || contentRating === "18+_intense" ? "var(--accent)" : "var(--muted)" }}>
                 {contentRating === "18+" || contentRating === "18+_intense"
                   ? INTIMACY_PACING_OPTIONS.find((x) => x.id === intimacyPacing)?.label || "🔥 直球破冰"
                   : `当前 ${contentRating}（切 18+ 后生效）`}
@@ -903,15 +903,15 @@ export const ModelPickerSheet: React.FC<ModelPickerSheetProps> = ({
                         : "var(--text)",
                     }}
                   >
-                    <div className="text-[11.5px] font-semibold">{opt.label}</div>
-                    <div className="text-[9.5px]" style={{ color: "var(--muted)" }}>
+                    <div className="t-body font-semibold">{opt.label}</div>
+                    <div className="t-meta" style={{ color: "var(--muted)" }}>
                       {opt.sub}
                     </div>
                   </button>
                 );
               })}
             </div>
-            <p className="text-[10.5px] leading-relaxed" style={{ color: "var(--muted)" }}>
+            <p className="t-meta" style={{ color: "var(--muted)" }}>
               {INTIMACY_PACING_OPTIONS.find((x) => x.id === intimacyPacing)?.desc}
               <br />
               模型提示：亲密推进最顺滑的是 DeepSeek / xAI Grok / OpenRouter Claude / Google Gemini 原生（已解锁 BLOCK_NONE）；OpenAI 直连原生红线较紧。
@@ -930,14 +930,14 @@ export const ModelPickerSheet: React.FC<ModelPickerSheetProps> = ({
               onClose();
               onOpenApiSettings();
             }}
-            className="atelier-btn px-3 py-2.5 text-xs shrink-0"
+            className="atelier-btn px-3 py-2.5 t-body shrink-0"
           >
             <Settings className="w-3.5 h-3.5" /> 接入 API / 设置
           </button>
           <button
             type="button"
             onClick={onClose}
-            className="flex-1 atelier-btn atelier-btn-primary py-2.5 text-xs justify-center font-semibold"
+            className="flex-1 atelier-btn atelier-btn-primary py-2.5 t-body justify-center font-semibold"
           >
             <Check className="w-3.5 h-3.5" /> 确认
           </button>

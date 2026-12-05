@@ -472,7 +472,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                 type="button"
                 onClick={() => changeWorkshopFilter(false)}
                 aria-pressed={!workshopOnly}
-                className="px-3 py-1 rounded-lg text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+                className="px-3 py-1 rounded-lg t-body font-semibold inline-flex items-center gap-1 cursor-pointer"
                 style={{
                   background: !workshopOnly ? "var(--surface)" : "transparent",
                   color: !workshopOnly ? "var(--accent)" : "var(--text-2)",
@@ -485,7 +485,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                 type="button"
                 onClick={() => changeWorkshopFilter(true)}
                 aria-pressed={workshopOnly}
-                className="px-3 py-1 rounded-lg text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+                className="px-3 py-1 rounded-lg t-body font-semibold inline-flex items-center gap-1 cursor-pointer"
                 style={{
                   background: workshopOnly ? "var(--surface)" : "transparent",
                   color: workshopOnly ? "var(--accent)" : "var(--text-2)",
@@ -499,7 +499,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
             <button
               type="button"
               onClick={onOpenFilterSettings}
-              className="hidden sm:inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full cursor-pointer"
+              className="hidden sm:inline-flex items-center gap-1 t-body px-2 py-0.5 rounded-full cursor-pointer"
               style={{ background: "rgba(16,185,129,0.12)", color: "var(--success)" }}
             >
               <ShieldCheck className="w-3 h-3" />
@@ -516,7 +516,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                 })
               }
               data-auto-translate-btn="true"
-              className="atelier-btn px-2 py-1.5 text-xs"
+              className="atelier-btn px-2 py-1.5 t-body"
               style={{
                 background: smallModelConfig.autoTranslateZh
                   ? "var(--accent-soft)"
@@ -536,7 +536,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
             <button
               type="button"
               onClick={onToggleBlurCovers}
-              className="atelier-btn px-2 py-1.5 text-xs"
+              className="atelier-btn px-2 py-1.5 t-body"
               style={{
                 background: blurCovers ? "var(--accent-soft)" : "var(--surface)",
                 borderColor: blurCovers ? "var(--accent-border)" : "var(--border-strong)",
@@ -553,7 +553,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
               type="button"
               disabled={loading}
               onClick={() => fetchCards({ refresh: true })}
-              className="atelier-btn px-2.5 py-1.5 text-xs"
+              className="atelier-btn px-2.5 py-1.5 t-body"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
               <span className="hidden sm:inline">刷新</span>
@@ -581,13 +581,13 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder={workshopOnly ? t("搜索社区卡名、作者或标签…", "Search card names, authors or tags\u2026") : "搜 Furry 关键词（狼/狐/龙/wolf/fox，留空看热门）…"}
-                  className="atelier-input w-full pl-8 pr-3 py-1.5 text-xs"
+                  className="atelier-input w-full pl-8 pr-3 py-1.5 t-body"
                 />
               </div>
               <button
                 type="submit"
                 disabled={loading}
-                className="atelier-btn atelier-btn-primary px-3 py-1.5 text-xs shrink-0"
+                className="atelier-btn atelier-btn-primary px-3 py-1.5 t-body shrink-0"
               >
                 {t("检索", "Search")}
               </button>
@@ -596,7 +596,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
             <button
               type="button"
               onClick={() => setMobileFiltersOpen((v) => !v)}
-              className="sm:hidden atelier-btn px-2.5 py-1.5 text-xs shrink-0"
+              className="sm:hidden atelier-btn px-2.5 py-1.5 t-body shrink-0"
               style={{
                 background: mobileFiltersOpen ? "var(--accent-soft)" : "var(--surface)",
                 borderColor: mobileFiltersOpen ? "var(--accent-border)" : "var(--border-strong)",
@@ -610,7 +610,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
           </div>
 
           {/* Always-visible 1-tap Aesthetic Standard, Rating & Craft Depth Bar (single horizontal rail on mobile) */}
-          <div className="flex items-center gap-1.5 overflow-x-auto sm:flex-wrap text-[11px] pb-0.5">
+          <div className="flex items-center gap-1.5 overflow-x-auto sm:flex-wrap t-note pb-0.5">
             <div
               className="inline-flex p-0.5 rounded-lg border shrink-0"
               style={{ background: "var(--surface-2)", borderColor: "var(--border)" }}
@@ -815,7 +815,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
               setPage(1);
               setSpecies(e.target.value);
             }}
-            className="atelier-input px-2 py-1.5 text-xs"
+            className="atelier-input px-2 py-1.5 t-body"
             title="按兽人种族筛选"
           >
             {SPECIES_OPTIONS.map((sp) => (
@@ -831,7 +831,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
               setPage(1);
               setGender(e.target.value);
             }}
-            className="atelier-input px-2 py-1.5 text-xs"
+            className="atelier-input px-2 py-1.5 t-body"
           >
             <option value="all">性别：不限</option>
             <option value="male">性别：男</option>
@@ -844,7 +844,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
               setPage(1);
               setLanguage(e.target.value);
             }}
-            className="atelier-input px-2 py-1.5 text-xs"
+            className="atelier-input px-2 py-1.5 t-body"
           >
             <option value="all">语言：全部</option>
             <option value="zh">语言：中文</option>
@@ -857,7 +857,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
               setPage(1);
               setSort(e.target.value as "depth" | "popular" | "latest" | "random");
             }}
-            className="atelier-input px-2 py-1.5 text-xs"
+            className="atelier-input px-2 py-1.5 t-body"
           >
             <option value="popular">排序：热门排行</option>
             <option value="depth">排序：剧情深度</option>
@@ -866,7 +866,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
           </select>
 
           <label
-            className="inline-flex items-center gap-1.5 text-xs px-2 py-1.5 rounded-lg border cursor-pointer select-none"
+            className="inline-flex items-center gap-1.5 t-body px-2 py-1.5 rounded-lg border cursor-pointer select-none"
             style={{
               background: requireFurryOnly ? "var(--accent-soft)" : "var(--surface)",
               borderColor: requireFurryOnly ? "var(--accent-border)" : "var(--border-strong)",
@@ -886,7 +886,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
           </label>
 
           <label
-            className="inline-flex items-center gap-1.5 text-xs px-2 py-1.5 rounded-lg border cursor-pointer select-none"
+            className="inline-flex items-center gap-1.5 t-body px-2 py-1.5 rounded-lg border cursor-pointer select-none"
             style={{
               background: requireLorebook ? "var(--accent-soft)" : "var(--surface)",
               borderColor: requireLorebook ? "var(--accent-border)" : "var(--border-strong)",
@@ -916,13 +916,13 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                   value={directUrl}
                   onChange={(e) => setDirectUrl(e.target.value)}
                   placeholder="粘贴链接直拉…"
-                  className="atelier-input w-full pl-8 pr-2 py-1.5 text-xs"
+                  className="atelier-input w-full pl-8 pr-2 py-1.5 t-body"
                 />
               </div>
               <button
                 type="submit"
                 disabled={pullingUrl || !directUrl.trim()}
-                className="atelier-btn px-2.5 py-1.5 text-xs shrink-0"
+                className="atelier-btn px-2.5 py-1.5 t-body shrink-0"
               >
                 {pullingUrl ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : "直拉"}
               </button>
@@ -946,7 +946,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                   setPage(1);
                   setGenre(g);
                 }}
-                className="px-2.5 py-1 rounded-full text-[11px] font-medium cursor-pointer transition-colors border"
+                className="px-2.5 py-1 rounded-full t-body font-medium cursor-pointer transition-colors border"
                 style={{
                   background: genre === g ? "var(--accent)" : "var(--surface)",
                   borderColor: genre === g ? "transparent" : "var(--border-strong)",
@@ -959,7 +959,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
           </div>
 
           {data && (
-            <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+            <div className="flex flex-wrap items-center gap-1.5 t-meta-detail">
               {data.sources.map((src) => (
                 <span
                   key={src.source}
@@ -1001,7 +1001,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
         <div className="max-w-[980px] mx-auto space-y-3">
           {error && (
             <div
-              className="p-4 rounded-2xl border flex items-center gap-2.5 text-xs"
+              className="p-4 rounded-2xl border flex items-center gap-2.5 t-note"
               style={{
                 background: "rgba(225,29,72,0.08)",
                 borderColor: "rgba(225,29,72,0.24)",
@@ -1015,7 +1015,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
 
           {auditingAi && !error && (
             <div
-              className="px-3 py-2 rounded-xl border text-[11px] flex items-center gap-2"
+              className="px-3 py-2 rounded-xl border t-note flex items-center gap-2"
               style={{ background: "var(--surface)", borderColor: "var(--border)", color: "var(--muted)" }}
             >
               <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" style={{ color: "var(--accent)" }} />
@@ -1027,15 +1027,15 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
 
           {lastTokenized.englishQuery && /[\u4e00-\u9fff]/.test(query) && (
             <div
-              className="px-3 py-1.5 rounded-xl border text-[11px] flex flex-wrap items-center gap-2"
+              className="px-3 py-1.5 rounded-xl border t-note flex flex-wrap items-center gap-2"
               style={{ background: "var(--surface)", borderColor: "var(--border)", color: "var(--muted)" }}
             >
               <span>
-                中文分词扩搜 → <code className="font-mono" style={{ color: "var(--accent)" }}>{lastTokenized.englishQuery}</code>
+                中文分词扩搜 → <span style={{ color: "var(--accent)" }}>{lastTokenized.englishQuery}</span>
               </span>
               {lastTokenized.excludeTerms.length > 0 && (
                 <span>
-                  · 已排除：<code className="font-mono">{lastTokenized.excludeTerms.join(", ")}</code>
+                  · 已排除：{lastTokenized.excludeTerms.join(", ")}
                 </span>
               )}
             </div>
@@ -1043,7 +1043,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
 
           {(aiRejectedItems.length > 0 || craftFilteredCount > 0) && (
             <div
-              className="px-3 py-2 rounded-xl border text-[11px] space-y-2"
+              className="px-3 py-2 rounded-xl border t-note space-y-2"
               style={{ background: "var(--surface)", borderColor: "var(--border)" }}
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1081,7 +1081,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                   {aiRejectedItems.map(({ item, audit }) => (
                     <div
                       key={`${item.source}:${item.remoteId}`}
-                      className="flex items-center justify-between gap-2 text-[10.5px]"
+                      className="flex items-center justify-between gap-2 t-meta"
                     >
                       <span className="truncate font-medium">
                         {smallModelConfig.autoTranslateZh ? audit.nameZh : item.name}
@@ -1098,7 +1098,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
 
           {loading && !data ? (
             <div className="space-y-3">
-              <div className="py-2 flex items-center justify-center gap-2 text-xs" style={{ color: "var(--muted)" }}>
+              <div className="py-2 flex items-center justify-center gap-2 t-note" style={{ color: "var(--muted)" }}>
                 <Loader2 className="w-4 h-4 animate-spin" style={{ color: "var(--accent)" }} />
                 <span>{workshopOnly ? t("正在读取社区卡片…", "Loading workshop cards\u2026") : "正在聚合多站卡源并执行 Furry 净网过滤…"}</span>
               </div>
@@ -1128,7 +1128,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
               className="py-14 px-6 text-center rounded-2xl border space-y-2.5"
               style={{ background: "var(--surface)", borderColor: "var(--border)" }}
             >
-              <div className="text-sm font-medium">
+              <div className="t-title">
                 {craftFilteredCount > 0 || styleFilteredCount > 0
                   ? `本页卡片均未达到当前精致度或画风标准（已滤除 ${craftFilteredCount + styleFilteredCount} 张）`
                   : workshopOnly
@@ -1144,7 +1144,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                         minCraftTier: minCraftTier === "S" ? "A" : minCraftTier === "A" ? "B" : "all",
                       })
                     }
-                    className="atelier-btn atelier-btn-primary px-3.5 py-1.5 text-xs"
+                    className="atelier-btn atelier-btn-primary px-3.5 py-1.5 t-body"
                   >
                     放宽至 {minCraftTier === "S" ? "A 级+" : minCraftTier === "A" ? "B 级+" : "全部体量"}
                   </button>
@@ -1153,7 +1153,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                   <button
                     type="button"
                     onClick={() => setPage((p) => p + 1)}
-                    className="atelier-btn px-3.5 py-1.5 text-xs"
+                    className="atelier-btn px-3.5 py-1.5 t-body"
                   >
                     看下一页（第 {page + 1} / {totalPages} 页）
                   </button>
@@ -1219,7 +1219,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                         />
                       ) : (
                         <div
-                          className="w-full h-full flex items-center justify-center text-sm font-semibold"
+                          className="w-full h-full flex items-center justify-center t-body font-semibold"
                           style={{ color: "var(--muted)" }}
                         >
                           {displayTitle.slice(0, 1)}
@@ -1235,21 +1235,21 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                     <div className="flex-1 min-w-0 flex flex-col justify-between">
                       <div>
                         <div className="flex items-start justify-between gap-2">
-                          <h2 className="text-sm font-semibold leading-snug line-clamp-1">
+                          <h2 className="t-card-title line-clamp-1">
                             {displayTitle}
                           </h2>
                           <span
-                            className="text-[10px] px-1.5 py-0.5 rounded-md uppercase shrink-0 font-medium"
+                            className="t-meta px-1.5 py-0.5 rounded-md uppercase shrink-0 font-medium"
                             style={{ background: "var(--surface-2)", color: "var(--muted)" }}
                           >
                             {item.source === COMMUNITY_WORKSHOP_SOURCE ? t("社区工坊", "Community Workshop") : item.source}
                           </span>
                         </div>
-                        <div className="text-[11px] mt-0.5 truncate" style={{ color: "var(--muted)" }}>
+                        <div className="t-meta-detail mt-0.5 truncate" style={{ color: "var(--muted)" }}>
                           {showOrigSub ? `${item.name} · ` : ""}by {item.author}
                         </div>
                         <p
-                          className="text-xs mt-1.5 line-clamp-2 leading-relaxed"
+                          className="t-note mt-1.5 line-clamp-2"
                           style={{ color: "var(--text-2)" }}
                         >
                           {displayTagline}
@@ -1259,7 +1259,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                       <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
                         {item.safetyReport?.nsfwFlag && (
                           <span
-                            className="text-[10px] font-bold px-1.5 py-0.5 rounded-full border"
+                            className="t-meta font-bold px-1.5 py-0.5 rounded-full border"
                             style={{
                               background: "rgba(225,29,72,0.12)",
                               color: "var(--danger)",
@@ -1271,7 +1271,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                         )}
                         <span
                           data-craft-badge={craft.tier}
-                          className="text-[10.5px] font-semibold px-2 py-0.5 rounded-full border tabular-nums"
+                          className="t-meta font-semibold px-2 py-0.5 rounded-full border tabular-nums"
                           style={{
                             background: badgeStyle.background,
                             color: badgeStyle.color,
@@ -1282,14 +1282,14 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                           {craft.tierLabel} · {craft.charLabel}
                         </span>
                         <span
-                          className="text-[10px] font-medium px-1.5 py-0.5 rounded-full tabular-nums"
+                          className="t-meta font-medium px-1.5 py-0.5 rounded-full tabular-nums"
                           style={{ background: "var(--surface-2)", color: "var(--text-2)" }}
                         >
                           {item.tokenCount} tok
                         </span>
                         {hasAnthroPriorityTag(item) && (
                           <span
-                            className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full"
+                            className="t-meta font-semibold px-1.5 py-0.5 rounded-full"
                             style={{
                               background: "rgba(99,102,241,0.12)",
                               color: "var(--accent)",
@@ -1301,7 +1301,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                         )}
                         {audit && audit.verdict === "true_furry" && (
                           <span
-                            className="text-[10px] font-medium px-1.5 py-0.5 rounded-full"
+                            className="t-meta font-medium px-1.5 py-0.5 rounded-full"
                             style={{
                               background: "rgba(16,185,129,0.12)",
                               color: "var(--success)",
@@ -1313,7 +1313,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                         )}
                         {item.hasLorebook && (
                           <span
-                            className="inline-flex items-center gap-0.5 text-[10.5px] font-medium px-2 py-0.5 rounded-full"
+                            className="inline-flex items-center gap-0.5 t-meta font-medium px-2 py-0.5 rounded-full"
                             style={{
                               background: "rgba(16,185,129,0.12)",
                               color: "var(--success)",
@@ -1326,7 +1326,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                         {item.tags.slice(0, 3).map((tag) => (
                           <span
                             key={tag}
-                            className="text-[10px] px-1.5 py-0.5 rounded-md truncate max-w-[90px]"
+                            className="t-meta px-1.5 py-0.5 rounded-md truncate max-w-[90px]"
                             style={{ background: "var(--surface-2)", color: "var(--muted)" }}
                           >
                             #{translateTagToZh(tag, smallModelConfig.autoTranslateZh)}
@@ -1349,17 +1349,17 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                 type="button"
                 disabled={page <= 1 || loading}
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="atelier-btn px-3 py-1.5 text-xs"
+                className="atelier-btn px-3 py-1.5 t-body"
               >
                 {t("上一页", "Previous")}
               </button>
               <span
-                className="text-xs tabular-nums font-medium"
+                className="t-meta tabular-nums font-medium"
                 style={{ color: "var(--text-2)" }}
                 data-page-indicator="true"
               >
                 第 {page} / {totalPages} 页
-                <span className="ml-1 text-[11px]" style={{ color: "var(--muted)" }}>
+                <span className="ml-1 t-meta-detail" style={{ color: "var(--muted)" }}>
                   （共 {totalCount} 张达标卡）
                 </span>
               </span>
@@ -1367,7 +1367,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                 type="button"
                 disabled={loading || page >= totalPages}
                 onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                className="atelier-btn px-3 py-1.5 text-xs"
+                className="atelier-btn px-3 py-1.5 t-body"
               >
                 {t("下一页", "Next")}
               </button>
@@ -1387,12 +1387,12 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                   value={jumpPageInput}
                   onChange={(e) => setJumpPageInput(e.target.value)}
                   placeholder="页码"
-                  className="atelier-input w-14 px-2 py-1 text-xs text-center tabular-nums"
+                  className="atelier-input w-14 px-2 py-1 t-body text-center tabular-nums"
                 />
                 <button
                   type="submit"
                   disabled={loading || !jumpPageInput.trim()}
-                  className="atelier-btn px-2 py-1 text-xs"
+                  className="atelier-btn px-2 py-1 t-body"
                 >
                   跳转
                 </button>
@@ -1418,8 +1418,8 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
               style={{ borderColor: "var(--border)" }}
             >
               <div className="min-w-0">
-                <div className="text-sm font-semibold truncate">{selectedCard.name}</div>
-                <div className="text-[11px] flex items-center gap-2" style={{ color: "var(--muted)" }}>
+                <div className="t-card-title truncate">{selectedCard.name}</div>
+                <div className="t-meta-detail flex items-center gap-2" style={{ color: "var(--muted)" }}>
                   <span>
                     来源：{selectedCard.source === COMMUNITY_WORKSHOP_SOURCE ? t("社区工坊", "Community Workshop") : selectedCard.source} · 作者：{selectedCard.author}
                   </span>
@@ -1479,37 +1479,37 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                 className="p-3.5 rounded-2xl border space-y-2"
                 style={{ background: "var(--surface-2)", borderColor: "var(--border)" }}
               >
-                <div className="text-xs font-semibold flex items-center gap-1.5">
+                <div className="t-title flex items-center gap-1.5">
                   <ShieldCheck className="w-4 h-4" style={{ color: "var(--success)" }} />
                   <span>净网与质量体检通过</span>
                 </div>
                 <div className="grid grid-cols-3 gap-2 text-center pt-1">
                   <div className="p-2 rounded-xl" style={{ background: "var(--surface)" }}>
-                    <div className="text-sm font-bold tabular-nums" style={{ color: "var(--accent)" }}>
+                    <div className="t-body font-bold tabular-nums" style={{ color: "var(--accent)" }}>
                       {selectedCard.tokenCount}
                     </div>
-                    <div className="text-[10.5px]" style={{ color: "var(--muted)" }}>
+                    <div className="t-meta" style={{ color: "var(--muted)" }}>
                       总 Tokens
                     </div>
                   </div>
                   <div className="p-2 rounded-xl" style={{ background: "var(--surface)" }}>
-                    <div className="text-sm font-bold tabular-nums" style={{ color: "var(--success)" }}>
+                    <div className="t-body font-bold tabular-nums" style={{ color: "var(--success)" }}>
                       {selectedCard.hasLorebook ? selectedCard.lorebookCount || "有" : "无"}
                     </div>
-                    <div className="text-[10.5px]" style={{ color: "var(--muted)" }}>
+                    <div className="t-meta" style={{ color: "var(--muted)" }}>
                       世界书条目
                     </div>
                   </div>
                   <div className="p-2 rounded-xl" style={{ background: "var(--surface)" }}>
-                    <div className="text-sm font-bold tabular-nums">
+                    <div className="t-body font-bold tabular-nums">
                       {selectedCard.firstMesLength}
                     </div>
-                    <div className="text-[10.5px]" style={{ color: "var(--muted)" }}>
+                    <div className="t-meta" style={{ color: "var(--muted)" }}>
                       开场白字数
                     </div>
                   </div>
                 </div>
-                <div className="flex flex-wrap gap-2 text-[11px] pt-1" style={{ color: "var(--text-2)" }}>
+                <div className="flex flex-wrap gap-2 t-meta-detail pt-1" style={{ color: "var(--text-2)" }}>
                   <span className="inline-flex items-center gap-1">
                     <CheckCircle2 className="w-3.5 h-3.5" style={{ color: "var(--success)" }} />
                     非 NSFW / NSFL
@@ -1535,14 +1535,14 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
 
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold">中文简介导览</span>
+                  <span className="t-title">中文简介导览</span>
                   <button
                     type="button"
                     disabled={
                       translatingKey === `${selectedCard.source}:${selectedCard.remoteId}`
                     }
                     onClick={() => handleTranslateSummary(selectedCard)}
-                    className="inline-flex items-center gap-1 text-[11px] px-2.5 py-1 rounded-lg cursor-pointer"
+                    className="inline-flex items-center gap-1 t-body px-2.5 py-1 rounded-lg cursor-pointer"
                     style={{ background: "var(--accent-soft)", color: "var(--accent)" }}
                   >
                     {translatingKey === `${selectedCard.source}:${selectedCard.remoteId}` ? (
@@ -1555,7 +1555,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                 </div>
                 {detailSummaryZh[`${selectedCard.source}:${selectedCard.remoteId}`] && (
                   <div
-                    className="p-3 rounded-xl border text-xs leading-relaxed"
+                    className="p-3 rounded-xl border t-note"
                     style={{
                       background: "var(--accent-soft)",
                       borderColor: "var(--accent-border)",
@@ -1567,9 +1567,9 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
               </div>
 
               <div className="space-y-1.5">
-                <div className="text-xs font-semibold">完整简介</div>
+                <div className="t-title">完整简介</div>
                 <div
-                  className="p-3 rounded-xl border text-xs leading-relaxed whitespace-pre-wrap max-h-56 overflow-y-auto"
+                  className="p-3 rounded-xl border t-note whitespace-pre-wrap max-h-56 overflow-y-auto"
                   style={{
                     background: "var(--surface-2)",
                     borderColor: "var(--border)",
@@ -1582,9 +1582,9 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
 
               {selectedCard.firstMesPreview && (
                 <div className="space-y-1.5">
-                  <div className="text-xs font-semibold">开场白节选</div>
+                  <div className="t-title">开场白节选</div>
                   <div
-                    className="p-3 rounded-xl border text-xs leading-relaxed whitespace-pre-wrap max-h-48 overflow-y-auto"
+                    className="p-3 rounded-xl border t-note whitespace-pre-wrap max-h-48 overflow-y-auto"
                     style={{
                       background: "var(--surface-2)",
                       borderColor: "var(--border)",
@@ -1601,7 +1601,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                   {selectedCard.tags.map((t) => (
                     <span
                       key={t}
-                      className="text-[11px] px-2 py-0.5 rounded-md"
+                      className="t-meta-detail px-2 py-0.5 rounded-md"
                       style={{ background: "var(--surface-2)", color: "var(--text-2)" }}
                     >
                       #{t}
@@ -1619,7 +1619,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                 type="button"
                 disabled={Boolean(importingKey)}
                 onClick={() => handleImportClick(selectedCard, false)}
-                className="flex-1 atelier-btn py-2.5 text-xs"
+                className="flex-1 atelier-btn py-2.5 t-body"
               >
                 {importingKey === `${selectedCard.source}:${selectedCard.remoteId}:add` ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -1632,7 +1632,7 @@ export const DiscoverView: React.FC<DiscoverViewProps> = ({
                 type="button"
                 disabled={Boolean(importingKey)}
                 onClick={() => handleImportClick(selectedCard, true)}
-                className="flex-1 atelier-btn atelier-btn-primary py-2.5 text-xs"
+                className="flex-1 atelier-btn atelier-btn-primary py-2.5 t-body"
               >
                 {importingKey === `${selectedCard.source}:${selectedCard.remoteId}:play` ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />

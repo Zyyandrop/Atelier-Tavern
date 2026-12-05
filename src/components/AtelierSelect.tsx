@@ -50,7 +50,7 @@ export function AtelierSelect<T extends string = string>({
         disabled={disabled}
         data-atelier-select={dataTestId}
         onClick={() => !disabled && setOpen(true)}
-        className={`atelier-input w-full min-w-0 max-w-full px-2.5 py-1.5 text-xs flex items-center justify-between gap-2 text-left cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${className}`}
+        className={`atelier-input w-full min-w-0 max-w-full px-2.5 py-1.5 t-body flex items-center justify-between gap-2 text-left cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${className}`}
       >
         <span className="truncate min-w-0 flex-1 font-medium">
           {selected?.label || value}
@@ -78,7 +78,7 @@ export function AtelierSelect<T extends string = string>({
               className="px-4 py-3 border-b flex items-center justify-between gap-2 shrink-0"
               style={{ borderColor: "var(--border)" }}
             >
-              <span className="text-xs font-semibold truncate">{title}</span>
+              <span className="t-note font-semibold truncate">{title}</span>
               <button
                 type="button"
                 onClick={() => setOpen(false)}
@@ -108,12 +108,12 @@ export function AtelierSelect<T extends string = string>({
                   >
                     <div className="min-w-0 flex-1 space-y-0.5">
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="text-xs font-semibold leading-snug">
+                        <span className="t-body font-semibold">
                           {opt.label}
                         </span>
                         {opt.badge && (
                           <span
-                            className="text-[9.5px] px-1.5 py-0.5 rounded-full font-medium"
+                            className="t-meta px-1.5 py-0.5 rounded-full font-medium"
                             style={{
                               background: isSel ? "var(--accent)" : "var(--surface)",
                               color: isSel ? "#ffffff" : "var(--muted)",
@@ -125,7 +125,7 @@ export function AtelierSelect<T extends string = string>({
                       </div>
                       {opt.desc && (
                         <div
-                          className="text-[11px] leading-snug"
+                          className="t-note"
                           style={{ color: "var(--muted)" }}
                         >
                           {opt.desc}

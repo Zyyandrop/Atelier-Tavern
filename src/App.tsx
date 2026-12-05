@@ -1687,7 +1687,7 @@ export function App() {
   if (!ready) {
     return (
       <div
-        className="h-full flex items-center justify-center text-sm"
+        className="h-full flex items-center justify-center t-body"
         style={{ color: "var(--muted)" }}
       >
         正在初始化本地数据库…
@@ -2338,7 +2338,7 @@ export function App() {
             type="button"
             aria-label={item.label}
             onClick={item.onClick}
-            className="flex items-center gap-1 px-3 py-1.5 rounded-full text-[11px] font-medium cursor-pointer anim-press"
+            className="flex items-center gap-1 px-3 py-1.5 rounded-full t-body font-medium cursor-pointer anim-press"
             style={{
               background: item.active ? "var(--accent)" : "transparent",
               color: item.active ? "#ffffff" : "var(--text-2)",
@@ -2543,7 +2543,7 @@ export function App() {
       {toast && (
         <div
           key={toast}
-          className="fixed top-16 left-1/2 z-50 px-4 py-2 rounded-full text-xs font-medium shadow-lg border max-w-[90vw] truncate pointer-events-none anim-toast-drop"
+          className="fixed top-16 left-1/2 z-50 px-4 py-2 rounded-full t-meta font-medium shadow-lg border max-w-[90vw] truncate pointer-events-none anim-toast-drop"
           style={{
             background: "var(--glass-strong)",
             borderColor: "var(--accent-border)",

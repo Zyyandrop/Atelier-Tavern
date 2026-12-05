@@ -33,7 +33,7 @@ export function ChatDialog({ title, onClose, children, fullScreen = false }: {
     >
       {!fullScreen && (
         <div className="mb-3 flex items-center justify-between gap-2">
-          <h2 className="text-sm font-semibold">{title}</h2>
+          <h2 className="t-title">{title}</h2>
           <button type="button" className="atelier-btn p-1.5" aria-label={t("关闭", "Close")} onClick={onClose}>
             <X className="h-4 w-4" />
           </button>

@@ -458,10 +458,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           style={{ borderColor: "var(--border)" }}
         >
           <div>
-            <h2 className="text-sm font-semibold flex items-center gap-2">
+            <h2 className="t-title flex items-center gap-2">
               <span>{t("全局设置 · API 节点与净网规则", "Settings")}</span>
               <span
-                className="text-[10.5px] font-mono px-1.5 py-0.5 rounded-md border"
+                className="t-meta px-1.5 py-0.5 rounded-md border"
                 style={{
                   background: "var(--surface-2)",
                   borderColor: "var(--border)",
@@ -471,7 +471,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 v{APP_VERSION}
               </span>
             </h2>
-            <p className="text-[11px]" style={{ color: "var(--muted)" }}>
+            <p className="t-note" style={{ color: "var(--muted)" }}>
               {t("所有配置仅保存在本地浏览器 IndexedDB 与本机后端配置文件中", "Settings are stored locally on this device.")}
             </p>
           </div>
@@ -485,7 +485,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           </button>
         </div>
 
-        <label className="flex items-center justify-between gap-3 px-5 py-2 border-b text-xs shrink-0"
+        <label className="flex items-center justify-between gap-3 px-5 py-2 border-b t-note shrink-0"
           style={{ borderColor: "var(--border)" }}>
           {t("界面语言", "Interface language")}
           <select className="atelier-input px-2 py-1" value={language}
@@ -497,7 +497,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
         {/* Tabs */}
         <div
-          className="px-5 pt-2.5 border-b flex items-center gap-3 sm:gap-5 text-xs font-medium shrink-0 overflow-x-auto whitespace-nowrap"
+          className="px-5 pt-2.5 border-b flex items-center gap-3 sm:gap-5 t-note font-medium shrink-0 overflow-x-auto whitespace-nowrap"
           style={{ borderColor: "var(--border)" }}
         >
           <button
@@ -547,10 +547,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 style={{ background: "var(--surface-2)", borderColor: "var(--border)" }}
               >
                 <div className="flex flex-wrap items-center justify-between gap-1">
-                  <span className="text-xs font-semibold">
-                    一键快速接入（OpenAI / Anthropic / Google Gemini / 国内直连 & 本地模型）
+                  <span className="t-title">
+                    {t("快速接入", "Quick setup")}
                   </span>
-                  <span className="text-[10.5px] leading-snug" style={{ color: "var(--muted)" }}>
+                  <span className="t-meta" style={{ color: "var(--muted)" }}>
                     内置仅为快捷模型 ID 菜单（需填对应平台 API Key 或连本地 Ollama 才能调用）；填完点「保存并验证连接」可实时拉取账号最新全部模型
                   </span>
                 </div>
@@ -571,11 +571,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         }}
                         title={tpl.desc}
                       >
-                        <span className="text-[12px] font-semibold leading-tight w-full truncate">
+                        <span className="t-meta font-semibold w-full truncate">
                           {tpl.shortName}
                         </span>
                         <span
-                          className="text-[9.5px] px-1.5 py-0.5 rounded-full leading-none"
+                          className="t-meta px-1.5 py-0.5 rounded-full"
                           style={{
                             background:
                               tpl.region === "local"
@@ -597,11 +597,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               {/* Preset List */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold">节点预设</span>
+                  <span className="t-title">节点预设</span>
                   <button
                     type="button"
                     onClick={handleCreatePreset}
-                    className="inline-flex items-center gap-1 text-[11px] cursor-pointer"
+                    className="inline-flex items-center gap-1 t-body cursor-pointer"
                     style={{ color: "var(--accent)" }}
                   >
                     <Plus className="w-3 h-3" /> 新增
@@ -621,17 +621,17 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       }}
                     >
                       <div className="flex items-center justify-between gap-1">
-                        <span className="text-xs font-medium truncate">{p.name}</span>
+                        <span className="t-note font-medium truncate">{p.name}</span>
                         {isActive && (
                           <span
-                            className="text-[9.5px] px-1.5 py-0.5 rounded-full shrink-0"
+                            className="t-meta px-1.5 py-0.5 rounded-full shrink-0"
                             style={{ background: "var(--accent)", color: "#fff" }}
                           >
                             当前
                           </span>
                         )}
                       </div>
-                      <div className="text-[10.5px] truncate" style={{ color: "var(--muted)" }}>
+                      <div className="t-meta truncate" style={{ color: "var(--muted)" }}>
                         {p.protocol.toUpperCase()} · {p.model}
                       </div>
                     </div>
@@ -652,13 +652,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           updatedAt: Date.now(),
                         })
                       }
-                      className="atelier-input flex-1 px-3 py-1.5 text-xs font-semibold"
+                      className="atelier-input flex-1 px-3 py-1.5 t-body font-semibold"
                     />
                     {currentPreset.id !== activePresetId && (
                       <button
                         type="button"
                         onClick={() => onSelectApiPreset(currentPreset.id)}
-                        className="atelier-btn atelier-btn-primary px-3 py-1.5 text-xs"
+                        className="atelier-btn atelier-btn-primary px-3 py-1.5 t-body"
                       >
                         <Check className="w-3.5 h-3.5" /> 启用此节点
                       </button>
@@ -675,9 +675,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     )}
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 t-note">
                     <label className="space-y-1">
-                      <span className="text-[11px]" style={{ color: "var(--muted)" }}>
+                      <span className="t-note" style={{ color: "var(--muted)" }}>
                         接口协议
                       </span>
                       <AtelierSelect<ApiProtocol>
@@ -739,7 +739,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       />
                     </label>
                     <label className="space-y-1">
-                      <span className="text-[11px]" style={{ color: "var(--muted)" }}>
+                      <span className="t-note" style={{ color: "var(--muted)" }}>
                         模型 ID
                       </span>
                       <input
@@ -751,19 +751,19 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             updatedAt: Date.now(),
                           })
                         }
-                        className="atelier-input w-full px-2.5 py-1.5 text-xs font-mono"
+                        className="atelier-input w-full px-2.5 py-1.5 t-body"
                       />
                     </label>
                     <label className="space-y-1 sm:col-span-2">
                       <div className="flex flex-wrap items-center justify-between gap-1">
-                        <span className="text-[11px]" style={{ color: "var(--muted)" }}>
+                        <span className="t-note" style={{ color: "var(--muted)" }}>
                           Base URL（经由本地 /api/proxy 或原生直连转发，无 CORS 问题）
                         </span>
                         {(() => {
                           const tpl = detectProviderTemplate(currentPreset);
                           if (!tpl?.codingPlanUrl || !tpl?.standardUrl) return null;
                           return (
-                            <span className="inline-flex items-center gap-1 text-[10.5px]">
+                            <span className="inline-flex items-center gap-1 t-meta">
                               <button
                                 type="button"
                                 onClick={() =>
@@ -825,11 +825,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             updatedAt: Date.now(),
                           })
                         }
-                        className="atelier-input w-full px-2.5 py-1.5 text-xs font-mono"
+                        className="atelier-input w-full px-2.5 py-1.5 t-body font-mono"
                       />
                     </label>
                     <label className="space-y-1 sm:col-span-2">
-                      <span className="text-[11px]" style={{ color: "var(--muted)" }}>
+                      <span className="t-note" style={{ color: "var(--muted)" }}>
                         API Key（仅存本机{!presetNeedsApiKey(currentPreset) ? " · 本地 Ollama 可留空" : ""}）
                       </span>
                       <input
@@ -845,11 +845,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         placeholder={
                           detectProviderTemplate(currentPreset)?.keyHint || "sk-..."
                         }
-                        className="atelier-input w-full px-2.5 py-1.5 text-xs font-mono"
+                        className="atelier-input w-full px-2.5 py-1.5 t-body font-mono"
                       />
                     </label>
                     <label className="space-y-1 sm:col-span-2">
-                      <span className="text-[11px]" style={{ color: "var(--muted)" }}>
+                      <span className="t-note" style={{ color: "var(--muted)" }}>
                         自定义充值链接（Billing URL，选填）
                       </span>
                       <input
@@ -867,7 +867,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             ? `留空自动匹配 ${currentBillingInfo.providerLabel}：${currentBillingInfo.url}`
                             : "自定义中转站充值地址（留空则自动隐藏充值按钮）"
                         }
-                        className="atelier-input w-full px-2.5 py-1.5 text-xs font-mono"
+                        className="atelier-input w-full px-2.5 py-1.5 t-body font-mono"
                       />
                     </label>
                   </div>
@@ -880,10 +880,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
-                          <div className="text-xs font-semibold">
+                          <div className="t-title">
                             {detectProviderTemplate(currentPreset)?.shortName || "当前接口"} 专属模型快捷选择
                           </div>
-                          <div className="text-[11px]" style={{ color: "var(--muted)" }}>
+                          <div className="t-note" style={{ color: "var(--muted)" }}>
                             不同 API 自动展示对应的模型列表，也支持拉取接口 `/models`
                           </div>
                         </div>
@@ -891,7 +891,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           type="button"
                           disabled={fetchingCustomModels}
                           onClick={handleFetchProviderModels}
-                          className="text-[11px] font-medium cursor-pointer hover:underline disabled:opacity-50"
+                          className="t-body font-medium cursor-pointer hover:underline disabled:opacity-50"
                           style={{ color: "var(--accent)" }}
                         >
                           {fetchingCustomModels ? "拉取中…" : "拉取接口实时模型列表 ↻"}
@@ -921,10 +921,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                               }}
                               title={m.desc}
                             >
-                              <div className="text-[11.5px] font-semibold truncate">
+                              <div className="t-note font-semibold truncate">
                                 {m.shortLabel}
                               </div>
-                              <div className="text-[10px] truncate" style={{ color: "var(--muted)" }}>
+                              <div className="t-meta truncate" style={{ color: "var(--muted)" }}>
                                 {m.tag}
                               </div>
                             </button>
@@ -942,17 +942,17 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
-                          <div className="text-xs font-semibold">
+                          <div className="t-title">
                             快捷选择调用模型（共用同一个 OpenRouter Key）
                           </div>
-                          <div className="text-[11px]" style={{ color: "var(--muted)" }}>
+                          <div className="t-note" style={{ color: "var(--muted)" }}>
                             点一下即可切换要调用的模型，不用重复填 Key
                           </div>
                         </div>
                         <button
                           type="button"
                           onClick={handleLoadRemoteCatalog}
-                          className="text-[11px] font-medium cursor-pointer hover:underline"
+                          className="t-body font-medium cursor-pointer hover:underline"
                           style={{ color: "var(--accent)" }}
                         >
                           {loadingRemoteModels ? "拉取中…" : "搜 OpenRouter 全站模型 ↓"}
@@ -982,10 +982,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                               }}
                               title={m.desc}
                             >
-                              <div className="text-[11.5px] font-semibold truncate">
+                              <div className="t-note font-semibold truncate">
                                 {m.shortLabel}
                               </div>
-                              <div className="text-[10px] truncate" style={{ color: "var(--muted)" }}>
+                              <div className="t-meta truncate" style={{ color: "var(--muted)" }}>
                                 {m.tag}
                               </div>
                             </button>
@@ -999,15 +999,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             value={modelSearch}
                             onChange={(e) => setModelSearch(e.target.value)}
                             placeholder="搜索 OpenRouter 任意模型（如 opus / sonnet / deepseek / gemini / qwen）…"
-                            className="atelier-input w-full px-2.5 py-1.5 text-xs"
+                            className="atelier-input w-full px-2.5 py-1.5 t-body"
                           />
                           <div className="max-h-36 overflow-y-auto space-y-1">
                             {loadingRemoteModels ? (
-                              <div className="text-[11px] py-2 text-center" style={{ color: "var(--muted)" }}>
+                              <div className="t-note py-2 text-center" style={{ color: "var(--muted)" }}>
                                 正在从 OpenRouter 拉取实时模型列表…
                               </div>
                             ) : filteredRemoteModels.length === 0 ? (
-                              <div className="text-[11px] py-2 text-center" style={{ color: "var(--muted)" }}>
+                              <div className="t-note py-2 text-center" style={{ color: "var(--muted)" }}>
                                 未找到匹配模型
                               </div>
                             ) : (
@@ -1025,7 +1025,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                     setShowRemoteCatalog(false);
                                     onNotify(`已选择模型：${rm.id}`);
                                   }}
-                                  className="w-full text-left px-2.5 py-1.5 rounded-lg border text-[11px] flex items-center justify-between gap-2 cursor-pointer hover:border-[var(--accent)]"
+                                  className="w-full text-left px-2.5 py-1.5 rounded-lg border t-body flex items-center justify-between gap-2 cursor-pointer hover:border-[var(--accent)]"
                                   style={{
                                     background: "var(--surface)",
                                     borderColor: "var(--border)",
@@ -1033,7 +1033,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                 >
                                   <span className="font-mono truncate">{rm.id}</span>
                                   {rm.contextLength > 0 && (
-                                    <span className="text-[10px] shrink-0" style={{ color: "var(--muted)" }}>
+                                    <span className="t-meta shrink-0" style={{ color: "var(--muted)" }}>
                                       {Math.round(rm.contextLength / 1000)}k
                                     </span>
                                   )}
@@ -1052,8 +1052,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     style={{ background: "var(--surface-2)", borderColor: "var(--border)" }}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="text-xs font-semibold">生成参数（新手保持默认即可）</div>
-                      <div className="flex items-center gap-1 text-[10.5px]">
+                      <div className="t-title">生成参数（新手保持默认即可）</div>
+                      <div className="flex items-center gap-1 t-meta">
                         {[
                           { label: "自然均衡", t: 0.85, p: 0.95, m: 8192 },
                           { label: "长篇细腻", t: 0.75, p: 0.9, m: 12288 },
@@ -1084,9 +1084,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 t-note">
                       <label className="space-y-1">
-                        <span className="text-[11px] font-medium" style={{ color: "var(--text-2)" }}>
+                        <span className="t-note font-medium" style={{ color: "var(--text-2)" }}>
                           Temperature（创意度）
                         </span>
                         <input
@@ -1102,14 +1102,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                               updatedAt: Date.now(),
                             })
                           }
-                          className="atelier-input w-full px-2.5 py-1.5 text-xs"
+                          className="atelier-input w-full px-2.5 py-1.5 t-body"
                         />
-                        <div className="text-[10px] leading-snug" style={{ color: "var(--muted)" }}>
+                        <div className="t-meta" style={{ color: "var(--muted)" }}>
                           越低越稳重，越高越有文采（推荐 0.75~0.9）
                         </div>
                       </label>
                       <label className="space-y-1">
-                        <span className="text-[11px] font-medium" style={{ color: "var(--text-2)" }}>
+                        <span className="t-note font-medium" style={{ color: "var(--text-2)" }}>
                           Top-P（选词范围）
                         </span>
                         <input
@@ -1125,14 +1125,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                               updatedAt: Date.now(),
                             })
                           }
-                          className="atelier-input w-full px-2.5 py-1.5 text-xs"
+                          className="atelier-input w-full px-2.5 py-1.5 t-body"
                         />
-                        <div className="text-[10px] leading-snug" style={{ color: "var(--muted)" }}>
+                        <div className="t-meta" style={{ color: "var(--muted)" }}>
                           限制只从最合理的词里挑，0.95 最自然，一般不用改
                         </div>
                       </label>
                       <label className="space-y-1">
-                        <span className="text-[11px] font-medium" style={{ color: "var(--text-2)" }}>
+                        <span className="t-note font-medium" style={{ color: "var(--text-2)" }}>
                           Max Tokens（回复长度上限）
                         </span>
                         <input
@@ -1148,9 +1148,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                               updatedAt: Date.now(),
                             })
                           }
-                          className="atelier-input w-full px-2.5 py-1.5 text-xs"
+                          className="atelier-input w-full px-2.5 py-1.5 t-body"
                         />
-                        <div className="text-[10px] leading-snug" style={{ color: "var(--muted)" }}>
+                        <div className="t-meta" style={{ color: "var(--muted)" }}>
                           单次最多写多长，默认 8192（约 5000 汉字），长篇四段式防截断
                         </div>
                       </label>
@@ -1165,11 +1165,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div>
-                          <div className="text-xs font-semibold flex items-center gap-1.5">
+                          <div className="t-body font-semibold flex items-center gap-1.5">
                             <ShieldCheck className="w-3.5 h-3.5" style={{ color: "var(--success)" }} />
                             <span>OpenRouter 纯净企业云节点锁定</span>
                           </div>
-                          <p className="text-[11px] mt-0.5" style={{ color: "var(--muted)" }}>
+                          <p className="t-note mt-0.5" style={{ color: "var(--muted)" }}>
                             自动注入{" "}
                             <code className="font-mono">
                               provider: &#123; only: [...], allow_fallbacks: false &#125;
@@ -1197,7 +1197,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             {currentPreset.openRouterProviders.map((prov) => (
                               <span
                                 key={prov}
-                                className="inline-flex items-center gap-1 text-[11px] px-2.5 py-1 rounded-full border"
+                                className="inline-flex items-center gap-1 t-meta-detail px-2.5 py-1 rounded-full border"
                                 style={{
                                   background: "var(--surface)",
                                   borderColor: "var(--border-strong)",
@@ -1226,7 +1226,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                               value={newProvider}
                               onChange={(e) => setNewProvider(e.target.value)}
                               placeholder="添加供应商名称，例如 Anthropic / Azure"
-                              className="atelier-input flex-1 px-2.5 py-1 text-xs"
+                              className="atelier-input flex-1 px-2.5 py-1 t-body"
                             />
                             <button
                               type="button"
@@ -1242,7 +1242,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                 }
                                 setNewProvider("");
                               }}
-                              className="atelier-btn px-2.5 py-1 text-xs"
+                              className="atelier-btn px-2.5 py-1 t-body"
                             >
                               添加
                             </button>
@@ -1259,11 +1259,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   >
                       <div className="flex items-center justify-between gap-2">
                         <div>
-                          <div className="text-xs font-semibold flex items-center gap-1.5">
+                          <div className="t-body font-semibold flex items-center gap-1.5">
                             <Zap className="w-3.5 h-3.5" style={{ color: "var(--accent)" }} />
                             <span>Prompt Caching 断点与防漂移</span>
                           </div>
-                          <div className="text-[11px]" style={{ color: "var(--muted)" }}>
+                          <div className="t-note" style={{ color: "var(--muted)" }}>
                             自动注入顶层 <code className="font-mono">cache_control</code>、粘性{" "}
                             <code className="font-mono">session_id</code> 与{" "}
                             <code className="font-mono">usage.include</code>，静态前缀防破坏
@@ -1305,8 +1305,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
                     <div className="flex items-center justify-between gap-2 pt-2 border-t" style={{ borderColor: "var(--border)" }}>
                       <div className="min-w-0 flex-1">
-                        <div className="text-xs font-semibold">思考深度（Thinking Effort）</div>
-                        <div className="text-[11px]" style={{ color: "var(--muted)" }}>
+                        <div className="t-body font-semibold">思考深度（Thinking Effort）</div>
+                        <div className="t-note" style={{ color: "var(--muted)" }}>
                           模型返回的 thinking / reasoning_content 自动折叠在回复顶部
                         </div>
                       </div>
@@ -1333,7 +1333,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     </div>
 
                     <label className="flex items-center justify-between gap-2 pt-2 border-t cursor-pointer" style={{ borderColor: "var(--border)" }}>
-                      <span className="text-xs">
+                      <span className="t-note">
                         允许 Claude 的 <code className="font-mono">&lt;thinking&gt;</code> 推理保持英文（仅强制最终正文输出简体中文）
                       </span>
                       <input
@@ -1373,11 +1373,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                               style={{ color: lowBal ? "#e05a3e" : "var(--accent)" }}
                             />
                             <div className="min-w-0">
-                              <div className="flex items-center gap-1.5 text-xs font-semibold">
+                              <div className="flex items-center gap-1.5 t-body font-semibold">
                                 <span>余额与一键充值</span>
                                 {currentBillingInfo && (
                                   <span
-                                    className="text-[10px] px-1.5 py-0.5 rounded-full font-normal"
+                                    className="t-meta px-1.5 py-0.5 rounded-full font-normal"
                                     style={{
                                       background: "var(--surface-2)",
                                       color: "var(--muted)",
@@ -1387,7 +1387,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                   </span>
                                 )}
                               </div>
-                              <div className="text-[11px] font-mono tabular-nums mt-0.5 flex items-center gap-1.5">
+                              <div className="t-meta-detail font-mono tabular-nums mt-0.5 flex items-center gap-1.5">
                                 {currentPresetIsOR ? (
                                   presetCredits !== null ? (
                                     <>
@@ -1404,12 +1404,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                           { compact: true }
                                         )}
                                       </span>
-                                      <span className="text-[10px]" style={{ color: "var(--muted)" }}>
+                                      <span className="t-meta" style={{ color: "var(--muted)" }}>
                                         (${presetCredits.remainingUsd.toFixed(2)})
                                       </span>
                                       {lowBal && (
                                         <span
-                                          className="text-[9.5px] px-1.5 py-0.5 rounded-full font-sans"
+                                          className="t-meta px-1.5 py-0.5 rounded-full font-sans"
                                           style={{
                                             background: "rgba(224, 90, 62, 0.14)",
                                             color: "#e05a3e",
@@ -1459,7 +1459,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                               target="_blank"
                               rel="noopener noreferrer"
                               data-settings-topup="true"
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium shrink-0 transition-colors hover:opacity-90"
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg t-body font-medium shrink-0 transition-colors hover:opacity-90"
                               style={{
                                 background: lowBal ? "#e05a3e" : "var(--accent-soft)",
                                 color: lowBal ? "#ffffff" : "var(--accent)",
@@ -1476,13 +1476,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
-                        <div className="text-xs font-semibold">费用显示与货币汇率</div>
-                        <div className="text-[11px]" style={{ color: "var(--muted)" }}>
+                        <div className="t-title">费用显示与货币汇率</div>
+                        <div className="t-note" style={{ color: "var(--muted)" }}>
                           OpenRouter 自动读取真实账单，其他节点按本地单价表估算（带 ~ 标识）
                         </div>
                       </div>
                       <div
-                        className="inline-flex p-0.5 rounded-lg border text-[11px] font-medium"
+                        className="inline-flex p-0.5 rounded-lg border t-meta-detail font-medium"
                         style={{ background: "var(--surface)", borderColor: "var(--border)" }}
                       >
                         {(
@@ -1511,9 +1511,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-2.5 text-xs">
+                    <div className="grid grid-cols-2 gap-2.5 t-note">
                       <label className="space-y-1">
-                        <span className="text-[11px]" style={{ color: "var(--muted)" }}>
+                        <span className="t-note" style={{ color: "var(--muted)" }}>
                           汇率：1 USD = ? EUR (€)
                         </span>
                         <input
@@ -1529,11 +1529,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                               },
                             })
                           }
-                          className="atelier-input w-full px-2.5 py-1.5 text-xs font-mono"
+                          className="atelier-input w-full px-2.5 py-1.5 t-body font-mono"
                         />
                       </label>
                       <label className="space-y-1">
-                        <span className="text-[11px]" style={{ color: "var(--muted)" }}>
+                        <span className="t-note" style={{ color: "var(--muted)" }}>
                           汇率：1 USD = ? CNY (¥)
                         </span>
                         <input
@@ -1549,7 +1549,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                               },
                             })
                           }
-                          className="atelier-input w-full px-2.5 py-1.5 text-xs font-mono"
+                          className="atelier-input w-full px-2.5 py-1.5 t-body font-mono"
                         />
                       </label>
                     </div>
@@ -1558,7 +1558,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       className="flex items-center justify-between gap-2 pt-2 border-t cursor-pointer"
                       style={{ borderColor: "var(--border)" }}
                     >
-                      <span className="text-xs">
+                      <span className="t-note">
                         在每条 AI 回复底部显示费用与缓存命中统计条
                       </span>
                       <input
@@ -1576,7 +1576,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         <button
                           type="button"
                           onClick={() => setShowPriceTable((v) => !v)}
-                          className="text-[11px] font-medium cursor-pointer hover:underline"
+                          className="t-body font-medium cursor-pointer hover:underline"
                           style={{ color: "var(--accent)" }}
                         >
                           {showPriceTable
@@ -1603,7 +1603,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                   ],
                                 })
                               }
-                              className="text-[11px] cursor-pointer"
+                              className="t-body cursor-pointer"
                               style={{ color: "var(--accent)" }}
                             >
                               + 添加
@@ -1616,7 +1616,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                 });
                                 onNotify("已恢复默认模型单价表。");
                               }}
-                              className="text-[11px] cursor-pointer"
+                              className="t-body cursor-pointer"
                               style={{ color: "var(--muted)" }}
                             >
                               重置默认
@@ -1628,7 +1628,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       {showPriceTable && (
                         <div className="space-y-1.5 max-h-52 overflow-y-auto pr-0.5">
                           <div
-                            className="grid grid-cols-12 gap-1 text-[10px] font-mono px-1"
+                            className="grid grid-cols-12 gap-1 t-meta px-1"
                             style={{ color: "var(--muted)" }}
                           >
                             <span className="col-span-4">模型关键字</span>
@@ -1640,7 +1640,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           {modelPriceTable.map((row) => (
                             <div
                               key={row.id}
-                              className="grid grid-cols-12 gap-1 items-center text-[11px] font-mono"
+                              className="grid grid-cols-12 gap-1 items-center t-meta-detail"
                             >
                               <input
                                 value={row.pattern}
@@ -1651,7 +1651,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                     ),
                                   })
                                 }
-                                className="atelier-input col-span-4 px-1.5 py-1 text-[11px]"
+                                className="atelier-input col-span-4 px-1.5 py-1 t-body"
                                 title={row.label}
                               />
                               <input
@@ -1668,7 +1668,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                     ),
                                   })
                                 }
-                                className="atelier-input col-span-2 px-1.5 py-1 text-[11px]"
+                                className="atelier-input col-span-2 px-1.5 py-1 t-body"
                               />
                               <input
                                 type="number"
@@ -1684,7 +1684,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                     ),
                                   })
                                 }
-                                className="atelier-input col-span-2 px-1.5 py-1 text-[11px]"
+                                className="atelier-input col-span-2 px-1.5 py-1 t-body"
                               />
                               <input
                                 type="number"
@@ -1700,7 +1700,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                                     ),
                                   })
                                 }
-                                className="atelier-input col-span-2 px-1.5 py-1 text-[11px]"
+                                className="atelier-input col-span-2 px-1.5 py-1 t-body"
                               />
                               <div className="col-span-2 flex justify-end">
                                 <button
@@ -1741,10 +1741,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               >
                 <div className="space-y-2 min-w-0">
                   <div>
-                    <div className="text-xs font-semibold">
+                    <div className="t-title">
                       自动中文翻译层 · 防套皮鉴兽小模型 & 分词器
                     </div>
-                    <div className="text-[11px] leading-snug" style={{ color: "var(--muted)" }}>
+                    <div className="t-note" style={{ color: "var(--muted)" }}>
                       自动将英文卡翻译为简体中文，并语义识别拦截人类猫耳/魔法少女等套皮卡
                     </div>
                   </div>
@@ -1778,7 +1778,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   />
                 </div>
 
-                <div className="flex flex-wrap gap-3.5 text-xs">
+                <div className="flex flex-wrap gap-3.5 t-note">
                   <label className="inline-flex items-start gap-2 cursor-pointer">
                     <input
                       type="checkbox"
@@ -1803,9 +1803,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   </label>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs pt-2 border-t" style={{ borderColor: "var(--border)" }}>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 t-note pt-2 border-t" style={{ borderColor: "var(--border)" }}>
                   <div className="space-y-1 min-w-0">
-                    <span className="text-[11px] font-medium block" style={{ color: "var(--text-2)" }}>
+                    <span className="t-note font-medium block" style={{ color: "var(--text-2)" }}>
                       广场画风审美标准
                     </span>
                     <AtelierSelect<"asian_kemono" | "all_furry">
@@ -1828,7 +1828,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     />
                   </div>
                   <div className="space-y-1 min-w-0">
-                    <span className="text-[11px] font-medium block" style={{ color: "var(--text-2)" }}>
+                    <span className="t-note font-medium block" style={{ color: "var(--text-2)" }}>
                       默认精致度门槛（防轻量无剧情小卡）
                     </span>
                     <AtelierSelect<"all" | "S" | "A" | "B">
@@ -1845,9 +1845,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs pt-1 border-t" style={{ borderColor: "var(--border)" }}>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 t-note pt-1 border-t" style={{ borderColor: "var(--border)" }}>
                   <label className="space-y-1 min-w-0">
-                    <span className="text-[11px] block" style={{ color: "var(--muted)" }}>
+                    <span className="t-note block" style={{ color: "var(--muted)" }}>
                       OpenRouter 轻量小模型 ID（约 $0.0001 / 批）
                     </span>
                     <input
@@ -1856,11 +1856,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         onUpdateSmallModelConfig({ openRouterSmallModel: e.target.value })
                       }
                       placeholder="google/gemini-3.8-flash"
-                      className="atelier-input w-full min-w-0 px-2.5 py-1.5 text-xs font-mono"
+                      className="atelier-input w-full min-w-0 px-2.5 py-1.5 t-body font-mono"
                     />
                   </label>
                   <div className="space-y-1 min-w-0">
-                    <span className="text-[11px] block" style={{ color: "var(--muted)" }}>
+                    <span className="t-note block" style={{ color: "var(--muted)" }}>
                       本机 Ollama 小模型（如 qwen3:4b · 可先运行 ollama pull）
                     </span>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 min-w-0">
@@ -1870,7 +1870,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           onUpdateSmallModelConfig({ localModel: e.target.value })
                         }
                         placeholder="qwen3:4b"
-                        className="atelier-input w-full min-w-0 px-2.5 py-1.5 text-xs font-mono"
+                        className="atelier-input w-full min-w-0 px-2.5 py-1.5 t-body font-mono"
                       />
                       <input
                         value={smallModelConfig.localBaseUrl}
@@ -1878,16 +1878,16 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           onUpdateSmallModelConfig({ localBaseUrl: e.target.value })
                         }
                         placeholder="http://127.0.0.1:11434/v1"
-                        className="atelier-input w-full min-w-0 px-2.5 py-1.5 text-xs font-mono"
+                        className="atelier-input w-full min-w-0 px-2.5 py-1.5 t-body font-mono"
                       />
                     </div>
                   </div>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 t-note">
                 <label className="space-y-1">
-                  <span className="text-[11px]" style={{ color: "var(--muted)" }}>
+                  <span className="t-note" style={{ color: "var(--muted)" }}>
                     最低 Token 门槛（低于此值在后端静默剔除）
                   </span>
                   <input
@@ -1901,11 +1901,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         minTokens: Math.max(0, Number(e.target.value) || 0),
                       })
                     }
-                    className="atelier-input w-full px-3 py-1.5 text-xs"
+                    className="atelier-input w-full px-3 py-1.5 t-body"
                   />
                 </label>
                 <label className="space-y-1">
-                  <span className="text-[11px]" style={{ color: "var(--muted)" }}>
+                  <span className="t-note" style={{ color: "var(--muted)" }}>
                     最低开场白字数门槛
                   </span>
                   <input
@@ -1919,12 +1919,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         minFirstMesLength: Math.max(0, Number(e.target.value) || 0),
                       })
                     }
-                    className="atelier-input w-full px-3 py-1.5 text-xs"
+                    className="atelier-input w-full px-3 py-1.5 t-body"
                   />
                 </label>
               </div>
 
-              <div className="flex flex-wrap gap-4 text-xs">
+              <div className="flex flex-wrap gap-4 t-note">
                 <label className="inline-flex items-center gap-2 cursor-pointer">
                   <input
                     type="checkbox"
@@ -1970,7 +1970,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
               {/* Optional Chub.ai Personal API Key to unlock gated 18+/NSFL catalog */}
               <div
-                className="p-3 rounded-xl border space-y-2 text-xs"
+                className="p-3 rounded-xl border space-y-2 t-note"
                 style={{ background: "var(--surface-2)", borderColor: "var(--border)" }}
               >
                 <div className="flex flex-wrap items-center justify-between gap-1.5">
@@ -1982,18 +1982,18 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       href="https://chub.ai/login"
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-0.5 text-[10.5px] font-medium hover:underline"
+                      className="inline-flex items-center gap-0.5 t-body font-medium hover:underline"
                       style={{ color: "var(--accent)" }}
                     >
                       <span>去 Chub 登录取 Key</span>
                       <ArrowUpRight className="w-3 h-3" />
                     </a>
-                    <span className="text-[10.5px]" style={{ color: "var(--muted)" }}>
+                    <span className="t-meta" style={{ color: "var(--muted)" }}>
                       · 当前：{contentRating === "18+_intense" ? "18+ 慎选" : contentRating}
                     </span>
                   </div>
                 </div>
-                <p className="text-[11px] leading-relaxed" style={{ color: "var(--muted)" }}>
+                <p className="t-note" style={{ color: "var(--muted)" }}>
                   Chub.ai 与 WyvernChat 对匿名访客会默认隐藏部分显式 18+ 卡；不填也能用 Pygmalion 成人池与 Bara 检索，填入免费 Chub 账号的 Key（CH-xxx）后可解锁 Chub 完整 18+ 成人兽人库。
                 </p>
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
@@ -2005,7 +2005,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       setFilterCfg({ ...filterCfg, chubApiKey: e.target.value });
                     }}
                     placeholder="可选：粘贴 Chub.ai 账号 API Key（CH-...），留空则走匿名模式"
-                    className="atelier-input flex-1 min-w-0 px-3 py-1.5 text-xs font-mono"
+                    className="atelier-input flex-1 min-w-0 px-3 py-1.5 t-body font-mono"
                   />
                   <button
                     type="button"
@@ -2023,14 +2023,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         setVerifyingChub(false);
                       }
                     }}
-                    className="atelier-btn px-3 py-1.5 text-xs shrink-0"
+                    className="atelier-btn px-3 py-1.5 t-body shrink-0"
                   >
                     {verifyingChub ? "正在验证…" : "测试并保存 Key"}
                   </button>
                 </div>
                 {chubVerifyMsg && (
                   <div
-                    className="text-[11px] leading-snug"
+                    className="t-note"
                     style={{ color: chubVerifyMsg.ok ? "var(--success)" : "var(--warn)" }}
                   >
                     {chubVerifyMsg.text}
@@ -2044,7 +2044,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 return (
                   <div className="space-y-2">
                     <div className="flex flex-wrap items-center justify-between gap-1">
-                      <span className="text-xs font-semibold">
+                      <span className="t-title">
                         18+ 防踩雷（避雷重口）清单（{avoidList.length} 个词条 · 18+ 生效，放行正常肉卡）
                       </span>
                       <button
@@ -2055,13 +2055,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             nsfwAvoidList: [...DEFAULT_LOCAL_NSFW_AVOID_LIST],
                           })
                         }
-                        className="text-[10.5px] cursor-pointer hover:underline"
+                        className="t-body cursor-pointer hover:underline"
                         style={{ color: "var(--accent)" }}
                       >
                         恢复默认避雷词
                       </button>
                     </div>
-                    <p className="text-[11px]" style={{ color: "var(--muted)" }}>
+                    <p className="t-note" style={{ color: "var(--muted)" }}>
                       切到 18+ 时放行所有正常亲密/肉向卡，仅屏蔽下方重口雷点；英文词条已自动附中文括号注释，觉得可以接受的直接点 × 去掉即可（切到 18+ 慎选则全放开）。
                     </p>
                     <div className="flex items-center gap-2">
@@ -2069,7 +2069,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         value={newAvoidWord}
                         onChange={(e) => setNewAvoidWord(e.target.value)}
                         placeholder="添加 18+ 避雷词（中文或英文，如 vore / 产卵）…"
-                        className="atelier-input flex-1 min-w-0 px-3 py-1.5 text-xs"
+                        className="atelier-input flex-1 min-w-0 px-3 py-1.5 t-body"
                       />
                       <button
                         type="button"
@@ -2084,7 +2084,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           }
                           setNewAvoidWord("");
                         }}
-                        className="atelier-btn px-3 py-1.5 text-xs shrink-0"
+                        className="atelier-btn px-3 py-1.5 t-body shrink-0"
                       >
                         添加避雷词
                       </button>
@@ -2096,7 +2096,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       {avoidList.map((w) => (
                         <span
                           key={w}
-                          className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full border"
+                          className="inline-flex items-center gap-1 t-meta-detail px-2 py-0.5 rounded-full border"
                           style={{ background: "var(--surface)", borderColor: "var(--border)" }}
                         >
                           {formatFilterTagWithZh(w)}
@@ -2121,7 +2121,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               })()}
 
               <div className="space-y-2">
-                <div className="text-xs font-semibold">
+                <div className="t-title">
                   12+/16+ 净网模式黑名单（{filterCfg.blacklist.length} 个词条 · 仅全年龄档生效，英文词已附中文解释）
                 </div>
                 <div className="flex items-center gap-2">
@@ -2129,7 +2129,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     value={newBanWord}
                     onChange={(e) => setNewBanWord(e.target.value)}
                     placeholder="添加屏蔽词（中文或英文）…"
-                    className="atelier-input flex-1 min-w-0 px-3 py-1.5 text-xs"
+                    className="atelier-input flex-1 min-w-0 px-3 py-1.5 t-body"
                   />
                   <button
                     type="button"
@@ -2144,7 +2144,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       }
                       setNewBanWord("");
                     }}
-                    className="atelier-btn px-3 py-1.5 text-xs shrink-0"
+                    className="atelier-btn px-3 py-1.5 t-body shrink-0"
                   >
                     添加词条
                   </button>
@@ -2156,7 +2156,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   {filterCfg.blacklist.map((w) => (
                     <span
                       key={w}
-                      className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full border"
+                      className="inline-flex items-center gap-1 t-meta-detail px-2 py-0.5 rounded-full border"
                       style={{ background: "var(--surface)", borderColor: "var(--border)" }}
                     >
                       {formatFilterTagWithZh(w)}
@@ -2182,7 +2182,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   type="button"
                   disabled={savingFilter}
                   onClick={() => handleSaveFilter(filterCfg)}
-                  className="atelier-btn atelier-btn-primary px-4 py-2 text-xs"
+                  className="atelier-btn atelier-btn-primary px-4 py-2 t-body"
                 >
                   <Check className="w-3.5 h-3.5" /> 保存到后端配置
                 </button>
@@ -2197,22 +2197,22 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 className="p-4 rounded-2xl border space-y-3"
                 style={{ background: "var(--surface-2)", borderColor: "var(--border)" }}
               >
-                <div className="text-xs font-semibold">完整 JSON 备份与迁移</div>
-                <p className="text-xs leading-relaxed" style={{ color: "var(--text-2)" }}>
+                <div className="t-title">完整 JSON 备份与迁移</div>
+                <p className="t-note" style={{ color: "var(--text-2)" }}>
                   将本机 IndexedDB 中的所有角色卡、内嵌立绘/头像 Blob、世界书、正则脚本、对话树分支、玩家身份卡与 API 预设打包为单一 JSON 文件，可随时一键跨设备无损恢复。
                 </p>
                 <div className="flex flex-wrap items-center gap-2.5">
                   <button
                     type="button"
                     onClick={handleExportBackup}
-                    className="atelier-btn atelier-btn-primary px-4 py-2 text-xs"
+                    className="atelier-btn atelier-btn-primary px-4 py-2 t-body"
                   >
                     <Download className="w-3.5 h-3.5" /> 导出完整 JSON 备份包
                   </button>
                   <button
                     type="button"
                     onClick={() => backupInputRef.current?.click()}
-                    className="atelier-btn px-4 py-2 text-xs"
+                    className="atelier-btn px-4 py-2 t-body"
                   >
                     <Upload className="w-3.5 h-3.5" /> 从备份包导入恢复
                   </button>
@@ -2231,7 +2231,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </div>
 
               <div
-                className="p-4 rounded-2xl border space-y-1.5 text-xs"
+                className="p-4 rounded-2xl border space-y-1.5 t-note"
                 style={{ background: "var(--surface-2)", borderColor: "var(--border)" }}
               >
                 <div className="font-semibold">局域网手机 / 平板访问说明</div>
@@ -2249,7 +2249,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             className="px-4 sm:px-5 py-3 border-t flex flex-col sm:flex-row sm:items-center justify-between gap-2 shrink-0"
             style={{ background: "var(--surface)", borderColor: "var(--border)" }}
           >
-            <div className="text-[11px] min-w-0 sm:flex-1 leading-snug">
+            <div className="t-note min-w-0 sm:flex-1">
               {submitStatus.kind === "ok" ? (
                 <span style={{ color: "var(--success)" }}>{submitStatus.text}</span>
               ) : submitStatus.kind === "warn" ? (
@@ -2265,7 +2265,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="atelier-btn px-3 py-2 text-xs"
+                className="atelier-btn px-3 py-2 t-body"
               >
                 {t("关闭", "Close")}
               </button>
@@ -2274,7 +2274,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 disabled={submittingApi}
                 onClick={handleSubmitAndVerifyApi}
                 data-submit-api-btn="true"
-                className="atelier-btn atelier-btn-primary px-4 py-2 text-xs"
+                className="atelier-btn atelier-btn-primary px-4 py-2 t-body"
               >
                 <Check className="w-3.5 h-3.5" />
                 <span>{submittingApi ? "正在验证连接…" : "保存并验证连接"}</span>

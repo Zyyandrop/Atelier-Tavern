@@ -674,7 +674,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
       <div
         data-preview-inline-editor="true"
         onClick={(e) => e.stopPropagation()}
-        className="mt-2.5 pt-2.5 border-t space-y-2.5 text-xs anim-tab-in"
+        className="mt-2.5 pt-2.5 border-t space-y-2.5 t-note anim-tab-in"
         style={{ borderColor: "var(--accent-border)" }}
       >
         {/* Editor Header */}
@@ -690,7 +690,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
               <button
                 type="button"
                 onClick={() => setTab(jumpTab)}
-                className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-md text-[10.5px] cursor-pointer"
+                className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-md t-body cursor-pointer"
                 style={{ background: "var(--surface)", color: "var(--text-2)" }}
                 title="切换到对应完整标签页编辑"
               >
@@ -704,7 +704,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
                 setPreviewEditKey(null);
                 setPreviewEditTarget(null);
               }}
-              className="px-2 py-0.5 rounded-md text-[10.5px] cursor-pointer"
+              className="px-2 py-0.5 rounded-md t-body cursor-pointer"
               style={{ background: "var(--surface)", color: "var(--muted)" }}
             >
               收起
@@ -716,7 +716,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
         {previewEditTarget.kind === "card_profile" &&
           groupParticipatingCards.length > 1 && (
             <div className="space-y-1">
-              <div className="text-[10px]" style={{ color: "var(--muted)" }}>
+              <div className="t-meta" style={{ color: "var(--muted)" }}>
                 选择要修改的群聊角色 / 世界卡：
               </div>
               <div className="flex flex-wrap gap-1">
@@ -736,7 +736,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
                           subMemoryId
                         );
                       }}
-                      className="px-2 py-0.5 rounded-lg border text-[10.5px] font-medium cursor-pointer"
+                      className="px-2 py-0.5 rounded-lg border t-body font-medium cursor-pointer"
                       style={{
                         background: active ? "var(--accent)" : "var(--surface)",
                         borderColor: active ? "transparent" : "var(--border)",
@@ -756,7 +756,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
           previewEditTarget.kind === "card_field") &&
           activeCardForEdit && (
             <div className="space-y-1">
-              <div className="text-[10px]" style={{ color: "var(--muted)" }}>
+              <div className="t-meta" style={{ color: "var(--muted)" }}>
                 点选要修改的角色卡具体栏目：
               </div>
               <div className="flex flex-wrap gap-1" data-preview-card-field-pills="true">
@@ -778,7 +778,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
                           subMemoryId
                         );
                       }}
-                      className="px-2 py-0.5 rounded-lg border text-[10.5px] font-medium cursor-pointer transition-colors"
+                      className="px-2 py-0.5 rounded-lg border t-body font-medium cursor-pointer transition-colors"
                       style={{
                         background: active ? "var(--accent)" : "var(--surface)",
                         borderColor: active ? "transparent" : "var(--border)",
@@ -797,7 +797,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
         {/* Sub-Selector 3: Lorebook Group Entry Pills */}
         {previewEditTarget.kind === "lorebook_group" && groupLbEntries.length > 1 && (
           <div className="space-y-1">
-            <div className="text-[10px]" style={{ color: "var(--muted)" }}>
+            <div className="t-meta" style={{ color: "var(--muted)" }}>
               该段合并了 {groupLbEntries.length} 条世界书，点选要修改的具体词条：
             </div>
             <div className="flex flex-wrap gap-1" data-preview-lorebook-group-pills="true">
@@ -817,7 +817,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
                         subMemoryId
                       );
                     }}
-                    className="px-2 py-0.5 rounded-lg border text-[10.5px] font-medium cursor-pointer"
+                    className="px-2 py-0.5 rounded-lg border t-body font-medium cursor-pointer"
                     style={{
                       background: active ? "var(--accent)" : "var(--surface)",
                       borderColor: active ? "transparent" : "var(--border)",
@@ -851,7 +851,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
                       ch.id
                     );
                   }}
-                  className="px-2 py-0.5 rounded-lg border text-[10.5px] font-medium cursor-pointer"
+                  className="px-2 py-0.5 rounded-lg border t-body font-medium cursor-pointer"
                   style={{
                     background: active ? "var(--accent)" : "var(--surface)",
                     borderColor: active ? "transparent" : "var(--border)",
@@ -884,7 +884,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
                       anc.id
                     );
                   }}
-                  className="px-2 py-0.5 rounded-lg border text-[10.5px] font-medium cursor-pointer max-w-[160px] truncate"
+                  className="px-2 py-0.5 rounded-lg border t-body font-medium cursor-pointer max-w-[160px] truncate"
                   style={{
                     background: active ? "var(--accent)" : "var(--surface)",
                     borderColor: active ? "transparent" : "var(--border)",
@@ -907,13 +907,13 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
             value={draftTitle}
             onChange={(e) => setDraftTitle(e.target.value)}
             placeholder="标题 / 名称"
-            className="atelier-input w-full px-2.5 py-1 text-xs font-semibold"
+            className="atelier-input w-full px-2.5 py-1 t-body font-semibold"
           />
         )}
 
         {/* 1. Direct Manual Edit Textarea */}
         <div className="space-y-1">
-          <div className="flex items-center justify-between text-[10.5px]">
+          <div className="flex items-center justify-between t-meta">
             <span className="font-medium" style={{ color: "var(--text-2)" }}>
               ① 直接手动修改（或下方让 AI 帮你改）：
             </span>
@@ -927,7 +927,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
             value={draftText}
             onChange={(e) => setDraftText(e.target.value)}
             placeholder="在此直接编辑该段内容…"
-            className="atelier-input w-full p-2.5 text-xs leading-relaxed"
+            className="atelier-input w-full p-2.5 t-body"
           />
         </div>
 
@@ -937,7 +937,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
           style={{ background: "var(--surface)", borderColor: "var(--border)" }}
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-semibold flex items-center gap-1" style={{ color: "var(--accent)" }}>
+            <span className="t-note font-semibold flex items-center gap-1" style={{ color: "var(--accent)" }}>
               <Wand2 className="w-3.5 h-3.5" />
               <span>② 让 AI 帮你改不满意的地方</span>
             </span>
@@ -949,7 +949,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
                   setPreAiText(null);
                   onNotify("已撤销刚才的 AI 改写，恢复改写前文本。");
                 }}
-                className="inline-flex items-center gap-1 text-[10.5px] cursor-pointer hover:underline"
+                className="inline-flex items-center gap-1 t-body cursor-pointer hover:underline"
                 style={{ color: "var(--warn)" }}
               >
                 <RotateCcw className="w-3 h-3" /> 撤销 AI 改写
@@ -965,7 +965,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
                 type="button"
                 disabled={aiRewriting}
                 onClick={() => handleRunPreviewAiRewrite(chip)}
-                className="px-2 py-0.5 rounded-lg border text-[10px] cursor-pointer hover:border-[var(--accent)] transition-colors disabled:opacity-45"
+                className="px-2 py-0.5 rounded-lg border t-body cursor-pointer hover:border-[var(--accent)] transition-colors disabled:opacity-45"
                 style={{
                   background: "var(--surface-2)",
                   borderColor: "var(--border)",
@@ -992,13 +992,13 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
                 }
               }}
               placeholder="输入哪里不满意、想怎么改（如：把性格改得更傲娇 / 加一条护短习惯）…"
-              className="atelier-input flex-1 px-2.5 py-1.5 text-xs"
+              className="atelier-input flex-1 px-2.5 py-1.5 t-body"
             />
             {aiRewriting ? (
               <button
                 type="button"
                 onClick={() => rewriteAbortRef.current?.abort()}
-                className="atelier-btn px-2.5 py-1.5 text-[11px] shrink-0"
+                className="atelier-btn px-2.5 py-1.5 t-body shrink-0"
                 style={{
                   background: "rgba(225,29,72,0.12)",
                   borderColor: "rgba(225,29,72,0.3)",
@@ -1013,7 +1013,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
                 data-preview-ai-run-btn="true"
                 disabled={!aiInstruction.trim()}
                 onClick={() => handleRunPreviewAiRewrite()}
-                className="atelier-btn atelier-btn-primary px-3 py-1.5 text-[11px] shrink-0 disabled:opacity-45"
+                className="atelier-btn atelier-btn-primary px-3 py-1.5 t-body shrink-0 disabled:opacity-45"
               >
                 <Wand2 className="w-3 h-3" /> AI 帮改
               </button>
@@ -1021,14 +1021,14 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
           </div>
 
           {aiRewriting && (
-            <div className="flex items-center gap-1.5 text-[10.5px]" style={{ color: "var(--accent)" }}>
+            <div className="flex items-center gap-1.5 t-meta" style={{ color: "var(--accent)" }}>
               <Loader2 className="w-3 h-3 animate-spin shrink-0" />
               <span>AI 正在按你的要求局部改写（实时更新上方文本框）…</span>
             </div>
           )}
 
           {aiRewriteError && (
-            <div className="text-[11px]" style={{ color: "var(--danger)" }}>
+            <div className="t-note" style={{ color: "var(--danger)" }}>
               {aiRewriteError}
             </div>
           )}
@@ -1052,7 +1052,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
               setDraftText(originalText);
               setPreAiText(null);
             }}
-            className="atelier-btn px-2.5 py-1.5 text-[11px] disabled:opacity-40"
+            className="atelier-btn px-2.5 py-1.5 t-body disabled:opacity-40"
           >
             <RotateCcw className="w-3 h-3" /> 恢复原内容
           </button>
@@ -1061,7 +1061,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
             data-preview-save-btn="true"
             disabled={aiRewriting}
             onClick={handleSavePreviewEdit}
-            className="atelier-btn atelier-btn-primary px-3.5 py-1.5 text-[11.5px]"
+            className="atelier-btn atelier-btn-primary px-3.5 py-1.5 t-body"
           >
             <Save className="w-3.5 h-3.5" /> 保存修改并刷新预览
           </button>
@@ -1083,7 +1083,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
         className="px-3.5 py-3 border-b flex items-center justify-between shrink-0"
         style={{ borderColor: "var(--border)" }}
       >
-        <div className="text-xs font-semibold tracking-wide">设定与引擎工作台</div>
+        <div className="t-title tracking-wide">设定与引擎工作台</div>
         <button
           type="button"
           onClick={onClose}
@@ -1105,7 +1105,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
             type="button"
             data-inspector-tab={t.id}
             onClick={() => setTab(t.id)}
-            className="flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-lg text-[10px] font-medium cursor-pointer transition-colors"
+            className="flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-lg t-body font-medium cursor-pointer transition-colors"
             style={{
               background: tab === t.id ? "var(--accent-soft)" : "transparent",
               color: tab === t.id ? "var(--accent)" : "var(--text-2)",
@@ -1150,11 +1150,11 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
                   }}
                 >
                   <div className="min-w-0">
-                    <div className="text-xs font-semibold flex items-center gap-1.5">
+                    <div className="t-title flex items-center gap-1.5">
                       <Languages className="w-3.5 h-3.5" style={{ color: "var(--accent)" }} />
                       <span>英文底卡 + 简体中文输出</span>
                     </div>
-                    <p className="text-[11px] mt-1 leading-relaxed" style={{ color: "var(--text-2)" }}>
+                    <p className="t-note mt-1" style={{ color: "var(--text-2)" }}>
                       完整保留英文设定、世界书与状态标签协议，仅强制正文输出地道简体中文（去翻译腔、去总结腔）。
                     </p>
                   </div>
@@ -1176,7 +1176,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
               {cardSealed ? (
                 <div
                   data-inspector-sealed-card="true"
-                  className="p-3.5 rounded-xl border space-y-2.5 text-xs"
+                  className="p-3.5 rounded-xl border space-y-2.5 t-note"
                   style={{
                     background: "var(--surface-2)",
                     borderColor: "var(--accent-border)",
@@ -1186,14 +1186,14 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
                     <Lock className="w-4 h-4" />
                     <span>Lv.1 作者保护卡 · 仅限本地游玩</span>
                   </div>
-                  <div className="font-semibold text-sm">{card.name}</div>
+                  <div className="t-card-title">{card.name}</div>
                   {card.tagline && (
-                    <p className="text-[11.5px] leading-relaxed" style={{ color: "var(--text-2)" }}>
+                    <p className="t-note" style={{ color: "var(--text-2)" }}>
                       {card.tagline}
                     </p>
                   )}
                   <div
-                    className="p-2.5 rounded-lg text-[11px] leading-relaxed space-y-1"
+                    className="p-2.5 rounded-lg t-note space-y-1"
                     style={{ background: "var(--surface)", color: "var(--text-2)" }}
                   >
                     <div>
@@ -1210,7 +1210,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
                       {card.tags.map((t) => (
                         <span
                           key={t}
-                          className="px-2 py-0.5 rounded-full text-[10px]"
+                          className="px-2 py-0.5 rounded-full t-meta"
                           style={{ background: "var(--surface)", color: "var(--muted)" }}
                         >
                           #{t}
@@ -1226,21 +1226,21 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
                     <button
                       type="button"
                       onClick={() => onExportPng(card.id)}
-                      className="flex-1 atelier-btn py-1.5 text-xs"
+                      className="flex-1 atelier-btn py-1.5 t-body"
                     >
                       <ImageIcon className="w-3.5 h-3.5" /> 导出 PNG 原卡
                     </button>
                     <button
                       type="button"
                       onClick={() => onExportJson(card.id)}
-                      className="flex-1 atelier-btn py-1.5 text-xs"
+                      className="flex-1 atelier-btn py-1.5 t-body"
                     >
                       <FileJson className="w-3.5 h-3.5" /> 导出 V3 JSON
                     </button>
                   </div>
 
               <label className="block space-y-1">
-                <span className="text-[11px] font-medium" style={{ color: "var(--muted)" }}>
+                <span className="t-note font-medium" style={{ color: "var(--muted)" }}>
                   角色名称
                 </span>
                 <input
@@ -1248,12 +1248,12 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
                   onChange={(e) =>
                     onUpdateCard({ ...card, name: e.target.value, updatedAt: Date.now() })
                   }
-                  className="atelier-input w-full px-3 py-1.5 text-xs"
+                  className="atelier-input w-full px-3 py-1.5 t-body"
                 />
               </label>
 
               <label className="block space-y-1">
-                <span className="text-[11px] font-medium" style={{ color: "var(--muted)" }}>
+                <span className="t-note font-medium" style={{ color: "var(--muted)" }}>
                   角色设定 (Description)
                 </span>
                 <textarea
@@ -1262,12 +1262,12 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
                   onChange={(e) =>
                     onUpdateCard({ ...card, description: e.target.value, updatedAt: Date.now() })
                   }
-                  className="atelier-input w-full p-2.5 text-xs leading-relaxed"
+                  className="atelier-input w-full p-2.5 t-body"
                 />
               </label>
 
               <label className="block space-y-1">
-                <span className="text-[11px] font-medium" style={{ color: "var(--muted)" }}>
+                <span className="t-note font-medium" style={{ color: "var(--muted)" }}>
                   场景与世界观 (Scenario)
                 </span>
                 <textarea
@@ -1276,12 +1276,12 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
                   onChange={(e) =>
                     onUpdateCard({ ...card, scenario: e.target.value, updatedAt: Date.now() })
                   }
-                  className="atelier-input w-full p-2.5 text-xs leading-relaxed"
+                  className="atelier-input w-full p-2.5 t-body"
                 />
               </label>
 
               <label className="block space-y-1">
-                <span className="text-[11px] font-medium" style={{ color: "var(--muted)" }}>
+                <span className="t-note font-medium" style={{ color: "var(--muted)" }}>
                   卡片系统指令 (System Prompt)
                 </span>
                 <textarea
@@ -1290,21 +1290,21 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
                   onChange={(e) =>
                     onUpdateCard({ ...card, systemPrompt: e.target.value, updatedAt: Date.now() })
                   }
-                  className="atelier-input w-full p-2.5 text-xs leading-relaxed"
+                  className="atelier-input w-full p-2.5 t-body"
                 />
               </label>
 
               {/* First Message + AI Chinese Translation */}
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-medium" style={{ color: "var(--muted)" }}>
+                  <span className="t-note font-medium" style={{ color: "var(--muted)" }}>
                     主开场白 (First Message)
                   </span>
                   <button
                     type="button"
                     disabled={translatingIdx !== null || !card.firstMes.trim()}
                     onClick={() => handleTranslateGreeting(card.firstMes, -1)}
-                    className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-md cursor-pointer disabled:opacity-45"
+                    className="inline-flex items-center gap-1 t-body px-2 py-0.5 rounded-md cursor-pointer disabled:opacity-45"
                     style={{ background: "var(--accent-soft)", color: "var(--accent)" }}
                   >
                     {translatingIdx === -1 ? (
@@ -1321,7 +1321,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
                   onChange={(e) =>
                     onUpdateCard({ ...card, firstMes: e.target.value, updatedAt: Date.now() })
                   }
-                  className="atelier-input w-full p-2.5 text-xs leading-relaxed"
+                  className="atelier-input w-full p-2.5 t-body"
                 />
                 {lastGreetingTranslateUsage && (
                   <AiUsageBadge
@@ -1336,7 +1336,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
               {/* Alternate Greetings */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-medium" style={{ color: "var(--muted)" }}>
+                  <span className="t-note font-medium" style={{ color: "var(--muted)" }}>
                     备选开场白 ({card.alternateGreetings.length})
                   </span>
                   <button
@@ -1348,7 +1348,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
                         updatedAt: Date.now(),
                       })
                     }
-                    className="inline-flex items-center gap-1 text-[11px] cursor-pointer"
+                    className="inline-flex items-center gap-1 t-body cursor-pointer"
                     style={{ color: "var(--accent)" }}
                   >
                     <Plus className="w-3 h-3" /> 新增分支
@@ -1360,7 +1360,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
                     className="p-2.5 rounded-xl border space-y-1.5"
                     style={{ background: "var(--surface-2)", borderColor: "var(--border)" }}
                   >
-                    <div className="flex items-center justify-between text-[11px]">
+                    <div className="flex items-center justify-between t-note">
                       <span style={{ color: "var(--muted)" }}>分支 #{idx + 1}</span>
                       <div className="flex items-center gap-2">
                         <button
@@ -1406,7 +1406,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
                           updatedAt: Date.now(),
                         });
                       }}
-                      className="atelier-input w-full p-2 text-xs leading-relaxed"
+                      className="atelier-input w-full p-2 t-body"
                     />
                   </div>
                 ))}
@@ -1414,18 +1414,18 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
 
                   {card.assets.length > 0 && (
                     <div className="space-y-1">
-                      <span className="text-[11px] font-medium" style={{ color: "var(--muted)" }}>
+                      <span className="t-note font-medium" style={{ color: "var(--muted)" }}>
                         内嵌资源清单 ({card.assets.length})
                       </span>
                       <div className="space-y-1">
                         {card.assets.map((a) => (
                           <div
                             key={a.assetId}
-                            className="text-[11px] px-2.5 py-1.5 rounded-lg flex items-center justify-between"
+                            className="t-note px-2.5 py-1.5 rounded-lg flex items-center justify-between"
                             style={{ background: "var(--surface-2)", color: "var(--text-2)" }}
                           >
                             <span className="truncate font-mono">{a.uri}</span>
-                            <span className="text-[10px] uppercase shrink-0 ml-2" style={{ color: "var(--muted)" }}>
+                            <span className="t-meta uppercase shrink-0 ml-2" style={{ color: "var(--muted)" }}>
                               {a.type}
                             </span>
                           </div>
@@ -1437,7 +1437,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
               )}
             </div>
           ) : (
-            <div className="text-xs text-center py-8" style={{ color: "var(--muted)" }}>
+            <div className="t-note text-center py-8" style={{ color: "var(--muted)" }}>
               当前未打开角色卡
             </div>
           ))}
@@ -1447,7 +1447,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
           <div className="space-y-3">
             <div className="flex items-center justify-between gap-2">
               <div
-                className="inline-flex p-0.5 rounded-lg text-[11px]"
+                className="inline-flex p-0.5 rounded-lg t-meta-detail"
                 style={{ background: "var(--surface-2)" }}
               >
                 <button
@@ -1497,7 +1497,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
                       updatedAt: Date.now(),
                     })
                   }
-                  className="atelier-btn atelier-btn-primary px-2.5 py-1 text-xs"
+                  className="atelier-btn atelier-btn-primary px-2.5 py-1 t-body"
                 >
                   <Plus className="w-3.5 h-3.5" /> 新增条目
                 </button>
@@ -1507,19 +1507,19 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
             {loreScope === "card" && cardSealed ? (
               <div
                 data-inspector-sealed-lorebook="true"
-                className="p-3.5 rounded-xl border text-xs space-y-2 leading-relaxed"
+                className="p-3.5 rounded-xl border t-note space-y-2"
                 style={{ background: "var(--surface-2)", borderColor: "var(--accent-border)" }}
               >
                 <div className="font-semibold flex items-center gap-1.5" style={{ color: "var(--accent)" }}>
                   <Lock className="w-3.5 h-3.5" />
                   <span>角色世界书已加密保护（共 {card?.protection?.sealedLorebookCount || 0} 条）</span>
                 </div>
-                <p className="text-[11px]" style={{ color: "var(--text-2)" }}>
+                <p className="t-note" style={{ color: "var(--text-2)" }}>
                   本卡绑定的世界书词条均已由作者加密封包，游玩时会自动按蓝灯/绿灯关键词触发，无法查看或修改正文。你仍可切换到上方「全局世界书」管理自己的通用词条。
                 </p>
               </div>
             ) : visibleLorebooks.length === 0 ? (
-              <div className="text-xs text-center py-8" style={{ color: "var(--muted)" }}>
+              <div className="t-note text-center py-8" style={{ color: "var(--muted)" }}>
                 暂无条目，点击右上角新增
               </div>
             ) : (
@@ -1555,7 +1555,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
                         onChange={(e) =>
                           onSaveLorebook({ ...entry, title: e.target.value, updatedAt: Date.now() })
                         }
-                        className="bg-transparent text-xs font-semibold outline-none flex-1 min-w-0"
+                        className="bg-transparent t-body font-semibold outline-none flex-1 min-w-0"
                       />
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
@@ -1584,7 +1584,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
 
                   {entry.mode === "keyword" && (
                     <div className="space-y-1">
-                      <div className="flex items-center justify-between text-[10.5px]" style={{ color: "var(--muted)" }}>
+                      <div className="flex items-center justify-between t-meta" style={{ color: "var(--muted)" }}>
                         <span>触发词（逗号分隔）</span>
                         <label className="inline-flex items-center gap-1 cursor-pointer">
                           <input
@@ -1613,7 +1613,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
                             updatedAt: Date.now(),
                           })
                         }
-                        className="atelier-input w-full px-2.5 py-1 text-xs"
+                        className="atelier-input w-full px-2.5 py-1 t-body"
                       />
                     </div>
                   )}
@@ -1625,10 +1625,10 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
                       onSaveLorebook({ ...entry, content: e.target.value, updatedAt: Date.now() })
                     }
                     placeholder="世界书设定正文…"
-                    className="atelier-input w-full p-2 text-xs leading-relaxed"
+                    className="atelier-input w-full p-2 t-body"
                   />
 
-                  <div className="grid grid-cols-2 gap-2 text-[11px]">
+                  <div className="grid grid-cols-2 gap-2 t-note">
                     <label className="space-y-0.5">
                       <span style={{ color: "var(--muted)" }}>插入位置</span>
                       <select
@@ -1640,7 +1640,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
                             updatedAt: Date.now(),
                           })
                         }
-                        className="atelier-input w-full px-2 py-1 text-[11px]"
+                        className="atelier-input w-full px-2 py-1 t-body"
                       >
                         <option value="before_char">角色设定前</option>
                         <option value="after_char">角色设定后</option>
@@ -1659,7 +1659,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
                             updatedAt: Date.now(),
                           })
                         }
-                        className="atelier-input w-full px-2 py-1 text-[11px]"
+                        className="atelier-input w-full px-2 py-1 t-body"
                       />
                     </label>
                     <label className="space-y-0.5">
@@ -1676,7 +1676,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
                             updatedAt: Date.now(),
                           })
                         }
-                        className="atelier-input w-full px-2 py-1 text-[11px]"
+                        className="atelier-input w-full px-2 py-1 t-body"
                       />
                     </label>
                     {entry.position === "at_depth" ? (
@@ -1694,7 +1694,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
                               updatedAt: Date.now(),
                             })
                           }
-                          className="atelier-input w-full px-2 py-1 text-[11px]"
+                          className="atelier-input w-full px-2 py-1 t-body"
                         />
                       </label>
                     ) : (
@@ -1712,7 +1712,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
                                 updatedAt: Date.now(),
                               })
                             }
-                            className="atelier-input w-full px-1.5 py-1 text-[11px]"
+                            className="atelier-input w-full px-1.5 py-1 t-body"
                           />
                         </label>
                         <label className="space-y-0.5">
@@ -1728,7 +1728,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
                                 updatedAt: Date.now(),
                               })
                             }
-                            className="atelier-input w-full px-1.5 py-1 text-[11px]"
+                            className="atelier-input w-full px-1.5 py-1 t-body"
                           />
                         </label>
                       </div>
@@ -1745,7 +1745,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
           <div className="space-y-3">
             <div className="flex items-center justify-between gap-2">
               <div
-                className="inline-flex p-0.5 rounded-lg text-[11px]"
+                className="inline-flex p-0.5 rounded-lg t-meta-detail"
                 style={{ background: "var(--surface-2)" }}
               >
                 <button
@@ -1788,7 +1788,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
                       order: visibleRegex.length * 10,
                     })
                   }
-                  className="atelier-btn atelier-btn-primary px-2.5 py-1 text-xs"
+                  className="atelier-btn atelier-btn-primary px-2.5 py-1 t-body"
                 >
                   <Plus className="w-3.5 h-3.5" /> 新增正则
                 </button>
@@ -1798,19 +1798,19 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
             {regexScope === "card" && cardSealed ? (
               <div
                 data-inspector-sealed-regex="true"
-                className="p-3.5 rounded-xl border text-xs space-y-2 leading-relaxed"
+                className="p-3.5 rounded-xl border t-note space-y-2"
                 style={{ background: "var(--surface-2)", borderColor: "var(--accent-border)" }}
               >
                 <div className="font-semibold flex items-center gap-1.5" style={{ color: "var(--accent)" }}>
                   <Lock className="w-3.5 h-3.5" />
                   <span>卡片局部正则已加密保护（共 {card?.protection?.sealedRegexCount || 0} 条）</span>
                 </div>
-                <p className="text-[11px]" style={{ color: "var(--text-2)" }}>
+                <p className="t-note" style={{ color: "var(--text-2)" }}>
                   本卡附带的显示与渲染正则会在游玩时于内存自动生效，无法查看或修改源码。你仍可切换到上方「全局正则」管理自己的通用脚本。
                 </p>
               </div>
             ) : visibleRegex.length === 0 ? (
-              <div className="text-xs text-center py-8" style={{ color: "var(--muted)" }}>
+              <div className="t-note text-center py-8" style={{ color: "var(--muted)" }}>
                 暂无正则脚本（导入 .charx 时 Risu customScripts 会自动映射至此）
               </div>
             ) : (
@@ -1824,7 +1824,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
                     <input
                       value={script.name}
                       onChange={(e) => onSaveRegex({ ...script, name: e.target.value })}
-                      className="bg-transparent text-xs font-semibold outline-none flex-1 min-w-0"
+                      className="bg-transparent t-body font-semibold outline-none flex-1 min-w-0"
                     />
                     <div className="flex items-center gap-1.5">
                       <input
@@ -1848,13 +1848,13 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
                       value={script.pattern}
                       onChange={(e) => onSaveRegex({ ...script, pattern: e.target.value })}
                       placeholder="匹配正则"
-                      className="atelier-input col-span-3 px-2 py-1 text-xs font-mono"
+                      className="atelier-input col-span-3 px-2 py-1 t-body font-mono"
                     />
                     <input
                       value={script.flags}
                       onChange={(e) => onSaveRegex({ ...script, flags: e.target.value })}
                       placeholder="flags"
-                      className="atelier-input px-2 py-1 text-xs font-mono"
+                      className="atelier-input px-2 py-1 t-body font-mono"
                     />
                   </div>
                   <textarea
@@ -1862,9 +1862,9 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
                     value={script.replacement}
                     onChange={(e) => onSaveRegex({ ...script, replacement: e.target.value })}
                     placeholder="替换为…"
-                    className="atelier-input w-full p-2 text-xs font-mono"
+                    className="atelier-input w-full p-2 t-body"
                   />
-                  <div className="flex items-center justify-between gap-2 text-[11px]">
+                  <div className="flex items-center justify-between gap-2 t-note">
                     <select
                       value={script.scope}
                       onChange={(e) =>
@@ -1873,7 +1873,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
                           scope: e.target.value as RegexScript["scope"],
                         })
                       }
-                      className="atelier-input px-2 py-1 text-[11px]"
+                      className="atelier-input px-2 py-1 t-body"
                     >
                       <option value="display">仅前端展示</option>
                       <option value="prompt">仅发往模型 Prompt</option>
@@ -1918,11 +1918,11 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
               }}
             >
               <div>
-                <div className="text-xs font-semibold flex items-center gap-1.5">
+                <div className="t-title flex items-center gap-1.5">
                   <Shield className="w-3.5 h-3.5" style={{ color: "var(--success)" }} />
                   <span>隐藏设定与人称边界隔离</span>
                 </div>
-                <p className="text-[11px] mt-1 leading-relaxed" style={{ color: "var(--text-2)" }}>
+                <p className="t-note mt-1" style={{ color: "var(--text-2)" }}>
                   硬约束模型：严禁在正文泄漏隐藏状态区块内容，严禁将玩家身份卡（Persona）设定套用到随机 NPC 身上。
                 </p>
               </div>
@@ -1940,7 +1940,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
               />
             </div>
 
-            <div className="text-[11px]" style={{ color: "var(--muted)" }}>
+            <div className="t-note" style={{ color: "var(--muted)" }}>
               支持拖拽或点击箭头调整发往模型的提示词顺序：
             </div>
 
@@ -1972,7 +1972,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
                         }
                         className="accent-[var(--accent)] cursor-pointer"
                       />
-                      <span className="text-xs font-medium truncate">{block.label}</span>
+                      <span className="t-note font-medium truncate">{block.label}</span>
                     </div>
                     <div className="flex items-center gap-0.5 shrink-0">
                       <button
@@ -1999,7 +1999,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
                     block.kind === "authors_note") && (
                     <div className="space-y-1.5">
                       {block.kind === "authors_note" && (
-                        <div className="flex items-center gap-2 text-[11px]">
+                        <div className="flex items-center gap-2 t-note">
                           <span style={{ color: "var(--muted)" }}>深度 @D</span>
                           <input
                             type="number"
@@ -2011,7 +2011,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
                                 depth: Math.max(0, Number(e.target.value) || 0),
                               })
                             }
-                            className="atelier-input w-16 px-2 py-0.5 text-xs"
+                            className="atelier-input w-16 px-2 py-0.5 t-body"
                           />
                         </div>
                       )}
@@ -2021,7 +2021,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
                         onChange={(e) =>
                           updatePromptBlock(block.id, { content: e.target.value })
                         }
-                        className="atelier-input w-full p-2 text-xs leading-relaxed"
+                        className="atelier-input w-full p-2 t-body"
                       />
                     </div>
                   )}
@@ -2035,7 +2035,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
         {tab === "persona" && (
           <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-medium" style={{ color: "var(--text-2)" }}>
+              <span className="t-note font-medium" style={{ color: "var(--text-2)" }}>
                 玩家身份卡（Persona）
               </span>
               <div className="flex items-center gap-1.5">
@@ -2043,7 +2043,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
                   type="button"
                   data-inspector-persona-ai-btn="true"
                   onClick={() => setPersonaAiOpen((v) => !v)}
-                  className="atelier-btn px-2.5 py-1 text-xs"
+                  className="atelier-btn px-2.5 py-1 t-body"
                   style={{
                     background: personaAiOpen ? "var(--accent)" : "var(--accent-soft)",
                     borderColor: "var(--accent-border)",
@@ -2065,7 +2065,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
                     onSavePersona(next);
                     onSelectPersona(next.id);
                   }}
-                  className="atelier-btn atelier-btn-primary px-2.5 py-1 text-xs"
+                  className="atelier-btn atelier-btn-primary px-2.5 py-1 t-body"
                 >
                   <Plus className="w-3.5 h-3.5" /> 新建身份
                 </button>
@@ -2106,14 +2106,14 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
                       onChange={(e) =>
                         onSavePersona({ ...p, name: e.target.value, updatedAt: Date.now() })
                       }
-                      className="bg-transparent text-xs font-semibold outline-none flex-1 min-w-0"
+                      className="bg-transparent t-body font-semibold outline-none flex-1 min-w-0"
                     />
                     <div className="flex items-center gap-1.5 shrink-0">
                       {!active && (
                         <button
                           type="button"
                           onClick={() => onSelectPersona(p.id)}
-                          className="text-[11px] px-2 py-0.5 rounded-md cursor-pointer"
+                          className="t-body px-2 py-0.5 rounded-md cursor-pointer"
                           style={{ background: "var(--surface)", color: "var(--accent)" }}
                         >
                           设为当前
@@ -2121,7 +2121,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
                       )}
                       {active && (
                         <span
-                          className="text-[10px] px-1.5 py-0.5 rounded-full font-medium"
+                          className="t-meta px-1.5 py-0.5 rounded-full font-medium"
                           style={{ background: "var(--accent)", color: "#fff" }}
                         >
                           使用中
@@ -2145,7 +2145,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
                       onSavePersona({ ...p, species: e.target.value, updatedAt: Date.now() })
                     }
                     placeholder="兽人种族 / 外观简述（可选，如 银灰狼兽人）"
-                    className="atelier-input w-full px-2 py-1 text-[11px]"
+                    className="atelier-input w-full px-2 py-1 t-body"
                   />
                   <textarea
                     rows={4}
@@ -2154,7 +2154,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
                       onSavePersona({ ...p, description: e.target.value, updatedAt: Date.now() })
                     }
                     placeholder="填写你的自设外貌、性格、口癖与背景，或点上方「AI 辅助生成」自动创建…"
-                    className="atelier-input w-full p-2 text-xs leading-relaxed"
+                    className="atelier-input w-full p-2 t-body"
                   />
                 </div>
               );
@@ -2169,7 +2169,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
               {cardSealed && (
                 <div
                   data-inspector-sealed-preview-banner="true"
-                  className="p-2.5 rounded-xl border text-[11px] flex items-center gap-2"
+                  className="p-2.5 rounded-xl border t-note flex items-center gap-2"
                   style={{
                     background: "var(--accent-soft)",
                     borderColor: "var(--accent-border)",
@@ -2183,21 +2183,21 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
                 </div>
               )}
               <div
-                className="p-3 rounded-xl border flex items-center justify-between text-xs"
+                className="p-3 rounded-xl border flex items-center justify-between t-note"
                 style={{ background: "var(--surface-2)", borderColor: "var(--border)" }}
               >
                 <div>
                   <div className="font-semibold">本轮上下文估算</div>
-                  <div className="text-[11px]" style={{ color: "var(--muted)" }}>
+                  <div className="t-note" style={{ color: "var(--muted)" }}>
                     共 {contextPreview.messages.length} 段消息 · 命中{" "}
                     {contextPreview.triggeredLorebook.length} 条世界书
                   </div>
                 </div>
                 <div className="text-right">
-                  <div className="text-sm font-bold tabular-nums" style={{ color: "var(--accent)" }}>
+                  <div className="t-body font-bold tabular-nums" style={{ color: "var(--accent)" }}>
                     ~{contextPreview.estimatedTokens}
                   </div>
-                  <div className="text-[10px]" style={{ color: "var(--muted)" }}>
+                  <div className="t-meta" style={{ color: "var(--muted)" }}>
                     Tokens
                   </div>
                 </div>
@@ -2206,7 +2206,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
               {/* Interactive Click-to-Edit & AI Rewrite Banner */}
               <div
                 data-preview-edit-guide="true"
-                className="p-2.5 rounded-xl border text-[11px] leading-relaxed flex items-start gap-2"
+                className="p-2.5 rounded-xl border t-note flex items-start gap-2"
                 style={{
                   background: "var(--accent-soft)",
                   borderColor: "var(--accent-border)",
@@ -2231,11 +2231,11 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
 
               {/* Triggered Lorebook Hits */}
               <div className="space-y-1.5">
-                <div className="text-[11px] font-semibold" style={{ color: "var(--text-2)" }}>
+                <div className="t-note font-semibold" style={{ color: "var(--text-2)" }}>
                   本轮命中的世界书条目 ({contextPreview.triggeredLorebook.length})
                 </div>
                 {contextPreview.triggeredLorebook.length === 0 ? (
-                  <div className="text-[11px] py-2" style={{ color: "var(--muted)" }}>
+                  <div className="t-note py-2" style={{ color: "var(--muted)" }}>
                     本轮未命中任何世界书条目
                   </div>
                 ) : (
@@ -2255,7 +2255,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
                             handleOpenPreviewEdit(hitKey, hitTarget, false);
                           }
                         }}
-                        className="px-2.5 py-2 rounded-lg border text-[11px] transition-colors cursor-pointer"
+                        className="px-2.5 py-2 rounded-lg border t-note transition-colors cursor-pointer"
                         style={{
                           background: "var(--surface-2)",
                           borderColor: isEditingHit ? "var(--accent)" : "var(--border)",
@@ -2264,7 +2264,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
                         <div className="flex items-center justify-between gap-2">
                           <div className="min-w-0">
                             <div className="font-medium truncate">{hit.entry.title}</div>
-                            <div className="text-[10px]" style={{ color: "var(--muted)" }}>
+                            <div className="t-meta" style={{ color: "var(--muted)" }}>
                               位置：{hit.entry.position}
                               {hit.entry.position === "at_depth" ? ` @D${hit.entry.depth}` : ""} · Order{" "}
                               {hit.entry.order}
@@ -2280,7 +2280,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
                                     e.stopPropagation();
                                     handleOpenPreviewEdit(hitKey, hitTarget, false);
                                   }}
-                                  className="px-1.5 py-0.5 rounded text-[10px] font-medium cursor-pointer"
+                                  className="px-1.5 py-0.5 rounded t-body font-medium cursor-pointer"
                                   style={{ background: "var(--surface)", color: "var(--text-2)" }}
                                 >
                                   自己改
@@ -2291,7 +2291,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
                                     e.stopPropagation();
                                     handleOpenPreviewEdit(hitKey, hitTarget, true);
                                   }}
-                                  className="px-1.5 py-0.5 rounded text-[10px] font-medium cursor-pointer"
+                                  className="px-1.5 py-0.5 rounded t-body font-medium cursor-pointer"
                                   style={{ background: "var(--accent-soft)", color: "var(--accent)" }}
                                 >
                                   AI 帮改
@@ -2299,7 +2299,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
                               </>
                             )}
                             <span
-                              className="text-[10px] px-1.5 py-0.5 rounded-full shrink-0"
+                              className="t-meta px-1.5 py-0.5 rounded-full shrink-0"
                               style={{
                                 background:
                                   hit.reason === "constant"
@@ -2333,13 +2333,13 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
               {/* Final Prompt Sequence */}
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-semibold" style={{ color: "var(--text-2)" }}>
+                  <span className="t-note font-semibold" style={{ color: "var(--text-2)" }}>
                     最终拼装 Prompt 序列（点击任意段落即可修改）
                   </span>
                   <button
                     type="button"
                     onClick={() => setShowRawPayload((v) => !v)}
-                    className="text-[11px] cursor-pointer hover:underline"
+                    className="t-body cursor-pointer hover:underline"
                     style={{ color: "var(--accent)" }}
                   >
                     {showRawPayload ? "查看分段视图" : "查看原始 API JSON"}
@@ -2348,7 +2348,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
 
                 {showRawPayload ? (
                   <pre
-                    className="p-2.5 rounded-xl border text-[10.5px] font-mono overflow-x-auto max-h-96 whitespace-pre-wrap break-all"
+                    className="p-2.5 rounded-xl border t-meta font-mono overflow-x-auto max-h-96 whitespace-pre-wrap break-all"
                     style={{
                       background: "var(--surface-2)",
                       borderColor: "var(--border)",
@@ -2389,7 +2389,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
                               : "var(--border)",
                           }}
                         >
-                          <div className="flex flex-wrap items-center justify-between gap-1 text-[10.5px]">
+                          <div className="flex flex-wrap items-center justify-between gap-1 t-meta">
                             <span className="font-semibold uppercase" style={{ color: "var(--accent)" }}>
                               {m.role} · {m.sourceLabel || `#${idx + 1}`}
                             </span>
@@ -2403,7 +2403,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
                                       e.stopPropagation();
                                       handleOpenPreviewEdit(msgKey, m.editTarget, false);
                                     }}
-                                    className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-medium cursor-pointer"
+                                    className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded t-body font-medium cursor-pointer"
                                     style={{
                                       background: isEditingMsg ? "var(--accent)" : "var(--surface)",
                                       color: isEditingMsg ? "#fff" : "var(--text-2)",
@@ -2419,7 +2419,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
                                       e.stopPropagation();
                                       handleOpenPreviewEdit(msgKey, m.editTarget, true);
                                     }}
-                                    className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-medium cursor-pointer"
+                                    className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded t-body font-medium cursor-pointer"
                                     style={{
                                       background: "var(--accent-soft)",
                                       color: "var(--accent)",
@@ -2432,7 +2432,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
                               )}
                               {isLocked && (
                                 <span
-                                  className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[9.5px]"
+                                  className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded t-meta"
                                   style={{ background: "var(--surface)", color: "var(--muted)" }}
                                 >
                                   <Lock className="w-2.5 h-2.5" /> 加密锁定
@@ -2440,7 +2440,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
                               )}
                               {m.cacheBreakpoint && (
                                 <span
-                                  className="px-1.5 py-0.5 rounded-full text-[9.5px] font-semibold"
+                                  className="px-1.5 py-0.5 rounded-full t-meta font-semibold"
                                   style={{ background: "var(--accent)", color: "#fff" }}
                                 >
                                   {m.cacheBreakpoint === "static"
@@ -2451,7 +2451,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
                             </div>
                           </div>
                           <div
-                            className="text-[11px] whitespace-pre-wrap break-words max-h-32 overflow-y-auto leading-relaxed"
+                            className="t-note whitespace-pre-wrap break-words max-h-32 overflow-y-auto"
                             style={{ color: "var(--text-2)" }}
                           >
                             {m.content}
@@ -2465,7 +2465,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
               </div>
             </div>
           ) : (
-            <div className="text-xs text-center py-8" style={{ color: "var(--muted)" }}>
+            <div className="t-note text-center py-8" style={{ color: "var(--muted)" }}>
               请先选择一个对话以预览实时上下文
             </div>
           ))}

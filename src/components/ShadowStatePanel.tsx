@@ -47,6 +47,8 @@ function ShadowHost({
       }
       table { width: 100%; border-collapse: collapse; }
       td, th { padding: 4px 8px; border-bottom: 1px solid ${borderColor}; text-align: left; }
+      small { font-size: max(12px, 0.875em); }
+      .stat-panel .stat-grid label { font-size: 12px; }
       small, .muted { color: ${mutedColor}; }
     </style>`;
 
@@ -84,7 +86,7 @@ export const ShadowStatePanel: React.FC<ShadowStatePanelProps> = ({
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="w-full flex items-center justify-between px-3 py-2 text-xs font-medium cursor-pointer select-none"
+        className="w-full flex items-center justify-between px-3 py-2 t-body font-medium cursor-pointer select-none"
         style={{ color: "var(--text-2)" }}
       >
         <span className="inline-flex items-center gap-1.5">
@@ -93,7 +95,7 @@ export const ShadowStatePanel: React.FC<ShadowStatePanelProps> = ({
             {blocks.length === 1 ? blocks[0].label : `场景状态面板（${blocks.length} 项）`}
           </span>
           <span
-            className="text-[10px] px-1.5 py-0.5 rounded-full"
+            className="t-meta px-1.5 py-0.5 rounded-full"
             style={{
               background: "var(--accent-soft)",
               color: "var(--accent)",
@@ -114,7 +116,7 @@ export const ShadowStatePanel: React.FC<ShadowStatePanelProps> = ({
             <div key={idx}>
               {blocks.length > 1 && (
                 <div
-                  className="text-[11px] font-medium mb-1.5"
+                  className="t-note font-medium mb-1.5"
                   style={{ color: "var(--muted)" }}
                 >
                   {block.label}

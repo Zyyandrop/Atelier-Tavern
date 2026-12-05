@@ -241,7 +241,7 @@ export const PersonaAiHelper: React.FC<PersonaAiHelperProps> = ({
   return (
     <div
       data-persona-ai-helper="true"
-      className="rounded-xl border p-3 space-y-2.5 text-xs anim-tab-in"
+      className="rounded-xl border p-3 space-y-2.5 t-note anim-tab-in"
       style={{
         background: "var(--surface)",
         borderColor: "var(--accent-border)",
@@ -254,7 +254,7 @@ export const PersonaAiHelper: React.FC<PersonaAiHelperProps> = ({
             <Wand2 className="w-3.5 h-3.5 shrink-0" style={{ color: "var(--accent)" }} />
             <span>AI 兽人自设 / 身份卡辅助生成</span>
           </div>
-          <div className="text-[10.5px] mt-0.5 leading-relaxed" style={{ color: "var(--muted)" }}>
+          <div className="t-meta mt-0.5" style={{ color: "var(--muted)" }}>
             内置泛用兽人建档规范：信息不足时最多问 3 个带选项的问题，说「随便」自动补全，实时流式展示生成过程。
           </div>
         </div>
@@ -289,14 +289,14 @@ export const PersonaAiHelper: React.FC<PersonaAiHelperProps> = ({
       {/* Model Picker + Max Tokens + Thinking Mode */}
       <div className="grid grid-cols-1 gap-2">
         <div className="space-y-1">
-          <label className="text-[10.5px] font-medium block" style={{ color: "var(--text-2)" }}>
+          <label className="t-meta font-medium block" style={{ color: "var(--text-2)" }}>
             选择生成模型（复用当前 API Key）
           </label>
           <select
             data-persona-ai-model="true"
             value={selectedModel}
             onChange={(e) => setSelectedModel(e.target.value)}
-            className="atelier-input w-full px-2.5 py-1.5 text-[11px]"
+            className="atelier-input w-full px-2.5 py-1.5 t-body"
           >
             {adaptiveModels.map((m) => (
               <option key={m.id} value={m.id}>
@@ -308,14 +308,14 @@ export const PersonaAiHelper: React.FC<PersonaAiHelperProps> = ({
 
         <div className="grid grid-cols-2 gap-1.5">
           <label className="space-y-1">
-            <span className="text-[10.5px] font-medium block" style={{ color: "var(--text-2)" }}>
+            <span className="t-meta font-medium block" style={{ color: "var(--text-2)" }}>
               单次输出上限 (Max Tokens)
             </span>
             <select
               data-persona-max-tokens="true"
               value={maxTokens}
               onChange={(e) => setMaxTokens(Number(e.target.value) || 16384)}
-              className="atelier-input w-full px-2 py-1.5 text-[11px]"
+              className="atelier-input w-full px-2 py-1.5 t-body"
             >
               <option value={4096}>4,096（简短）</option>
               <option value={8192}>8,192（标准）</option>
@@ -325,7 +325,7 @@ export const PersonaAiHelper: React.FC<PersonaAiHelperProps> = ({
           </label>
 
           <label className="space-y-1">
-            <span className="text-[10.5px] font-medium block" style={{ color: "var(--text-2)" }}>
+            <span className="t-meta font-medium block" style={{ color: "var(--text-2)" }}>
               模型思考模式
             </span>
             <select
@@ -333,7 +333,7 @@ export const PersonaAiHelper: React.FC<PersonaAiHelperProps> = ({
               onChange={(e) =>
                 setThinkingEffort(e.target.value as ApiPreset["thinkingEffort"])
               }
-              className="atelier-input w-full px-2 py-1.5 text-[11px]"
+              className="atelier-input w-full px-2 py-1.5 t-body"
             >
               <option value="off">关闭（快且不占输出额度）</option>
               <option value="low">轻度思考</option>
@@ -346,10 +346,10 @@ export const PersonaAiHelper: React.FC<PersonaAiHelperProps> = ({
       {/* Worldview Mode Pills */}
       <div className="space-y-1">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[10.5px] font-medium" style={{ color: "var(--text-2)" }}>
+          <span className="t-meta font-medium" style={{ color: "var(--text-2)" }}>
             世界观模式
           </span>
-          <span className="text-[10px] truncate" style={{ color: "var(--muted)" }}>
+          <span className="t-meta truncate" style={{ color: "var(--muted)" }}>
             {activeModeMeta.label}
           </span>
         </div>
@@ -364,7 +364,7 @@ export const PersonaAiHelper: React.FC<PersonaAiHelperProps> = ({
                 disabled={disabled}
                 onClick={() => setConfig((prev) => ({ ...prev, worldMode: m.id }))}
                 title={disabled ? "当前未打开角色卡" : m.desc}
-                className="px-2 py-1 rounded-lg border text-[10.5px] font-medium cursor-pointer disabled:opacity-40 transition-colors"
+                className="px-2 py-1 rounded-lg border t-body font-medium cursor-pointer disabled:opacity-40 transition-colors"
                 style={{
                   background: active ? "var(--accent)" : "var(--surface-2)",
                   borderColor: active ? "transparent" : "var(--border)",
@@ -376,7 +376,7 @@ export const PersonaAiHelper: React.FC<PersonaAiHelperProps> = ({
             );
           })}
         </div>
-        <div className="text-[10px] leading-relaxed" style={{ color: "var(--muted)" }}>
+        <div className="t-meta" style={{ color: "var(--muted)" }}>
           {activeModeMeta.desc}
         </div>
         {config.worldMode === "custom_world" && (
@@ -386,7 +386,7 @@ export const PersonaAiHelper: React.FC<PersonaAiHelperProps> = ({
               setConfig((prev) => ({ ...prev, customWorldHint: e.target.value }))
             }
             placeholder="指定任意世界观或题材（如：古风探案 / 奇幻魔法学院 / 赛博都市 / 星际佣兵）…"
-            className="atelier-input w-full px-2.5 py-1.5 text-[11px]"
+            className="atelier-input w-full px-2.5 py-1.5 t-body"
           />
         )}
       </div>
@@ -394,10 +394,10 @@ export const PersonaAiHelper: React.FC<PersonaAiHelperProps> = ({
       {/* NSFW Generation Depth Tier Selector (纯净 / 轻暧昧 / 普通生成 / 中等生成 / 极端生成) */}
       <div className="space-y-1.5">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[10.5px] font-medium" style={{ color: "var(--text-2)" }}>
+          <span className="t-meta font-medium" style={{ color: "var(--text-2)" }}>
             生成档位（字段深度）
           </span>
-          <span className="text-[10px] truncate" style={{ color: "var(--muted)" }}>
+          <span className="t-meta truncate" style={{ color: "var(--muted)" }}>
             {activeTierMeta.label}
           </span>
         </div>
@@ -415,7 +415,7 @@ export const PersonaAiHelper: React.FC<PersonaAiHelperProps> = ({
                   }
                 }}
                 title={tier.desc}
-                className="px-2 py-1 rounded-lg border text-[10.5px] font-medium cursor-pointer transition-colors"
+                className="px-2 py-1 rounded-lg border t-body font-medium cursor-pointer transition-colors"
                 style={{
                   background: active
                     ? tier.caution
@@ -433,11 +433,11 @@ export const PersonaAiHelper: React.FC<PersonaAiHelperProps> = ({
             );
           })}
         </div>
-        <div className="text-[10px] leading-relaxed" style={{ color: "var(--muted)" }}>
+        <div className="t-meta" style={{ color: "var(--muted)" }}>
           {activeTierMeta.desc}
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 text-[10.5px] pt-0.5">
+        <div className="flex flex-wrap items-center gap-3 t-meta pt-0.5">
           <label className="inline-flex items-center gap-1 cursor-pointer">
             <input
               type="checkbox"
@@ -475,7 +475,7 @@ export const PersonaAiHelper: React.FC<PersonaAiHelperProps> = ({
               key={preset}
               type="button"
               onClick={() => handleSend(preset)}
-              className="px-2 py-1 rounded-lg border text-[10.5px] cursor-pointer hover:border-[var(--accent)] transition-colors text-left"
+              className="px-2 py-1 rounded-lg border t-body cursor-pointer hover:border-[var(--accent)] transition-colors text-left"
               style={{
                 background: "var(--surface-2)",
                 borderColor: "var(--border)",
@@ -513,7 +513,7 @@ export const PersonaAiHelper: React.FC<PersonaAiHelperProps> = ({
                   borderColor: isUser ? "var(--accent-border)" : "var(--border)",
                 }}
               >
-                <div className="flex items-center justify-between gap-2 text-[10.5px]">
+                <div className="flex items-center justify-between gap-2 t-meta">
                   <span
                     className="font-semibold"
                     style={{ color: isUser ? "var(--accent)" : "var(--text)" }}
@@ -522,7 +522,7 @@ export const PersonaAiHelper: React.FC<PersonaAiHelperProps> = ({
                   </span>
                   {!isUser && extracted?.name && (
                     <span
-                      className="px-1.5 py-0.5 rounded-full font-mono text-[10px]"
+                      className="px-1.5 py-0.5 rounded-full t-meta"
                       style={{ background: "var(--accent-soft)", color: "var(--accent)" }}
                     >
                       已识别：{extracted.name}
@@ -532,7 +532,7 @@ export const PersonaAiHelper: React.FC<PersonaAiHelperProps> = ({
                 </div>
 
                 <div
-                  className="text-[11.5px] leading-relaxed whitespace-pre-wrap break-words"
+                  className="t-note whitespace-pre-wrap break-words"
                   style={{ color: "var(--text)" }}
                 >
                   {t.content}
@@ -555,7 +555,7 @@ export const PersonaAiHelper: React.FC<PersonaAiHelperProps> = ({
                       <button
                         type="button"
                         onClick={() => applyDraftToPersona(t.content, "overwrite")}
-                        className="atelier-btn atelier-btn-primary px-2.5 py-1 text-[10.5px]"
+                        className="atelier-btn atelier-btn-primary px-2.5 py-1 t-body"
                       >
                         <Check className="w-3 h-3" /> 写入当前身份（{activePersona.name}）
                       </button>
@@ -563,7 +563,7 @@ export const PersonaAiHelper: React.FC<PersonaAiHelperProps> = ({
                     <button
                       type="button"
                       onClick={() => applyDraftToPersona(t.content, "create")}
-                      className="atelier-btn px-2.5 py-1 text-[10.5px]"
+                      className="atelier-btn px-2.5 py-1 t-body"
                       style={{ borderColor: "var(--accent-border)", color: "var(--accent)" }}
                     >
                       <Plus className="w-3 h-3" /> 新建为独立自设
@@ -575,7 +575,7 @@ export const PersonaAiHelper: React.FC<PersonaAiHelperProps> = ({
                         onClick={() =>
                           handleSend("请从刚才中断或结尾处无缝继续补全剩余字段，不要重复已写好的前文。")
                         }
-                        className="atelier-btn px-2 py-1 text-[10.5px]"
+                        className="atelier-btn px-2 py-1 t-body"
                         title="若感觉未写完，点此无缝续写剩余字段"
                       >
                         继续补全
@@ -592,7 +592,7 @@ export const PersonaAiHelper: React.FC<PersonaAiHelperProps> = ({
                               .join("\n\n");
                             applyDraftToPersona(merged, activePersona ? "overwrite" : "create");
                           }}
-                          className="atelier-btn px-2 py-1 text-[10.5px]"
+                          className="atelier-btn px-2 py-1 t-body"
                           style={{ borderColor: "var(--accent-border)", color: "var(--accent)" }}
                           title="将分段生成的多条 AI 回复合并为一整份完整档案并写入"
                         >
@@ -604,7 +604,7 @@ export const PersonaAiHelper: React.FC<PersonaAiHelperProps> = ({
                         type="button"
                         disabled={isGenerating}
                         onClick={() => handleSend("其余未定项都随便，由你决定，请直接生成完整人物档案。")}
-                        className="atelier-btn px-2 py-1 text-[10.5px]"
+                        className="atelier-btn px-2 py-1 t-body"
                       >
                         随便，直接生成完整版
                       </button>
@@ -625,19 +625,19 @@ export const PersonaAiHelper: React.FC<PersonaAiHelperProps> = ({
                 borderColor: "var(--accent)",
               }}
             >
-              <div className="flex flex-wrap items-center justify-between gap-1.5 text-[10.5px]">
+              <div className="flex flex-wrap items-center justify-between gap-1.5 t-meta">
                 <span className="font-semibold inline-flex items-center gap-1.5">
                   <Loader2 className="w-3 h-3 animate-spin" style={{ color: "var(--accent)" }} />
                   <span>正在生成自设</span>
                   <span
-                    className="font-mono text-[10px] px-1.5 py-0.5 rounded"
+                    className="font-mono t-meta px-1.5 py-0.5 rounded"
                     style={{ background: "var(--surface-2)", color: "var(--muted)" }}
                   >
                     {selectedModel.split("/").pop()}
                   </span>
                 </span>
                 <span
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-mono tabular-nums"
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full t-meta tabular-nums"
                   style={{ background: "var(--accent-soft)", color: "var(--accent)" }}
                 >
                   <span
@@ -654,7 +654,7 @@ export const PersonaAiHelper: React.FC<PersonaAiHelperProps> = ({
 
               {liveThinking && (
                 <div
-                  className="rounded-lg border p-2 text-[10.5px]"
+                  className="rounded-lg border p-2 t-meta"
                   style={{ background: "var(--surface-2)", borderColor: "var(--border)" }}
                 >
                   <button
@@ -686,7 +686,7 @@ export const PersonaAiHelper: React.FC<PersonaAiHelperProps> = ({
 
               {liveText ? (
                 <div
-                  className="text-[11.5px] leading-relaxed whitespace-pre-wrap break-words"
+                  className="t-note whitespace-pre-wrap break-words"
                   style={{ color: "var(--text)" }}
                 >
                   {liveText}
@@ -716,7 +716,7 @@ export const PersonaAiHelper: React.FC<PersonaAiHelperProps> = ({
 
       {errorMsg && (
         <div
-          className="p-2 rounded-lg border text-[11px] flex items-start gap-1.5"
+          className="p-2 rounded-lg border t-note flex items-start gap-1.5"
           style={{
             background: "rgba(225,29,72,0.08)",
             borderColor: "rgba(225,29,72,0.3)",
@@ -745,13 +745,13 @@ export const PersonaAiHelper: React.FC<PersonaAiHelperProps> = ({
               ? "说说想扮演什么兽人（如：黑豹/雪狼/龙人，性格、职业），或写「随便」…"
               : "回答 AI 的选项（如 1A 2随便 3B），或提出微调意见…"
           }
-          className="atelier-input flex-1 px-2.5 py-1.5 text-[11.5px] leading-relaxed resize-none"
+          className="atelier-input flex-1 px-2.5 py-1.5 t-body resize-none"
         />
         {isGenerating ? (
           <button
             type="button"
             onClick={() => abortRef.current?.abort()}
-            className="atelier-btn px-2.5 py-2 text-[11px] shrink-0 tabular-nums"
+            className="atelier-btn px-2.5 py-2 t-body shrink-0 tabular-nums"
             style={{
               background: "rgba(225,29,72,0.12)",
               borderColor: "rgba(225,29,72,0.3)",
@@ -765,7 +765,7 @@ export const PersonaAiHelper: React.FC<PersonaAiHelperProps> = ({
             type="button"
             disabled={!input.trim()}
             onClick={() => handleSend()}
-            className="atelier-btn atelier-btn-primary px-3 py-2 text-[11px] shrink-0"
+            className="atelier-btn atelier-btn-primary px-3 py-2 t-body shrink-0"
           >
             <Send className="w-3 h-3" /> 发送
           </button>
