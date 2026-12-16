@@ -10,7 +10,7 @@ import type {
 import { buildProviderRequestBody, estimateTokensRough } from "./prompt-assembler";
 import { fetchOpenRouterGeneration, streamPostSSE } from "./platform-http";
 import { mergeTokenUsages, normalizeTokenUsage } from "./billing";
-import { presetNeedsApiKey } from "./provider-catalog";
+import { presetNeedsApiKey, presetSupportsGeminiFlex } from "./provider-catalog";
 
 export interface StreamCallbacks {
   onDelta: (textDelta: string) => void;
@@ -105,6 +105,8 @@ export function createSseStreamParser(opts: {
   model: string;
   priceTable?: ModelPriceEntry[];
   callbacks: StreamCallbacks;
+  /** Flex 档位开启时，本地估算费用按官方约五折显示（估算值仍标 ~） */
+  geminiFlex?: boolean;
 }) {
   let buffer = "";
   let fullContent = "";
@@ -144,7 +146,7 @@ export function createSseStreamParser(opts: {
         ? Math.max(promptTokens, rawUncachedInput + cachedTokens + cacheWriteTokens)
         : Math.max(promptTokens, cachedTokens);
 
-    return normalizeTokenUsage(
+    const usage = normalizeTokenUsage(
       {
         promptTokens: computedPrompt,
         cachedTokens,
@@ -164,6 +166,10 @@ export function createSseStreamParser(opts: {
       },
       { model: opts.model, priceTable: opts.priceTable }
     );
+    if (opts.geminiFlex && usage.isEstimatedCost && typeof usage.costUsd === "number") {
+      return { ...usage, costUsd: usage.costUsd * 0.5 };
+    }
+    return usage;
   };
 
   const parseUsageObj = (u: Record<string, unknown> | undefined) => {
@@ -578,6 +584,7 @@ export async function streamChatCompletion(
     model: preset.model,
     priceTable: options?.priceTable,
     callbacks,
+    geminiFlex: preset.enableGeminiFlex === true && presetSupportsGeminiFlex(preset),
   });
 
   try {
@@ -591,6 +598,7 @@ export async function streamChatCompletion(
     const errMsg = err instanceof Error ? err.message : String(err);
     const hasCompatSwitch =
       preset.enableWebSearch === true ||
+      preset.enableGeminiFlex === true ||
       Boolean(options?.clientTools && options.clientTools.length > 0);
     const isRecoverableCompatError =
       !signal?.aborted &&

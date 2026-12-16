@@ -2029,6 +2029,73 @@ async function testSmartTools301() {
     "OpenRouter 客户端工具与联网插件必须能共存"
   );
 
+  // 3b) Google Flex 档位：原生协议走 serviceTier、OpenRouter 谷歌模型走 service_tier，其余模型不注入
+  const flexGeminiBody = buildProviderRequestBody(
+    smartPreset({
+      protocol: "gemini",
+      baseUrl: "https://generativelanguage.googleapis.com/v1beta",
+      model: "gemini-2.5-pro",
+      enableGeminiFlex: true,
+    }),
+    smartMessages,
+    true,
+    "sess_smart_301"
+  );
+  assert.equal(flexGeminiBody.serviceTier, "flex", "原生 Gemini 协议开 Flex 必须注入 serviceTier=flex");
+  const flexOffBody = buildProviderRequestBody(
+    smartPreset({
+      protocol: "gemini",
+      baseUrl: "https://generativelanguage.googleapis.com/v1beta",
+      model: "gemini-2.5-pro",
+      enableGeminiFlex: false,
+    }),
+    smartMessages,
+    true,
+    "sess_smart_301"
+  );
+  assert.equal(flexOffBody.serviceTier, undefined, "原生 Gemini 协议关 Flex 不得注入 serviceTier");
+  const flexOrBody = buildProviderRequestBody(
+    smartPreset({ model: "google/gemini-4-hydrogen", enableGeminiFlex: true }),
+    smartMessages,
+    true,
+    "sess_smart_301"
+  );
+  assert.equal(flexOrBody.service_tier, "flex", "OpenRouter 谷歌模型开 Flex 必须注入 service_tier=flex");
+  const flexNonGeminiBody = buildProviderRequestBody(
+    smartPreset({ model: "anthropic/claude-sonnet-5.5", enableGeminiFlex: true }),
+    smartMessages,
+    true,
+    "sess_smart_301"
+  );
+  assert.equal(flexNonGeminiBody.service_tier, undefined, "非谷歌模型即便开着 Flex 字段也不得注入 service_tier");
+
+  // Flex 估价：同用量下开启 Flex 的估算费用应为标准价约一半
+  const sseLineForFlex = (obj: unknown) => `data: ${JSON.stringify(obj)}\n\n`;
+  const flexUsageLine = sseLineForFlex({
+    candidates: [{ content: { parts: [{ text: "x" }] } }],
+    usageMetadata: { promptTokenCount: 1_000_000, candidatesTokenCount: 0 },
+  });
+  const stdParser = createSseStreamParser({
+    protocol: "gemini",
+    model: "gemini-2.5-flash",
+    callbacks: { onDelta: () => {}, onThinkingDelta: () => {} },
+  });
+  stdParser.feed(flexUsageLine);
+  const flexParser = createSseStreamParser({
+    protocol: "gemini",
+    model: "gemini-2.5-flash",
+    geminiFlex: true,
+    callbacks: { onDelta: () => {}, onThinkingDelta: () => {} },
+  });
+  flexParser.feed(flexUsageLine);
+  const stdCost = stdParser.finish().usage?.costUsd;
+  const flexCost = flexParser.finish().usage?.costUsd;
+  assert.ok(typeof stdCost === "number" && stdCost > 0, "标准价估算费用必须为正数");
+  assert.ok(
+    typeof flexCost === "number" && Math.abs(flexCost - (stdCost as number) * 0.5) < 1e-9,
+    "Flex 估算费用必须为标准价约一半"
+  );
+
   // 4) SSE 解析：OpenAI 兼容 tool_calls 增量分片 + url_citation + finish_reason
   const sseLine = (obj: unknown) => `data: ${JSON.stringify(obj)}\n\n`;
   const oaParser = createSseStreamParser({

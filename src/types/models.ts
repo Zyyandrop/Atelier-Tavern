@@ -220,6 +220,8 @@ export interface ApiPreset {
   enableWebSearch?: boolean;
   /** 新会话默认启用客户端工具调用（会话/全局开关可覆盖） */
   enableToolCalling?: boolean;
+  /** Google Flex 档位（仅支持 Flex 的 Gemini 模型；开启后官方约五折、响应可能被排队） */
+  enableGeminiFlex?: boolean;
   isActive?: boolean;
   updatedAt: number;
 }

@@ -7,6 +7,10 @@ Android `versionCode` maps monotonically via `major * 1000 + minor * 10 + patch`
 
 ## v3.x
 
+### `v3.01.1` (`versionCode 3011`) — Google Flex Tier Toggle
+
+- For Flex-capable Gemini models (native Google endpoint, or `google/*` models on OpenRouter), the model picker and preset settings now show a「Flex 档位」checkbox. Checked, requests carry Flex service tier (official pricing roughly half; responses may be queued and slower) and local cost estimates halve accordingly. Unchecked, nothing changes.
+
 ### `v3.01.0` (`versionCode 3010`) — Smart Model Routing, Real Web Grounding & Client Tool Calling
 
 - **Smart model routing (Model Picker → 智能分流)**: pick only a budget tier (low / mid / high) and a judge (cheapest-small-model judgement with local-rule fallback, or local rules only). Each turn the scene (daily / highlight / adult-intimate) is judged from your last message and the previous reply, then a model inside the budget price band and inside your active provider's catalog is used. Adult scenes only trigger under an 18+ rating and automatically avoid GPT-family models. The routed model and reason are recorded on the reply. Manual per-turn overrides (e.g. pure-lock retry) still win.

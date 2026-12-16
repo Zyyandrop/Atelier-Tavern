@@ -26,6 +26,7 @@ import {
   selectActiveWindowMessages,
 } from "./memory-utils";
 import { applyPromptRegexScripts } from "./regex-pipeline";
+import { presetSupportsGeminiFlex } from "./provider-catalog";
 
 export interface GroupAssembleContext {
   /** The specific character or World GM card currently taking the turn */
@@ -859,6 +860,9 @@ export function buildProviderRequestBody(
     if (effectiveWeb && !hasClientTools) {
       body.tools = [{ googleSearch: {} }];
     }
+    if (preset.enableGeminiFlex && presetSupportsGeminiFlex(preset)) {
+      body.serviceTier = "flex";
+    }
     return body;
   }
 
@@ -1100,6 +1104,10 @@ export function buildProviderRequestBody(
     } else if (preset.providerId === "zhipu_coding") {
       body.tools = [{ type: "web_search", web_search: { enable: true } }];
     }
+  }
+
+  if (preset.enableGeminiFlex && presetSupportsGeminiFlex(preset)) {
+    body.service_tier = "flex";
   }
 
   return body;

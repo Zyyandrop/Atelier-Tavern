@@ -852,6 +852,19 @@ export function isLocalEndpoint(baseUrl?: string): boolean {
   );
 }
 
+/** 该模型在 Google 官方与 OpenRouter 目录中是否提供 Flex 档位（gemini-2.5 起的 Gemini 家族） */
+export function isGeminiFlexCapableModel(modelId?: string | null): boolean {
+  if (!modelId) return false;
+  return /gemini-(2\.5|3|4)(?:[.\-]|$)/i.test(modelId.trim());
+}
+
+/** 当前节点+模型是否允许展示 Flex 勾选项（原生 Gemini 或 OpenRouter 的 google/* 模型） */
+export function presetSupportsGeminiFlex(preset?: ApiPreset | null): boolean {
+  if (!preset || !isGeminiFlexCapableModel(preset.model)) return false;
+  if (preset.protocol === "gemini" || preset.protocol === "openai") return true;
+  return preset.protocol === "openrouter" && /^google\//i.test(preset.model.trim());
+}
+
 export function presetNeedsApiKey(preset?: ApiPreset | null): boolean {
   if (!preset) return true;
   if (preset.providerId === "ollama_local" || isLocalEndpoint(preset.baseUrl)) return false;

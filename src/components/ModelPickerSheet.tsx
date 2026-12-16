@@ -18,6 +18,7 @@ import {
   detectProviderTemplate,
   getAdaptiveModelsForPreset,
   presetNeedsApiKey,
+  presetSupportsGeminiFlex,
   type ProviderModelItem,
 } from "../engine/provider-catalog";
 import { fetchOpenRouterModels, fetchProviderModels } from "../engine/platform-http";
@@ -656,6 +657,33 @@ export const ModelPickerSheet: React.FC<ModelPickerSheetProps> = ({
                   );
                 })}
               </div>
+              {presetSupportsGeminiFlex(active) && (
+                <button
+                  type="button"
+                  onClick={() => onPatchActivePreset({ enableGeminiFlex: !active.enableGeminiFlex })}
+                  className="w-full flex items-center justify-between gap-2 py-2 px-3 rounded-xl border cursor-pointer anim-press text-left"
+                  style={{
+                    background: active.enableGeminiFlex ? "var(--accent-soft)" : "var(--surface-2)",
+                    borderColor: active.enableGeminiFlex ? "var(--accent)" : "var(--border)",
+                    color: active.enableGeminiFlex ? "var(--accent)" : "var(--text)",
+                  }}
+                  title="Google Flex 档位：官方约五折，响应可能被排队变慢"
+                >
+                  <span className="min-w-0">
+                    <span className="t-body font-semibold block">Flex 档位</span>
+                    <span className="t-meta block" style={{ color: "var(--muted)" }}>
+                      更便宜 · 响应可能变慢
+                    </span>
+                  </span>
+                  <span
+                    className="inline-flex items-center gap-1 shrink-0"
+                    style={{ color: active.enableGeminiFlex ? "var(--accent)" : "var(--muted)" }}
+                  >
+                    {active.enableGeminiFlex ? <Check className="w-4 h-4" /> : null}
+                    <span className="t-meta font-medium">{active.enableGeminiFlex ? "已开启" : "未开启"}</span>
+                  </span>
+                </button>
+              )}
             </div>
           )}
 

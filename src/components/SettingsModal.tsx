@@ -53,6 +53,7 @@ import {
   detectProviderTemplate,
   getAdaptiveModelsForPreset,
   presetNeedsApiKey,
+  presetSupportsGeminiFlex,
   PROVIDER_TEMPLATES,
   type ProviderTemplate,
 } from "../engine/provider-catalog";
@@ -334,6 +335,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       allowEnglishThinking: false,
       enableWebSearch: false,
       enableToolCalling: false,
+      enableGeminiFlex: false,
       updatedAt: Date.now(),
     };
     onSaveApiPreset(created);
@@ -385,6 +387,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       allowEnglishThinking: true,
       enableWebSearch: false,
       enableToolCalling: false,
+      enableGeminiFlex: false,
       updatedAt: Date.now(),
     };
     onSaveApiPreset(next);
@@ -1243,6 +1246,31 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         className="mt-1 w-4 h-4 shrink-0 accent-[var(--accent)] cursor-pointer"
                       />
                     </label>
+                    {presetSupportsGeminiFlex(currentPreset) && (
+                      <label
+                        className="flex items-start justify-between gap-2 pt-2.5 border-t cursor-pointer"
+                        style={{ borderColor: "var(--border)" }}
+                      >
+                        <span className="min-w-0">
+                          <span className="t-body font-medium block">Flex 档位（更便宜）</span>
+                          <span className="t-note block" style={{ color: "var(--muted)" }}>
+                            Google 官方约五折，响应可能被排队变慢；仅支持 Flex 的 Gemini 模型
+                          </span>
+                        </span>
+                        <input
+                          type="checkbox"
+                          checked={Boolean(currentPreset.enableGeminiFlex)}
+                          onChange={(e) =>
+                            onSaveApiPreset({
+                              ...currentPreset,
+                              enableGeminiFlex: e.target.checked,
+                              updatedAt: Date.now(),
+                            })
+                          }
+                          className="mt-1 w-4 h-4 shrink-0 accent-[var(--accent)] cursor-pointer"
+                        />
+                      </label>
+                    )}
                   </div>
 
                   {/* OpenRouter Pure Enterprise Provider Lock */}
