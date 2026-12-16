@@ -4,10 +4,12 @@ import type {
   AssembledPromptPreview,
   ModelPriceEntry,
   TokenUsage,
+  ToolActivityRecord,
+  WebCitation,
 } from "../types/models";
 import { buildProviderRequestBody, estimateTokensRough } from "./prompt-assembler";
 import { fetchOpenRouterGeneration, streamPostSSE } from "./platform-http";
-import { normalizeTokenUsage } from "./billing";
+import { mergeTokenUsages, normalizeTokenUsage } from "./billing";
 import { presetNeedsApiKey } from "./provider-catalog";
 
 export interface StreamCallbacks {
@@ -19,6 +21,16 @@ export interface StreamCallbacks {
 export interface StreamCompletionOptions {
   sessionId?: string;
   priceTable?: ModelPriceEntry[];
+  clientTools?: Array<{
+    type: "function";
+    function: { name: string; description: string; parameters: Record<string, unknown> };
+  }>;
+}
+
+export interface ParsedToolCall {
+  id: string;
+  name: string;
+  arguments: string;
 }
 
 export interface StreamCompletionResult {
@@ -27,6 +39,9 @@ export interface StreamCompletionResult {
   usage?: TokenUsage;
   generationId?: string;
   providerName?: string;
+  finishReason?: string;
+  toolCalls?: ParsedToolCall[];
+  citations?: WebCitation[];
 }
 
 function resolveEndpoint(preset: ApiPreset): { url: string; headers: Record<string, string> } {
@@ -97,6 +112,23 @@ export function createSseStreamParser(opts: {
   let generationId: string | undefined;
   let providerName: string | undefined;
   let hasUsage = false;
+  let finishReason: string | undefined;
+  const openAiToolCallsByIndex = new Map<number, ParsedToolCall>();
+  const anthropicToolCallsByIndex = new Map<number, ParsedToolCall>();
+  const geminiToolCalls: ParsedToolCall[] = [];
+  let geminiToolCallCount = 0;
+  const citations: WebCitation[] = [];
+  const citationUrls = new Set<string>();
+  const addCitation = (url: unknown, title: unknown, snippet?: unknown) => {
+    if (typeof url !== "string" || !url) return;
+    if (citationUrls.has(url)) return;
+    citationUrls.add(url);
+    citations.push({
+      title: typeof title === "string" && title ? title : url,
+      url,
+      ...(typeof snippet === "string" && snippet ? { snippet } : {}),
+    });
+  };
 
   // Raw token accumulators
   let rawUncachedInput = 0;
@@ -243,6 +275,19 @@ export function createSseStreamParser(opts: {
         ? (contentObj.parts as Array<Record<string, unknown>>)
         : [];
       for (const part of parts) {
+        const functionCall =
+          part?.functionCall && typeof part.functionCall === "object"
+            ? (part.functionCall as Record<string, unknown>)
+            : undefined;
+        if (functionCall) {
+          const fcName = typeof functionCall.name === "string" ? functionCall.name : "";
+          geminiToolCalls.push({
+            id: `gemini-${geminiToolCallCount++}`,
+            name: fcName,
+            arguments: JSON.stringify(functionCall.args ?? {}),
+          });
+          continue;
+        }
         const text = typeof part?.text === "string" ? part.text : "";
         if (!text) continue;
         if (part.thought === true) {
@@ -251,6 +296,25 @@ export function createSseStreamParser(opts: {
         } else {
           fullContent += text;
           opts.callbacks.onDelta(text);
+        }
+      }
+      if (typeof firstCand?.finishReason === "string" && firstCand.finishReason) {
+        finishReason = firstCand.finishReason;
+      }
+      const groundingMetadata =
+        firstCand?.groundingMetadata && typeof firstCand.groundingMetadata === "object"
+          ? (firstCand.groundingMetadata as Record<string, unknown>)
+          : undefined;
+      const groundingChunks = Array.isArray(groundingMetadata?.groundingChunks)
+        ? (groundingMetadata.groundingChunks as Array<Record<string, unknown>>)
+        : [];
+      for (const chunk of groundingChunks) {
+        const web =
+          chunk?.web && typeof chunk.web === "object"
+            ? (chunk.web as Record<string, unknown>)
+            : undefined;
+        if (web) {
+          addCitation(web.uri ?? web.url, web.title);
         }
       }
       return;
@@ -262,8 +326,45 @@ export function createSseStreamParser(opts: {
         const msg = parsed.message as Record<string, unknown> | undefined;
         if (typeof msg?.id === "string" && !generationId) generationId = msg.id;
         parseUsageObj(msg?.usage as Record<string, unknown> | undefined);
+      } else if (evtType === "content_block_start") {
+        const block =
+          parsed.content_block && typeof parsed.content_block === "object"
+            ? (parsed.content_block as Record<string, unknown>)
+            : undefined;
+        if (block?.type === "tool_use") {
+          const blockIndex =
+            typeof parsed.index === "number"
+              ? parsed.index
+              : anthropicToolCallsByIndex.size;
+          let initialArgs = "";
+          const inputObj =
+            block.input && typeof block.input === "object" && !Array.isArray(block.input)
+              ? (block.input as Record<string, unknown>)
+              : undefined;
+          if (inputObj && Object.keys(inputObj).length > 0) {
+            initialArgs = JSON.stringify(inputObj);
+          }
+          anthropicToolCallsByIndex.set(blockIndex, {
+            id: typeof block.id === "string" ? block.id : "",
+            name: typeof block.name === "string" ? block.name : "",
+            arguments: initialArgs,
+          });
+        }
       } else if (evtType === "content_block_delta") {
         const delta = parsed.delta as Record<string, unknown> | undefined;
+        if (delta && typeof delta === "object") {
+          if (delta.citation && typeof delta.citation === "object") {
+            const cit = delta.citation as Record<string, unknown>;
+            addCitation(cit.url, cit.title, cit.snippet);
+          }
+          if (Array.isArray(delta.citations)) {
+            for (const cit of delta.citations as Array<Record<string, unknown>>) {
+              if (cit && typeof cit === "object") {
+                addCitation(cit.url, cit.title, cit.snippet);
+              }
+            }
+          }
+        }
         if (delta?.type === "text_delta" && typeof delta.text === "string") {
           fullContent += delta.text;
           opts.callbacks.onDelta(delta.text);
@@ -273,8 +374,39 @@ export function createSseStreamParser(opts: {
         ) {
           fullThinking += delta.thinking;
           opts.callbacks.onThinkingDelta(delta.thinking);
+        } else if (
+          delta?.type === "input_json_delta" &&
+          typeof delta.partial_json === "string"
+        ) {
+          const blockIndex = typeof parsed.index === "number" ? parsed.index : 0;
+          let existing = anthropicToolCallsByIndex.get(blockIndex);
+          if (!existing) {
+            existing = { id: "", name: "", arguments: "" };
+            anthropicToolCallsByIndex.set(blockIndex, existing);
+          }
+          existing.arguments += delta.partial_json;
+        } else if (delta?.type === "citations_delta") {
+          const citationCandidates: Array<Record<string, unknown>> = [];
+          if (delta.citation && typeof delta.citation === "object") {
+            citationCandidates.push(delta.citation as Record<string, unknown>);
+          }
+          if (Array.isArray(delta.citations)) {
+            for (const c of delta.citations as Array<Record<string, unknown>>) {
+              if (c && typeof c === "object") citationCandidates.push(c);
+            }
+          }
+          for (const cit of citationCandidates) {
+            addCitation(cit.url, cit.title, cit.snippet);
+          }
         }
       } else if (evtType === "message_delta") {
+        const msgDelta =
+          parsed.delta && typeof parsed.delta === "object"
+            ? (parsed.delta as Record<string, unknown>)
+            : undefined;
+        if (typeof msgDelta?.stop_reason === "string" && msgDelta.stop_reason) {
+          finishReason = msgDelta.stop_reason;
+        }
         parseUsageObj(parsed.usage as Record<string, unknown> | undefined);
       } else if (evtType === "error") {
         const err = parsed.error as Record<string, unknown> | undefined;
@@ -298,6 +430,9 @@ export function createSseStreamParser(opts: {
       ? (parsed.choices as Array<Record<string, unknown>>)
       : undefined;
     const firstChoice = choices?.[0];
+    if (typeof firstChoice?.finish_reason === "string" && firstChoice.finish_reason) {
+      finishReason = firstChoice.finish_reason;
+    }
     const delta =
       firstChoice && typeof firstChoice.delta === "object"
         ? (firstChoice.delta as Record<string, unknown>)
@@ -317,6 +452,49 @@ export function createSseStreamParser(opts: {
       if (typeof delta.content === "string" && delta.content.length > 0) {
         fullContent += delta.content;
         opts.callbacks.onDelta(delta.content);
+      }
+      if (Array.isArray(delta.tool_calls)) {
+        (delta.tool_calls as Array<Record<string, unknown>>).forEach((rawTc, tcPos) => {
+          if (!rawTc || typeof rawTc !== "object") return;
+          const tcIndex = typeof rawTc.index === "number" ? rawTc.index : tcPos;
+          const fn =
+            rawTc.function && typeof rawTc.function === "object"
+              ? (rawTc.function as Record<string, unknown>)
+              : undefined;
+          let existing = openAiToolCallsByIndex.get(tcIndex);
+          if (!existing) {
+            existing = { id: "", name: "", arguments: "" };
+            openAiToolCallsByIndex.set(tcIndex, existing);
+          }
+          if (typeof rawTc.id === "string" && rawTc.id) {
+            existing.id = rawTc.id;
+          }
+          if (fn) {
+            if (typeof fn.name === "string" && fn.name) {
+              existing.name = fn.name;
+            }
+            if (typeof fn.arguments === "string") {
+              existing.arguments += fn.arguments;
+            }
+          }
+        });
+      }
+      if (Array.isArray(delta.annotations)) {
+        for (const rawAnn of delta.annotations as Array<Record<string, unknown>>) {
+          if (!rawAnn || typeof rawAnn !== "object") continue;
+          const nestedAnn =
+            rawAnn.annotation && typeof rawAnn.annotation === "object"
+              ? (rawAnn.annotation as Record<string, unknown>)
+              : undefined;
+          const annType =
+            typeof rawAnn.type === "string" ? rawAnn.type : nestedAnn?.type;
+          if (annType !== "url_citation") continue;
+          addCitation(
+            rawAnn.url ?? nestedAnn?.url,
+            rawAnn.title ?? nestedAnn?.title,
+            rawAnn.snippet ?? nestedAnn?.snippet
+          );
+        }
       }
     }
   };
@@ -347,13 +525,33 @@ export function createSseStreamParser(opts: {
       finalContent = finalContent.slice(inlineThinkMatch[0].length);
     }
 
-    return {
+    const result: StreamCompletionResult = {
       content: finalContent,
       thinking: finalThinking,
       usage: hasUsage ? buildCurrentUsage() : undefined,
       generationId,
       providerName,
     };
+    if (finishReason) {
+      result.finishReason = finishReason;
+    }
+    const collectedToolCalls: ParsedToolCall[] =
+      opts.protocol === "anthropic"
+        ? Array.from(anthropicToolCallsByIndex.entries())
+            .sort((a, b) => a[0] - b[0])
+            .map(([, v]) => ({ ...v }))
+        : opts.protocol === "gemini"
+        ? geminiToolCalls.map((v) => ({ ...v }))
+        : Array.from(openAiToolCallsByIndex.entries())
+            .sort((a, b) => a[0] - b[0])
+            .map(([, v]) => ({ ...v }));
+    if (collectedToolCalls.length > 0) {
+      result.toolCalls = collectedToolCalls;
+    }
+    if (citations.length > 0) {
+      result.citations = [...citations];
+    }
+    return result;
   };
 
   return { feed, finish };
@@ -371,7 +569,9 @@ export async function streamChatCompletion(
   }
 
   const { url, headers } = resolveEndpoint(preset);
-  const body = buildProviderRequestBody(preset, messages, true, options?.sessionId);
+  const body = buildProviderRequestBody(preset, messages, true, options?.sessionId, {
+    clientTools: options?.clientTools,
+  });
 
   const parser = createSseStreamParser({
     protocol: preset.protocol,
@@ -389,10 +589,14 @@ export async function streamChatCompletion(
     return parser.finish();
   } catch (err: unknown) {
     const errMsg = err instanceof Error ? err.message : String(err);
+    const hasCompatSwitch =
+      preset.enableWebSearch === true ||
+      Boolean(options?.clientTools && options.clientTools.length > 0);
     const isRecoverableCompatError =
-      preset.protocol === "openrouter" &&
       !signal?.aborted &&
-      /\bHTTP\s*(?:400|404)\b/i.test(errMsg);
+      /\bHTTP\s*(?:400|404)\b/i.test(errMsg) &&
+      (preset.protocol === "openrouter" ||
+        (preset.protocol === "openai" && hasCompatSwitch));
 
     if (!isRecoverableCompatError) {
       throw err;
@@ -415,11 +619,13 @@ export async function streamChatCompletion(
       if (m.role === "system") {
         sysParts.push(txt);
       } else {
+        const turnRole: "user" | "assistant" =
+          m.role === "assistant" ? "assistant" : "user";
         const prev = convTurns[convTurns.length - 1];
-        if (prev && prev.role === m.role) {
+        if (prev && prev.role === turnRole) {
           prev.content += `\n\n${txt}`;
         } else {
-          convTurns.push({ role: m.role, content: txt });
+          convTurns.push({ role: turnRole, content: txt });
         }
       }
     }
@@ -497,6 +703,126 @@ export async function streamChatCompletion(
     });
     return fallbackParser.finish();
   }
+}
+
+export async function streamChatCompletionWithTools(
+  preset: ApiPreset,
+  messages: AssembledPromptPreview["messages"],
+  callbacks: StreamCallbacks,
+  signal: AbortSignal | undefined,
+  options: {
+    sessionId?: string;
+    priceTable?: ModelPriceEntry[];
+    clientTools: Array<{
+      type: "function";
+      function: { name: string; description: string; parameters: Record<string, unknown> };
+    }>;
+    executeTool: (
+      call: ParsedToolCall
+    ) => Promise<{ text: string; summaryZh: string; ok?: boolean }>;
+    maxRounds?: number;
+    onToolActivity?: (a: ToolActivityRecord) => void;
+  }
+): Promise<StreamCompletionResult & { toolActivities: ToolActivityRecord[] }> {
+  if (preset.protocol !== "openrouter" && preset.protocol !== "openai") {
+    const single = await streamChatCompletion(preset, messages, callbacks, signal, {
+      sessionId: options.sessionId,
+      priceTable: options.priceTable,
+    });
+    return { ...single, toolActivities: [] };
+  }
+
+  const rawMaxRounds = options.maxRounds ?? 3;
+  const maxRounds = Number.isFinite(rawMaxRounds)
+    ? Math.max(0, Math.floor(rawMaxRounds))
+    : 3;
+  const workingMessages: AssembledPromptPreview["messages"] = [...messages];
+  const toolActivities: ToolActivityRecord[] = [];
+  const usages: Array<TokenUsage | undefined> = [];
+  const allCitations: WebCitation[] = [];
+  const citationUrlSet = new Set<string>();
+  let accumulatedThinking = "";
+  let toolRoundsExecuted = 0;
+  let lastResult!: StreamCompletionResult;
+
+  for (;;) {
+    const result = await streamChatCompletion(preset, workingMessages, callbacks, signal, {
+      sessionId: options.sessionId,
+      priceTable: options.priceTable,
+      clientTools: options.clientTools,
+    });
+    lastResult = result;
+    usages.push(result.usage);
+    accumulatedThinking += result.thinking || "";
+    for (const cit of result.citations || []) {
+      if (cit.url && !citationUrlSet.has(cit.url)) {
+        citationUrlSet.add(cit.url);
+        allCitations.push({ ...cit });
+      }
+    }
+
+    const calls = result.toolCalls ?? [];
+    if (calls.length === 0 || toolRoundsExecuted >= maxRounds) {
+      break;
+    }
+
+    const roundOutcomes: Array<{ call: ParsedToolCall; text: string }> = [];
+    for (const call of calls) {
+      let text: string;
+      let summary: string;
+      let status: "ok" | "error";
+      try {
+        const outcome = await options.executeTool(call);
+        text = outcome?.text ?? "";
+        summary = outcome?.summaryZh || text;
+        status = outcome?.ok === false ? "error" : "ok";
+      } catch (err: unknown) {
+        const errMsg = err instanceof Error ? err.message : String(err);
+        text = `工具执行失败：${errMsg}`;
+        summary = text;
+        status = "error";
+      }
+      const activity: ToolActivityRecord = {
+        name: call.name,
+        label: call.name,
+        status,
+        summary,
+      };
+      toolActivities.push(activity);
+      options.onToolActivity?.(activity);
+      roundOutcomes.push({ call, text });
+    }
+
+    workingMessages.push({
+      role: "assistant",
+      content: result.content || "",
+      toolCalls: calls.map((c) => ({
+        id: c.id,
+        type: "function" as const,
+        name: c.name,
+        arguments: c.arguments,
+      })),
+    });
+    for (const outcomeItem of roundOutcomes) {
+      workingMessages.push({
+        role: "tool",
+        content: outcomeItem.text,
+        toolCallId: outcomeItem.call.id,
+      });
+    }
+    toolRoundsExecuted++;
+  }
+
+  return {
+    ...lastResult,
+    content: lastResult.content,
+    thinking: accumulatedThinking,
+    usage: mergeTokenUsages(usages, options.priceTable),
+    citations: allCitations.length > 0 ? [...allCitations] : undefined,
+    toolCalls: lastResult.toolCalls,
+    finishReason: lastResult.finishReason,
+    toolActivities,
+  };
 }
 
 /**

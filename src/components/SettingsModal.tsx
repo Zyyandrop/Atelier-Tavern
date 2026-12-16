@@ -332,6 +332,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       cacheTtl: "5m",
       thinkingEffort: "off",
       allowEnglishThinking: false,
+      enableWebSearch: false,
+      enableToolCalling: false,
       updatedAt: Date.now(),
     };
     onSaveApiPreset(created);
@@ -381,6 +383,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       cacheTtl: "5m",
       thinkingEffort: "medium",
       allowEnglishThinking: true,
+      enableWebSearch: false,
+      enableToolCalling: false,
       updatedAt: Date.now(),
     };
     onSaveApiPreset(next);
@@ -1188,6 +1192,57 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         </div>
                       </label>
                     </div>
+                  </div>
+
+                  {/* Web Search & Tool Calling Defaults for New Sessions */}
+                  <div
+                    className="p-3.5 rounded-xl border space-y-2.5"
+                    style={{ background: "var(--surface-2)", borderColor: "var(--border)" }}
+                  >
+                    <div className="t-body font-semibold">联网与工具</div>
+                    <label className="flex items-start justify-between gap-2 cursor-pointer">
+                      <span className="min-w-0">
+                        <span className="t-body font-medium block">新会话默认联网搜索</span>
+                        <span className="t-note block" style={{ color: "var(--muted)" }}>
+                          输入框的联网开关可覆盖本会话
+                        </span>
+                      </span>
+                      <input
+                        type="checkbox"
+                        checked={Boolean(currentPreset.enableWebSearch)}
+                        onChange={(e) =>
+                          onSaveApiPreset({
+                            ...currentPreset,
+                            enableWebSearch: e.target.checked,
+                            updatedAt: Date.now(),
+                          })
+                        }
+                        className="mt-1 w-4 h-4 shrink-0 accent-[var(--accent)] cursor-pointer"
+                      />
+                    </label>
+                    <label
+                      className="flex items-start justify-between gap-2 pt-2.5 border-t cursor-pointer"
+                      style={{ borderColor: "var(--border)" }}
+                    >
+                      <span className="min-w-0">
+                        <span className="t-body font-medium block">新会话默认启用工具调用</span>
+                        <span className="t-note block" style={{ color: "var(--muted)" }}>
+                          仅 OpenAI 兼容节点；地点、天气、路线、骰子、检索、搜索
+                        </span>
+                      </span>
+                      <input
+                        type="checkbox"
+                        checked={Boolean(currentPreset.enableToolCalling)}
+                        onChange={(e) =>
+                          onSaveApiPreset({
+                            ...currentPreset,
+                            enableToolCalling: e.target.checked,
+                            updatedAt: Date.now(),
+                          })
+                        }
+                        className="mt-1 w-4 h-4 shrink-0 accent-[var(--accent)] cursor-pointer"
+                      />
+                    </label>
                   </div>
 
                   {/* OpenRouter Pure Enterprise Provider Lock */}

@@ -13,7 +13,7 @@ import {
   X,
   Zap,
 } from "lucide-react";
-import type { ApiPreset, ContentRating, HiddenBlockMode, IntimacyPacing, ModelPriceEntry } from "../types/models";
+import type { ApiPreset, ContentRating, HiddenBlockMode, IntimacyPacing, ModelPriceEntry, SmartRoutingBudget, SmartRoutingJudge } from "../types/models";
 import {
   detectProviderTemplate,
   getAdaptiveModelsForPreset,
@@ -45,6 +45,16 @@ interface ModelPickerSheetProps {
   onQuickSwitchModel: (modelId: string, shortLabel: string) => void;
   onPatchActivePreset: (patch: Partial<ApiPreset>) => void;
   onOpenApiSettings: () => void;
+  smartRoutingEnabled?: boolean;
+  smartRoutingBudget?: SmartRoutingBudget;
+  smartRoutingJudge?: SmartRoutingJudge;
+  toolCallingEnabled?: boolean;
+  onChangeSmartRouting?: (patch: {
+    enabled?: boolean;
+    budget?: SmartRoutingBudget;
+    judge?: SmartRoutingJudge;
+    toolCalling?: boolean;
+  }) => void;
 }
 
 function formatScore(score: number): string {
@@ -113,6 +123,11 @@ export const ModelPickerSheet: React.FC<ModelPickerSheetProps> = ({
   onQuickSwitchModel,
   onPatchActivePreset,
   onOpenApiSettings,
+  smartRoutingEnabled = false,
+  smartRoutingBudget = "mid",
+  smartRoutingJudge = "small_model",
+  toolCallingEnabled = false,
+  onChangeSmartRouting,
 }) => {
   const { t } = useUiLanguage();
   const hiddenBlockModes: Array<{
@@ -909,6 +924,130 @@ export const ModelPickerSheet: React.FC<ModelPickerSheetProps> = ({
               <br />
               模型提示：亲密推进最顺滑的是 DeepSeek / xAI Grok / OpenRouter Claude / Google Gemini 原生（已解锁 BLOCK_NONE）；OpenAI 直连原生红线较紧。
             </p>
+          </div>
+
+          {/* Quick-Tune 8: Smart Routing (budget band + judge) and Tool Calling */}
+          <div className="space-y-1.5" data-picker-smart-routing="true">
+            <div className="flex items-start justify-between gap-2 t-note">
+              <span className="min-w-0">
+                <span className="font-semibold">智能分流</span>
+                <span className="t-meta block" style={{ color: "var(--muted)" }}>
+                  按剧情在预算内自动换模型
+                </span>
+              </span>
+              <button
+                type="button"
+                data-smart-routing-toggle="true"
+                disabled={!onChangeSmartRouting}
+                aria-pressed={smartRoutingEnabled}
+                onClick={() => onChangeSmartRouting?.({ enabled: !smartRoutingEnabled })}
+                className="px-2.5 py-0.5 rounded-full border t-body font-semibold cursor-pointer anim-press shrink-0 disabled:opacity-50"
+                style={{
+                  background: smartRoutingEnabled ? "var(--accent)" : "var(--surface-2)",
+                  borderColor: smartRoutingEnabled ? "transparent" : "var(--border-strong)",
+                  color: smartRoutingEnabled ? "#ffffff" : "var(--muted)",
+                }}
+              >
+                {smartRoutingEnabled ? "已开启" : "已关闭"}
+              </button>
+            </div>
+            {smartRoutingEnabled && (
+              <div className="space-y-2 anim-tab-in">
+                <div>
+                  <div className="t-meta mb-1" style={{ color: "var(--muted)" }}>
+                    预算
+                  </div>
+                  <div className="grid grid-cols-3 gap-1">
+                    {(
+                      [
+                        { id: "low", label: "低预算" },
+                        { id: "mid", label: "中预算" },
+                        { id: "high", label: "高预算" },
+                      ] as Array<{ id: SmartRoutingBudget; label: string }>
+                    ).map((opt) => {
+                      const sel = smartRoutingBudget === opt.id;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          data-smart-routing-budget={opt.id}
+                          disabled={!onChangeSmartRouting}
+                          aria-pressed={sel}
+                          onClick={() => onChangeSmartRouting?.({ budget: opt.id })}
+                          className="py-1.5 px-1 rounded-xl border t-body font-medium cursor-pointer anim-press disabled:opacity-50"
+                          style={{
+                            background: sel ? "var(--accent-soft)" : "var(--surface-2)",
+                            borderColor: sel ? "var(--accent)" : "var(--border)",
+                            color: sel ? "var(--accent)" : "var(--text)",
+                          }}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+                <div>
+                  <div className="t-meta mb-1" style={{ color: "var(--muted)" }}>
+                    判定方式
+                  </div>
+                  <div className="grid grid-cols-2 gap-1">
+                    {(
+                      [
+                        { id: "small_model", label: "超便宜小模型判定" },
+                        { id: "local_rules", label: "纯本地规则" },
+                      ] as Array<{ id: SmartRoutingJudge; label: string }>
+                    ).map((opt) => {
+                      const sel = smartRoutingJudge === opt.id;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          data-smart-routing-judge={opt.id}
+                          disabled={!onChangeSmartRouting}
+                          aria-pressed={sel}
+                          onClick={() => onChangeSmartRouting?.({ judge: opt.id })}
+                          className="py-1.5 px-1 rounded-xl border t-body font-medium cursor-pointer anim-press disabled:opacity-50"
+                          style={{
+                            background: sel ? "var(--accent-soft)" : "var(--surface-2)",
+                            borderColor: sel ? "var(--accent)" : "var(--border)",
+                            color: sel ? "var(--accent)" : "var(--text)",
+                          }}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            )}
+            <div
+              className="flex items-start justify-between gap-2 t-note pt-2.5 border-t"
+              style={{ borderColor: "var(--border)" }}
+            >
+              <span className="min-w-0">
+                <span className="font-semibold">工具调用</span>
+                <span className="t-meta block" style={{ color: "var(--muted)" }}>
+                  仅 OpenAI 兼容节点（OpenRouter/OpenAI/中转）多轮调用工具；Claude 与 Gemini 走官方联网搜索
+                </span>
+              </span>
+              <button
+                type="button"
+                data-tool-calling-toggle="true"
+                disabled={!onChangeSmartRouting}
+                aria-pressed={toolCallingEnabled}
+                onClick={() => onChangeSmartRouting?.({ toolCalling: !toolCallingEnabled })}
+                className="px-2.5 py-0.5 rounded-full border t-body font-semibold cursor-pointer anim-press shrink-0 disabled:opacity-50"
+                style={{
+                  background: toolCallingEnabled ? "var(--accent)" : "var(--surface-2)",
+                  borderColor: toolCallingEnabled ? "transparent" : "var(--border-strong)",
+                  color: toolCallingEnabled ? "#ffffff" : "var(--muted)",
+                }}
+              >
+                {toolCallingEnabled ? "已开启" : "已关闭"}
+              </button>
+            </div>
           </div>
         </div>
 

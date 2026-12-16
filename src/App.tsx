@@ -28,6 +28,7 @@ import type {
   SessionMemoryState,
   StorylineItem,
   TokenUsage,
+  ToolActivityRecord,
 } from "./types/models";
 import { CONTENT_RATING_OPTIONS } from "./engine/content-rating";
 import {
@@ -45,6 +46,7 @@ import { assemblePrompt, type GroupAssembleContext } from "./engine/prompt-assem
 import {
   reconcileOpenRouterGeneration,
   streamChatCompletion,
+  streamChatCompletionWithTools,
 } from "./engine/llm-client";
 import {
   DEFAULT_CURRENCY_RATES,
@@ -70,6 +72,12 @@ import {
   resolveArchiveApiPreset,
   runIncrementalMemoryArchive,
 } from "./engine/memory-engine";
+import {
+  allowedRouteModels,
+  buildJudgePrompt,
+  resolveRouteDecision,
+} from "./engine/model-router";
+import { executeToolCall, getEnabledToolDefinitions } from "./engine/tool-registry";
 import { Sidebar, type MainSection } from "./components/Sidebar";
 import { ChatView } from "./components/ChatView";
 import { ChatHomeList } from "./components/ChatHomeList";
@@ -128,6 +136,7 @@ export function App() {
   const [streamingSpeakerName, setStreamingSpeakerName] = useState<string>("");
   const [streamingText, setStreamingText] = useState("");
   const [streamingThinking, setStreamingThinking] = useState("");
+  const [streamingToolActivities, setStreamingToolActivities] = useState<ToolActivityRecord[]>([]);
   const [lastGenError, setLastGenError] = useState<{
     message: string;
     model: string;
@@ -771,7 +780,13 @@ export function App() {
       overridePreset?: ApiPreset;
     }
   ) => {
-    const effectivePreset = options?.overridePreset || activeApiPreset;
+    const basePreset = options?.overridePreset || activeApiPreset;
+    // 输入框「联网」是会话级开关，节点默认只作新会话兜底
+    const presetWithWeb: ApiPreset | null = basePreset
+      ? { ...basePreset, enableWebSearch: sess.webSearchEnabled ?? basePreset.enableWebSearch ?? false }
+      : null;
+    let effectivePreset: ApiPreset | null = presetWithWeb;
+    let routedInfo: { model: string; reason: string } | null = null;
     if (!activePersona || !activePromptPreset || !effectivePreset) {
       const msg = "缺少有效人设或 API 预设，请先在设置中检查。";
       setLastGenError({
@@ -781,6 +796,82 @@ export function App() {
       });
       notify(msg);
       return;
+    }
+
+    // 智能分流：手动覆盖（纯净锁重试等）优先；小模型判定失败自动退回本地规则
+    if (!options?.overridePreset && settings?.smartRoutingEnabled) {
+      try {
+        const budget = settings.smartRoutingBudget || "mid";
+        const lastUserMsg = [...historyForPrompt].reverse().find((m) => m.role === "user");
+        const lastAssistantMsg = [...historyForPrompt].reverse().find((m) => m.role === "assistant");
+        const swipeText = (m?: ChatMessage) =>
+          m ? m.swipes[m.activeSwipeIndex]?.content || m.swipes[0]?.content || "" : "";
+        const routeInput = {
+          userText: swipeText(lastUserMsg),
+          recentAssistantText: swipeText(lastAssistantMsg).slice(0, 600),
+          contentRating: settings.contentRating,
+          intimacyPacing: settings.intimacyPacing,
+        };
+        let judgeText: string | null = null;
+        if ((settings.smartRoutingJudge || "small_model") === "small_model") {
+          try {
+            const judgeBase = resolveArchiveApiPreset(
+              effectivePreset,
+              settings.smallModelConfig || DEFAULT_SMALL_MODEL_CONFIG
+            );
+            const judgePreset: ApiPreset = {
+              ...judgeBase,
+              thinkingEffort: "off",
+              enablePromptCaching: false,
+              enableWebSearch: false,
+              enableToolCalling: false,
+              maxTokens: 160,
+            };
+            const prompt = buildJudgePrompt({
+              ...routeInput,
+              budget,
+              allowedModels: allowedRouteModels(effectivePreset, budget),
+            });
+            const judgeCtrl = new AbortController();
+            const judgeTimer = setTimeout(() => judgeCtrl.abort(), 6000);
+            try {
+              let acc = "";
+              const jr = await streamChatCompletion(
+                judgePreset,
+                [{ role: "user", content: prompt }],
+                {
+                  onDelta: (d) => {
+                    acc += d;
+                  },
+                  onThinkingDelta: () => {},
+                },
+                judgeCtrl.signal,
+                {
+                  sessionId: sess.id,
+                  priceTable: settings.modelPriceTable || DEFAULT_MODEL_PRICE_TABLE,
+                }
+              );
+              judgeText = jr.content || acc;
+            } finally {
+              clearTimeout(judgeTimer);
+            }
+          } catch {
+            judgeText = null;
+          }
+        }
+        const routed = resolveRouteDecision({
+          preset: effectivePreset,
+          budget,
+          input: routeInput,
+          judgeText,
+        });
+        effectivePreset = routed.preset;
+        if (routed.decision.modelId) {
+          routedInfo = { model: routed.decision.modelId, reason: routed.decision.reasonZh };
+        }
+      } catch {
+        // 分流任何异常都不阻断生成，保持当前节点继续
+      }
     }
 
     const groupCtx = buildGroupContext(sess, options?.preferredSpeakerId);
@@ -870,6 +961,7 @@ export function App() {
     setStreamingSpeakerName(speakerCard.name);
     setStreamingText("");
     setStreamingThinking("");
+    setStreamingToolActivities([]);
 
     let accText = "";
     let accThinking = "";
@@ -877,32 +969,78 @@ export function App() {
     const priceTable = settings?.modelPriceTable || DEFAULT_MODEL_PRICE_TABLE;
 
     try {
-      const result = await streamChatCompletion(
-        effectivePreset,
-        assembled.messages,
-        {
-          onDelta: (d) => {
-            accText += d;
-            setStreamingText(accText);
-          },
-          onThinkingDelta: (t) => {
-            accThinking += t;
-            setStreamingThinking(accThinking);
-          },
-          onUsage: (u) => {
-            latestUsage = u;
-          },
+      const toolActivitiesAcc: ToolActivityRecord[] = [];
+      // 工具调用：会话开关 > 节点默认 > 全局默认；仅 OpenAI 兼容协议走多轮循环
+      const toolCallingOn =
+        (sess.toolCallingEnabled ??
+          effectivePreset.enableToolCalling ??
+          settings?.toolCallingEnabled ??
+          false) &&
+        (effectivePreset.protocol === "openrouter" || effectivePreset.protocol === "openai");
+      const streamCallbacks = {
+        onDelta: (d: string) => {
+          accText += d;
+          setStreamingText(accText);
         },
-        controller.signal,
-        {
+        onThinkingDelta: (t: string) => {
+          accThinking += t;
+          setStreamingThinking(accThinking);
+        },
+        onUsage: (u: TokenUsage) => {
+          latestUsage = u;
+        },
+      };
+      let result: Awaited<ReturnType<typeof streamChatCompletion>> & {
+        toolActivities?: ToolActivityRecord[];
+      };
+      if (toolCallingOn) {
+        result = await streamChatCompletionWithTools(effectivePreset, assembled.messages, streamCallbacks, controller.signal, {
           sessionId: sess.id,
           priceTable,
-        }
-      );
+          clientTools: getEnabledToolDefinitions(),
+          executeTool: async (call) => {
+            const r = await executeToolCall(call, {
+              loreEntries: runtimeLorebooks.map((e) => ({
+                title: e.title,
+                keys: e.keys,
+                content: e.content,
+              })),
+              memoryAnchors: (sess.memory?.anchors || []).map((a) => ({
+                fact: a.fact,
+                category: a.category,
+                resolved: a.resolved,
+              })),
+              signal: controller.signal,
+            });
+            return { text: r.text, summaryZh: r.summaryZh, ok: r.ok };
+          },
+          maxRounds: 3,
+          onToolActivity: (a) => {
+            toolActivitiesAcc.push(a);
+            setStreamingToolActivities([...toolActivitiesAcc]);
+          },
+        });
+      } else {
+        result = await streamChatCompletion(
+          effectivePreset,
+          assembled.messages,
+          streamCallbacks,
+          controller.signal,
+          {
+            sessionId: sess.id,
+            priceTable,
+          }
+        );
+      }
 
       const finalText = result.content || accText;
       const finalThinking = result.thinking || accThinking;
       const finalUsage = result.usage || latestUsage;
+      const finalToolActivities =
+        result.toolActivities && result.toolActivities.length > 0
+          ? result.toolActivities
+          : toolActivitiesAcc;
+      const finalCitations = result.citations && result.citations.length > 0 ? result.citations : undefined;
       const now = Date.now();
 
       if (finalText.trim()) {
@@ -923,6 +1061,10 @@ export function App() {
               content: finalText,
               thinking: finalThinking || undefined,
               usage: finalUsage,
+              toolActivities: finalToolActivities.length > 0 ? finalToolActivities : undefined,
+              webCitations: finalCitations,
+              routedModel: routedInfo?.model,
+              routedReason: routedInfo?.reason,
               createdAt: now,
             };
             await db.messages.put({
@@ -948,6 +1090,10 @@ export function App() {
                 content: finalText,
                 thinking: finalThinking || undefined,
                 usage: finalUsage,
+                toolActivities: finalToolActivities.length > 0 ? finalToolActivities : undefined,
+                webCitations: finalCitations,
+                routedModel: routedInfo?.model,
+                routedReason: routedInfo?.reason,
                 createdAt: now,
               },
             ],
@@ -1156,6 +1302,7 @@ export function App() {
       setStreamingSpeakerName("");
       setStreamingText("");
       setStreamingThinking("");
+      setStreamingToolActivities([]);
     }
   };
 
@@ -1957,6 +2104,31 @@ export function App() {
           streamingSpeakerName={streamingSpeakerName}
           streamingThinking={streamingThinking}
           streamingText={streamingText}
+          streamingToolActivities={streamingToolActivities}
+          webSearchEnabled={
+            activeSession?.webSearchEnabled ?? activeApiPreset?.enableWebSearch ?? false
+          }
+          toolCallingEnabled={
+            activeSession?.toolCallingEnabled ??
+            settings?.toolCallingEnabled ??
+            activeApiPreset?.enableToolCalling ??
+            false
+          }
+          onToggleWebSearch={async () => {
+            if (!activeSession) return;
+            const next = !(
+              activeSession.webSearchEnabled ?? activeApiPreset?.enableWebSearch ?? false
+            );
+            await db.sessions.update(activeSession.id, { webSearchEnabled: next });
+            setSessions((prev) =>
+              prev.map((s) => (s.id === activeSession.id ? { ...s, webSearchEnabled: next } : s))
+            );
+            notify(
+              next
+                ? "本会话联网已开：模型可自行搜索真实信息与地点。"
+                : "本会话联网已关。"
+            );
+          }}
           lastGenError={lastGenError}
           onDismissGenError={() => setLastGenError(null)}
           onRetryLastTurn={() => {
@@ -2453,6 +2625,41 @@ export function App() {
         trailingActionChoicesCount={settings?.trailingActionChoicesCount ?? 5}
         contentRating={settings?.contentRating || "12+"}
         intimacyPacing={settings?.intimacyPacing || "direct"}
+        smartRoutingEnabled={settings?.smartRoutingEnabled ?? false}
+        smartRoutingBudget={settings?.smartRoutingBudget || "mid"}
+        smartRoutingJudge={settings?.smartRoutingJudge || "small_model"}
+        toolCallingEnabled={settings?.toolCallingEnabled ?? false}
+        onChangeSmartRouting={(patch) => {
+          const upd: Partial<AppSettings> = {};
+          if (patch.enabled !== undefined) upd.smartRoutingEnabled = patch.enabled;
+          if (patch.budget) upd.smartRoutingBudget = patch.budget;
+          if (patch.judge) upd.smartRoutingJudge = patch.judge;
+          if (patch.toolCalling !== undefined) upd.toolCallingEnabled = patch.toolCalling;
+          updateSettings(upd);
+          if (patch.enabled !== undefined) {
+            notify(
+              patch.enabled
+                ? "智能分流已开：每轮按剧情在预算内自动换模型。"
+                : "智能分流已关：固定使用当前模型。"
+            );
+          } else if (patch.budget) {
+            notify(
+              patch.budget === "low"
+                ? "分流预算已切为低预算。"
+                : patch.budget === "high"
+                ? "分流预算已切为高预算。"
+                : "分流预算已切为中预算。"
+            );
+          } else if (patch.judge) {
+            notify(patch.judge === "small_model" ? "分流判定已切为小模型判定。" : "分流判定已切为本地规则。");
+          } else if (patch.toolCalling !== undefined) {
+            notify(
+              patch.toolCalling
+                ? "工具调用已开：仅 OpenAI 兼容节点生效。"
+                : "工具调用已关。"
+            );
+          }
+        }}
         onChangeIntimacyPacing={(pacing) => {
           updateSettings({ intimacyPacing: pacing });
           const labelMap: Record<string, string> = {

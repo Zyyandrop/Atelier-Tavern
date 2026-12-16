@@ -216,6 +216,10 @@ export interface ApiPreset {
   cacheTtl: CacheTtl;
   thinkingEffort: ThinkingEffort;
   allowEnglishThinking: boolean;
+  /** 新会话默认联网搜索（会话内可被输入框「联网」开关覆盖） */
+  enableWebSearch?: boolean;
+  /** 新会话默认启用客户端工具调用（会话/全局开关可覆盖） */
+  enableToolCalling?: boolean;
   isActive?: boolean;
   updatedAt: number;
 }
@@ -302,11 +306,31 @@ export interface TokenUsage {
   outputTokens: number;
 }
 
+export interface ToolActivityRecord {
+  name: string;
+  label: string;
+  status: "ok" | "error";
+  summary: string;
+}
+
+export interface WebCitation {
+  title: string;
+  url: string;
+  snippet?: string;
+}
+
 export interface MessageSwipe {
   id: string;
   content: string;
   thinking?: string;
   usage?: TokenUsage;
+  /** 本轮客户端工具执行记录（只读工具活动条） */
+  toolActivities?: ToolActivityRecord[];
+  /** 本轮联网搜索引用来源 */
+  webCitations?: WebCitation[];
+  /** 智能分流命中的模型与理由 */
+  routedModel?: string;
+  routedReason?: string;
   createdAt: number;
 }
 
@@ -420,6 +444,10 @@ export interface ChatSession {
   worldCardIds?: string[];
   /** Optional active Storyline ID on the primary card */
   activeStorylineId?: string;
+  /** 输入框「联网」开关的会话级状态；undefined = 跟随节点默认 */
+  webSearchEnabled?: boolean;
+  /** 本会话工具调用开关；undefined = 跟随全局/节点默认 */
+  toolCallingEnabled?: boolean;
   personaId: string;
   title: string;
   branchLabel?: string;
@@ -479,7 +507,18 @@ export interface AppSettings extends Partial<ReadingPreferences> {
   intimacyPacing?: IntimacyPacing;
   /** Migration marker confirming zero-preset clean slate upgrade ran */
   cleanSlateV1?: boolean;
+  /** 智能分流总开关（按剧情在预算价带内换模型） */
+  smartRoutingEnabled?: boolean;
+  /** 智能分流预算档：决定可选模型价格带 */
+  smartRoutingBudget?: SmartRoutingBudget;
+  /** 智能分流判定方式：小模型判定或纯本地规则 */
+  smartRoutingJudge?: SmartRoutingJudge;
+  /** 客户端工具调用全局默认开关（新会话默认） */
+  toolCallingEnabled?: boolean;
 }
+
+export type SmartRoutingBudget = "low" | "mid" | "high";
+export type SmartRoutingJudge = "small_model" | "local_rules";
 
 export interface TriggeredLorebookHit {
   entry: LorebookEntry;
@@ -516,11 +555,14 @@ export type ContextPreviewEditTarget =
 
 export interface AssembledPromptPreview {
   messages: Array<{
-    role: "system" | "user" | "assistant";
+    role: "system" | "user" | "assistant" | "tool";
     content: string;
     cacheBreakpoint?: "static" | "history";
     sourceLabel?: string;
     editTarget?: ContextPreviewEditTarget;
+    /** 工具循环专用：tool 角色消息的回填 id，以及 assistant 的工具调用声明 */
+    toolCallId?: string;
+    toolCalls?: Array<{ id: string; type?: "function"; name: string; arguments: string }>;
   }>;
   triggeredLorebook: TriggeredLorebookHit[];
   estimatedTokens: number;

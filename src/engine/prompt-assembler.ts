@@ -781,8 +781,16 @@ export function buildProviderRequestBody(
   preset: ApiPreset,
   messages: AssembledPromptPreview["messages"],
   stream: boolean,
-  sessionId?: string
+  sessionId?: string,
+  extra?: {
+    clientTools?: Array<{
+      type: "function";
+      function: { name: string; description: string; parameters: Record<string, unknown> };
+    }>;
+  }
 ): Record<string, unknown> {
+  const effectiveWeb = preset.enableWebSearch === true;
+  const hasClientTools = Boolean(extra?.clientTools && extra.clientTools.length > 0);
   const budget = thinkingEffortToBudget(preset.thinkingEffort);
   const isClaudeModel = /claude/i.test(preset.model);
   const isClaude5Model = /claude-(?:fable|opus|sonnet|haiku)-5/i.test(preset.model);
@@ -800,6 +808,7 @@ export function buildProviderRequestBody(
     const contents: Array<{ role: "user" | "model"; parts: Array<{ text: string }> }> = [];
 
     for (const m of messages) {
+      if (m.role === "tool") continue;
       const text = m.content.trim();
       if (!text) continue;
       if (m.role === "system") {
@@ -847,6 +856,9 @@ export function buildProviderRequestBody(
     if (sysParts.length > 0) {
       body.systemInstruction = { parts: sysParts };
     }
+    if (effectiveWeb && !hasClientTools) {
+      body.tools = [{ googleSearch: {} }];
+    }
     return body;
   }
 
@@ -861,6 +873,8 @@ export function buildProviderRequestBody(
           block.cache_control = cacheControl;
         }
         systemBlocks.push(block);
+      } else if (m.role === "tool") {
+        continue;
       } else {
         const contentBlock: Record<string, unknown> = { type: "text", text: m.content };
         if (useCaching && m.cacheBreakpoint === "history") {
@@ -900,8 +914,47 @@ export function buildProviderRequestBody(
       // Claude 4.5/4.6 rejects sending both temperature and top_p together
       body.temperature = preset.temperature;
     }
+    if (effectiveWeb && !hasClientTools) {
+      body.tools = [{ type: "web_search_20250305", name: "web_search", max_uses: 5 }];
+    }
     return body;
   }
+
+  const formatOpenAiCompatibleMessage = (
+    m: AssembledPromptPreview["messages"][number],
+    allowCacheControl: boolean
+  ): Record<string, unknown> => {
+    if (m.role === "tool") {
+      return { role: "tool", tool_call_id: m.toolCallId, content: m.content };
+    }
+    if (m.role === "assistant" && m.toolCalls && m.toolCalls.length > 0) {
+      return {
+        role: "assistant",
+        content: m.content || "",
+        tool_calls: m.toolCalls.map((tc) => ({
+          id: tc.id,
+          type: "function",
+          function: { name: tc.name, arguments: tc.arguments },
+        })),
+      };
+    }
+    if (allowCacheControl && m.cacheBreakpoint) {
+      return {
+        role: m.role,
+        content: [
+          {
+            type: "text",
+            text: m.content,
+            cache_control: cacheControl,
+          },
+        ],
+      };
+    }
+    return {
+      role: m.role,
+      content: m.content,
+    };
+  };
 
   const formattedMessages: Array<Record<string, unknown>> = [];
   if (useCaching && preset.protocol === "openrouter") {
@@ -944,44 +997,11 @@ export function buildProviderRequestBody(
       );
     }
     for (; idx < messages.length; idx++) {
-      const m = messages[idx];
-      if (m.cacheBreakpoint) {
-        formattedMessages.push({
-          role: m.role,
-          content: [
-            {
-              type: "text",
-              text: m.content,
-              cache_control: cacheControl,
-            },
-          ],
-        });
-      } else {
-        formattedMessages.push({
-          role: m.role,
-          content: m.content,
-        });
-      }
+      formattedMessages.push(formatOpenAiCompatibleMessage(messages[idx], true));
     }
   } else {
     for (const m of messages) {
-      if (useCaching && m.cacheBreakpoint) {
-        formattedMessages.push({
-          role: m.role,
-          content: [
-            {
-              type: "text",
-              text: m.content,
-              cache_control: cacheControl,
-            },
-          ],
-        });
-      } else {
-        formattedMessages.push({
-          role: m.role,
-          content: m.content,
-        });
-      }
+      formattedMessages.push(formatOpenAiCompatibleMessage(m, useCaching));
     }
   }
 
@@ -1053,6 +1073,9 @@ export function buildProviderRequestBody(
         };
       }
     }
+    if (effectiveWeb) {
+      body.plugins = [{ id: "web", max_results: 5 }];
+    }
   } else if (
     budget &&
     /^(?:openai\/|x-ai\/)?(?:o[134](?:-|$)|gpt-[56]|grok-4\.[3567]|deepseek-reasoner)/i.test(
@@ -1061,6 +1084,22 @@ export function buildProviderRequestBody(
   ) {
     body.reasoning_effort =
       preset.thinkingEffort === "max" ? "high" : preset.thinkingEffort;
+  }
+
+  if (hasClientTools) {
+    body.tools = extra?.clientTools;
+    body.tool_choice = "auto";
+  } else if (effectiveWeb && preset.protocol === "openai") {
+    if (
+      preset.providerId === "openai_official" ||
+      preset.baseUrl?.includes("api.openai.com")
+    ) {
+      body.tools = [{ type: "web_search_preview" }];
+    } else if (preset.providerId === "aliyun_coding") {
+      body.enable_search = true;
+    } else if (preset.providerId === "zhipu_coding") {
+      body.tools = [{ type: "web_search", web_search: { enable: true } }];
+    }
   }
 
   return body;

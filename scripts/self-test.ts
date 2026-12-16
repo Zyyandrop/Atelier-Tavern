@@ -16,6 +16,25 @@ import { evaluateMacros } from "../src/engine/macros";
 import { evaluateLorebooks } from "../src/engine/lorebook";
 import { transformMessageForDisplay, stripHiddenForPreview } from "../src/engine/regex-pipeline";
 import { assemblePrompt } from "../src/engine/prompt-assembler";
+import { buildProviderRequestBody } from "../src/engine/prompt-assembler";
+import {
+  BUDGET_MODEL_POOLS,
+  allowedRouteModels,
+  buildJudgePrompt,
+  classifyByRules,
+  isAdultFriendlyModel,
+  parseJudgeOutput,
+  pickModelByScene,
+  resolveRouteDecision,
+} from "../src/engine/model-router";
+import {
+  TOOL_DEFINITIONS,
+  executeToolCall,
+  formatPlaceResults,
+  formatRouteResult,
+  getEnabledToolDefinitions,
+  weatherCodeZh,
+} from "../src/engine/tool-registry";
 import {
   buildContentRatingDirective,
   formatFilterTagWithZh,
@@ -1644,12 +1663,467 @@ async function testPreviewEditTargetsAndToolBilling() {
   console.log("   PASS Context Preview editTarget mapping & AI tool billing aggregation verified.");
 }
 
+async function testSmartTools301() {
+  console.log("8) Testing 3.01 Smart Tools (智能分流 + 工具注册表 + 联网/工具请求体 + SSE toolCalls/citations)...");
+
+  const smartPreset = (patch: Partial<ApiPreset>): ApiPreset => ({
+    id: "smart_api_301",
+    name: "Smart 3.01",
+    protocol: "openrouter",
+    baseUrl: "https://openrouter.ai/api/v1",
+    apiKey: "sk-test",
+    model: "anthropic/claude-sonnet-4.5",
+    temperature: 0.8,
+    topP: 0.95,
+    maxTokens: 2048,
+    openRouterPureLock: false,
+    openRouterProviders: [],
+    enablePromptCaching: false,
+    cacheTtl: "5m",
+    thinkingEffort: "off",
+    allowEnglishThinking: true,
+    updatedAt: 1,
+    ...patch,
+  });
+  const orPreset = smartPreset({ protocol: "openrouter", model: "anthropic/claude-sonnet-4.5" });
+
+  // 1) 智能分流：低预算日常无判定 -> 最便宜日常模型
+  const lowDaily = resolveRouteDecision({
+    preset: orPreset,
+    budget: "low",
+    input: { userText: "今天去窗边喝杯茶，聊聊天气。" },
+    judgeText: null,
+  });
+  assert.equal(lowDaily.decision.scene, "daily", "无信号输入必须判为日常场景");
+  assert.equal(lowDaily.decision.modelId, "deepseek/deepseek-v4.1-flash-1017", "低预算日常必须选中 deepseek-v4.1-flash-1017");
+  assert.equal(lowDaily.preset.model, "deepseek/deepseek-v4.1-flash-1017");
+  assert.equal(lowDaily.decision.source, "local_rules", "无判定文本时来源必须为本地规则");
+
+  // 中预算高光无判定 -> 中价带内首选高光模型
+  const midHighlight = resolveRouteDecision({
+    preset: orPreset,
+    budget: "mid",
+    input: { userText: "这是诀别前的最后一面，他终于向她表白了。" },
+    judgeText: null,
+  });
+  assert.equal(midHighlight.decision.scene, "highlight", "表白/诀别信号必须判为高光场景");
+  assert.equal(midHighlight.decision.modelId, "anthropic/claude-sonnet-5.5", "中预算高光必须选中 claude-sonnet-5.5");
+
+  // 高预算高光 -> 高价带旗舰
+  const highHighlight = resolveRouteDecision({
+    preset: orPreset,
+    budget: "high",
+    input: { userText: "这是诀别前的最后一面，他终于向她表白了。" },
+    judgeText: null,
+  });
+  assert.equal(highHighlight.decision.modelId, "anthropic/claude-fable-5.2", "高预算高光必须选中 claude-fable-5.2");
+
+  // 18+ 亲密直写 -> 成人场景，中价带只能选宽松模型（GPT 系一律避开）
+  const adultText = "他缓缓进入她，两人开始性交。";
+  const adultRule = classifyByRules({ userText: adultText, contentRating: "18+" });
+  assert.equal(adultRule.scene, "adult", "18+ 且含直写信号必须判为成人场景");
+  assert.ok(adultRule.signals.includes("性交"), "成人判定必须带回命中的直写信号");
+  assert.ok(adultRule.confidence > 0.8, "成人判定置信度必须高于门槛");
+  assert.ok(adultRule.reasonZh.includes("成人亲密"), "成人判定理由必须说明成人亲密场景");
+  const midAdult = resolveRouteDecision({
+    preset: orPreset,
+    budget: "mid",
+    input: { userText: adultText, contentRating: "18+" },
+    judgeText: null,
+  });
+  assert.equal(midAdult.decision.scene, "adult");
+  assert.equal(midAdult.decision.modelId, "x-ai/grok-4.6", "中预算成人场景必须选中 grok-4.6");
+  assert.equal(midAdult.decision.modelId?.toLowerCase().includes("gpt"), false, "成人场景模型不得为任何 GPT 系");
+  assert.equal(isAdultFriendlyModel("x-ai/grok-4.6"), true, "Grok 必须为成人宽松模型");
+  assert.equal(isAdultFriendlyModel("openai/gpt-6.2-astra"), false, "GPT 系必须为成人禁选模型");
+  assert.equal(isAdultFriendlyModel("GPT-4O"), false, "GPT 系判定必须大小写不敏感");
+
+  // 非 18+ 时亲密词不得判成人
+  const nonAdultRule = classifyByRules({ userText: adultText, contentRating: "16+" });
+  assert.notEqual(nonAdultRule.scene, "adult", "非 18+ 时亲密词不得判为成人场景");
+  assert.equal(nonAdultRule.scene, "daily", "未放行成人分级时亲密词只按日常处理");
+  const noRatingRule = classifyByRules({ userText: adultText });
+  assert.notEqual(noRatingRule.scene, "adult", "未指定分级时亲密词不得判为成人场景");
+
+  // OpenAI 协议且缓存模型不含池内模型时，路由退回当前模型
+  const openAiPreset = smartPreset({
+    protocol: "openai",
+    baseUrl: "https://api.openai.com/v1",
+    model: "deepseek-chat",
+    cachedModels: ["some/other-model"],
+  });
+  assert.deepEqual(allowedRouteModels(openAiPreset, "low"), ["deepseek-chat"], "直连节点无池内模型时允许列表必须只剩当前模型");
+  assert.equal(pickModelByScene("daily", "low", openAiPreset), "deepseek-chat", "直连节点无候选时选模必须退回当前模型");
+  const openAiFallback = resolveRouteDecision({
+    preset: openAiPreset,
+    budget: "low",
+    input: { userText: "随便聊聊今天的天气。" },
+  });
+  assert.equal(openAiFallback.decision.modelId, "deepseek-chat", "直连节点路由决策必须退回当前模型");
+  assert.equal(openAiFallback.preset.model, "deepseek-chat", "直连节点退回时不得改写 preset.model");
+  assert.ok(BUDGET_MODEL_POOLS.low.includes("deepseek/deepseek-v4.1-flash-1017"), "低价带池必须含日常首选模型");
+  assert.ok(BUDGET_MODEL_POOLS.mid.includes("x-ai/grok-4.6"), "中价带池必须含成人场景候选模型");
+
+  // parseJudgeOutput：代码块包裹、带杂质文本、纯乱码
+  const wrappedJudge = parseJudgeOutput(
+    '判定如下：\n```json\n{"scene":"highlight","modelId":"anthropic/claude-fable-5.2","reasonZh":"高光回合"}\n```\n请按此执行。'
+  );
+  assert.equal(wrappedJudge?.scene, "highlight", "带 ```json 包裹的判定必须抽出 scene");
+  assert.equal(wrappedJudge?.modelId, "anthropic/claude-fable-5.2", "带 ```json 包裹的判定必须抽出 modelId");
+  const messyJudge = parseJudgeOutput('前面废话 {"scene":"daily","modelId":null,"reasonZh":"日常推进"} 后面废话');
+  assert.equal(messyJudge?.scene, "daily", "带杂质文本的判定必须抽出 scene");
+  assert.equal(messyJudge?.modelId, null, "判定给出 null 模型时必须解析为 null");
+  assert.equal(parseJudgeOutput("完全不是 JSON {{{ 乱码一通"), null, "乱码判定必须返回 null 且不抛错");
+  assert.equal(parseJudgeOutput(""), null, "空判定文本必须返回 null");
+
+  // buildJudgePrompt 必须把允许列表与成人硬规则写清
+  const judgePrompt = buildJudgePrompt({
+    userText: "他终于向她表白了",
+    budget: "mid",
+    allowedModels: ["anthropic/claude-sonnet-5.5"],
+    contentRating: "18+",
+  });
+  assert.match(judgePrompt, /anthropic\/claude-sonnet-5\.5/, "判定提示词必须列出允许模型");
+  assert.match(judgePrompt, /modelId 只能填下方允许列表/, "判定提示词必须写死只可填列表内模型");
+  assert.match(judgePrompt, /非 18\+/, "判定提示词必须写死非 18+ 不得选成人场景");
+
+  // resolveRouteDecision：合法判定 + 池内模型 -> 小模型判定来源；池外模型 -> 价格带兜底
+  const judged = resolveRouteDecision({
+    preset: orPreset,
+    budget: "mid",
+    input: { userText: "随便聊聊。" },
+    judgeText: JSON.stringify({ scene: "highlight", modelId: "anthropic/claude-sonnet-5.5", reasonZh: "情绪高光回合。" }),
+  });
+  assert.equal(judged.decision.source, "small_model", "合法小模型判定来源必须为 small_model");
+  assert.equal(judged.decision.modelId, "anthropic/claude-sonnet-5.5", "小模型判定命中时必须采用其模型");
+  assert.equal(judged.preset.model, "anthropic/claude-sonnet-5.5");
+  const judgedOutside = resolveRouteDecision({
+    preset: orPreset,
+    budget: "mid",
+    input: { userText: "随便聊聊。" },
+    judgeText: JSON.stringify({ scene: "highlight", modelId: "openai/gpt-999-bogus", reasonZh: "高光回合。" }),
+  });
+  assert.equal(judgedOutside.decision.source, "budget_pick", "判定模型不在池内时必须退回价格带兜底");
+  assert.equal(judgedOutside.decision.modelId, "anthropic/claude-sonnet-5.5", "价格带兜底必须按场景在池内重新选模");
+
+  // classifyByRules 日常默认字段完整
+  const dailyRule = classifyByRules({ userText: "嗯，今天天气不错。" });
+  assert.equal(dailyRule.scene, "daily");
+  assert.ok(dailyRule.confidence > 0 && dailyRule.confidence <= 1, "日常判定置信度必须在 (0,1] 内");
+  assert.ok(dailyRule.reasonZh.length > 0, "日常判定必须给出中文理由");
+  assert.deepEqual(dailyRule.signals, [], "日常判定信号列表必须为空");
+
+  // 2) 工具注册表：七个工具定义完整
+  assert.equal(TOOL_DEFINITIONS.length, 7, "工具注册表必须恰好有七个工具");
+  assert.deepEqual(
+    TOOL_DEFINITIONS.map((def) => def.function.name),
+    ["place_search", "route_plan", "weather_now", "current_datetime", "dice_roll", "lore_search", "web_search"],
+    "七个工具名必须齐全且顺序稳定"
+  );
+  for (const def of TOOL_DEFINITIONS) {
+    assert.equal(def.function.parameters.type, "object", `${def.function.name} 的 parameters.type 必须为 object`);
+    assert.equal(def.type, "function", `${def.function.name} 的定义类型必须为 function`);
+  }
+  assert.deepEqual(
+    getEnabledToolDefinitions(["dice_roll", "lore_search"]).map((def) => def.function.name),
+    ["dice_roll", "lore_search"],
+    "按名过滤工具定义必须只返回命中的工具"
+  );
+  assert.equal(getEnabledToolDefinitions().length, 7, "不传过滤名单时必须返回全量工具定义");
+
+  // weatherCodeZh 与纯格式化函数
+  assert.equal(weatherCodeZh(0), "晴", "WMO 代码 0 必须为晴");
+  assert.equal(weatherCodeZh(61), "小雨", "WMO 代码 61 必须为小雨");
+  assert.equal(weatherCodeZh(95), "雷暴", "WMO 代码 95 必须为雷暴");
+  assert.match(formatPlaceResults([]), /没有找到匹配的地点/, "空地点结果必须如实说明无匹配");
+  const formattedPlace = formatPlaceResults([
+    { name: "天坛", display_name: "天坛, 东城区, 北京, 中国", type: "attraction", class: "tourism", lat: "39.8822", lon: "116.4074" },
+  ]);
+  assert.match(formattedPlace, /天坛/, "地点格式化必须包含地点名");
+  assert.match(formattedPlace, /谷歌地图打开：https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=/, "地点格式化必须给出谷歌地图链接");
+  const formattedRoute = formatRouteResult({ routes: [{ distance: 5200, duration: 900 }] }, "北京站", "天坛", "driving");
+  assert.match(formattedRoute, /约 5\.2 公里/, "路线格式化必须给出约 5.2 公里距离");
+  assert.match(formattedRoute, /约 15 分钟/, "路线格式化必须给出约 15 分钟时长");
+  assert.match(formatRouteResult({ routes: [] }, "北京站", "天坛", "driving"), /未能规划/, "无路线时必须如实说明未能规划");
+
+  // dice_roll：固定随机源下结构与算术正确
+  const originalRandom = Math.random;
+  let diceRes;
+  try {
+    Math.random = () => 0.42;
+    diceRes = await executeToolCall(
+      { id: "call_dice_301", name: "dice_roll", arguments: JSON.stringify({ sides: 100, count: 2, bonus: 5 }) },
+      {}
+    );
+  } finally {
+    Math.random = originalRandom;
+  }
+  assert.equal(diceRes.ok, true, "dice_roll 必须成功");
+  assert.match(
+    diceRes.text,
+    /掷 2 颗 100 面骰子：点数 \[43、43\]，点数之和 86，加值 \+5，总和 91。/,
+    "dice_roll 在固定随机源下必须为 43、43 之和 86 加 5 得 91"
+  );
+
+  // current_datetime：含年份、星期与 UTC
+  const datetimeRes = await executeToolCall({ id: "call_dt_301", name: "current_datetime", arguments: "{}" }, {});
+  assert.equal(datetimeRes.ok, true, "current_datetime 必须成功");
+  assert.match(datetimeRes.text, new RegExp(`${new Date().getFullYear()}年`), "current_datetime 必须包含当前年份");
+  assert.match(datetimeRes.text, /星期[日一二三四五六]/, "current_datetime 必须包含星期");
+  assert.match(datetimeRes.text, /UTC 时间：/, "current_datetime 必须同时返回 UTC 时间");
+
+  // lore_search：命中本地设定与记忆锚点、无命中如实说明
+  const loreCtx = {
+    loreEntries: [
+      { title: "雾港灯塔", keys: ["灯塔", "雾港"], content: "雾港灯塔在风暴夜点亮，船只靠它的光返航。" },
+    ],
+    memoryAnchors: [{ fact: "玩家把青瓷药瓶藏进左袖暗袋", category: "item_clue" }],
+  };
+  const loreHit = await executeToolCall(
+    { id: "call_lore_1", name: "lore_search", arguments: JSON.stringify({ query: "灯塔" }) },
+    loreCtx
+  );
+  assert.equal(loreHit.ok, true, "lore_search 命中设定时必须成功");
+  assert.match(loreHit.text, /雾港灯塔/, "lore_search 必须命中本地设定条目标题");
+  assert.match(loreHit.text, /风暴夜点亮/, "lore_search 必须带回设定正文片段");
+  const anchorHit = await executeToolCall(
+    { id: "call_lore_2", name: "lore_search", arguments: JSON.stringify({ query: "青瓷药瓶" }) },
+    loreCtx
+  );
+  assert.equal(anchorHit.ok, true, "lore_search 命中锚点时必须成功");
+  assert.match(anchorHit.text, /记忆锚点/, "lore_search 必须标明命中来源为记忆锚点");
+  assert.match(anchorHit.text, /青瓷药瓶藏进左袖暗袋/, "lore_search 必须带回锚点原文事实");
+  const loreMiss = await executeToolCall(
+    { id: "call_lore_3", name: "lore_search", arguments: JSON.stringify({ query: "火星殖民地xyz不存在词" }) },
+    loreCtx
+  );
+  assert.equal(loreMiss.ok, true, "lore_search 无命中时仍须如实成功返回");
+  assert.match(loreMiss.text, /没有找到/, "lore_search 无命中时必须如实说明未找到");
+
+  // place_search / weather_now / route_plan：mock fetch，绝不真联网
+  const originalFetch = globalThis.fetch;
+  const requestedUrls: string[] = [];
+  globalThis.fetch = (async (input: unknown) => {
+    const url = String(input);
+    requestedUrls.push(url);
+    let payload: unknown = {};
+    if (url.includes("nominatim")) {
+      payload = [
+        { name: "上海", display_name: "上海, 中国", type: "administrative", class: "boundary", lat: "31.2304", lon: "121.4737" },
+      ];
+    } else if (url.includes("open-meteo")) {
+      payload = {
+        current: { temperature_2m: 26.5, apparent_temperature: 28, weather_code: 0, wind_speed_10m: 12 },
+        daily: {
+          time: ["2026-12-16", "2026-12-17"],
+          weather_code: [1, 61],
+          temperature_2m_max: [30, 27],
+          temperature_2m_min: [22, 21],
+          precipitation_probability: [10, 80],
+        },
+      };
+    } else if (url.includes("router.project-osrm") || url.includes("routing.openstreetmap")) {
+      payload = { routes: [{ distance: 5200, duration: 900 }] };
+    }
+    return { ok: true, status: 200, json: async () => payload };
+  }) as typeof fetch;
+  try {
+    const placeRes = await executeToolCall(
+      { id: "call_place_301", name: "place_search", arguments: JSON.stringify({ query: "上海" }) },
+      {}
+    );
+    assert.equal(placeRes.ok, true, "mock 下 place_search 必须成功");
+    assert.equal(requestedUrls.some((u) => u.includes("nominatim.openstreetmap.org")), true, "place_search 必须请求 Nominatim");
+    assert.match(placeRes.text, /谷歌地图打开：https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=/, "place_search 输出必须含谷歌地图链接");
+    assert.match(placeRes.text, /纬度 31\.2304/, "place_search 输出必须含纬度");
+    const weatherRes = await executeToolCall(
+      { id: "call_weather_301", name: "weather_now", arguments: JSON.stringify({ place: "上海" }) },
+      {}
+    );
+    assert.equal(weatherRes.ok, true, "mock 下 weather_now 必须成功");
+    assert.equal(requestedUrls.some((u) => u.includes("api.open-meteo.com")), true, "weather_now 必须请求 Open-Meteo");
+    assert.match(weatherRes.text, /上海.*当前天气：晴/, "weather_now 代码 0 输出必须为晴");
+    assert.match(weatherRes.text, /明日概览.*小雨/, "weather_now 必须带回明日概览");
+    const routeRes = await executeToolCall(
+      { id: "call_route_301", name: "route_plan", arguments: JSON.stringify({ from: "上海", to: "上海", mode: "driving" }) },
+      {}
+    );
+    assert.equal(routeRes.ok, true, "mock 下 route_plan 必须成功");
+    assert.equal(requestedUrls.some((u) => u.includes("router.project-osrm.org")), true, "route_plan 必须请求 OSRM");
+    assert.match(routeRes.text, /约 5\.2 公里/, "route_plan 输出必须含格式化距离");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+
+  // 未知工具与坏 JSON 参数：回 ok:false 且不抛错
+  const unknownRes = await executeToolCall({ id: "call_unknown_301", name: "no_such_tool", arguments: "{}" }, {});
+  assert.equal(unknownRes.ok, false, "未知工具必须回 ok:false");
+  assert.match(unknownRes.text, /未知工具/, "未知工具必须如实说明未知");
+  const badJsonRes = await executeToolCall({ id: "call_badjson_301", name: "dice_roll", arguments: "{坏JSON参数" }, {});
+  assert.equal(badJsonRes.ok, false, "坏 JSON 参数必须回 ok:false");
+  assert.match(badJsonRes.text, /参数不是合法JSON/, "坏 JSON 参数必须如实说明解析失败");
+
+  // 3) 请求体：关联网 undefined 与显式 false 必须逐字节一致（回归锚点）
+  const smartMessages: Array<{ role: "system" | "user" | "assistant" | "tool"; content: string }> = [
+    { role: "system", content: "系统指令正文" },
+    { role: "user", content: "你好，请介绍一下雾港。" },
+  ];
+  const bodyWebOff = buildProviderRequestBody(smartPreset({ enableWebSearch: undefined }), smartMessages, true, "sess_smart_301");
+  const bodyWebFalse = buildProviderRequestBody(smartPreset({ enableWebSearch: false }), smartMessages, true, "sess_smart_301");
+  assert.equal(JSON.stringify(bodyWebOff), JSON.stringify(bodyWebFalse), "联网关闭 undefined 与 false 的请求体 JSON 串必须逐字节相等");
+
+  const orWebBody = buildProviderRequestBody(smartPreset({ enableWebSearch: true }), smartMessages, true, "sess_smart_301");
+  assert.equal((orWebBody.plugins as Array<{ id: string }> | undefined)?.[0]?.id, "web", "OpenRouter 联网必须注入 web 插件");
+
+  const openAiWebBody = buildProviderRequestBody(
+    smartPreset({ protocol: "openai", baseUrl: "https://api.openai.com/v1", providerId: "openai_official", model: "gpt-4o", enableWebSearch: true }),
+    smartMessages,
+    true,
+    "sess_smart_301"
+  );
+  assert.equal(
+    (openAiWebBody.tools as Array<Record<string, unknown>> | undefined)?.[0]?.type,
+    "web_search_preview",
+    "OpenAI 官方联网必须用 web_search_preview 工具"
+  );
+
+  const aliyunBody = buildProviderRequestBody(
+    smartPreset({ protocol: "openai", baseUrl: "https://coding.dashscope.aliyuncs.com/v1", providerId: "aliyun_coding", model: "qwen3-max", enableWebSearch: true }),
+    smartMessages,
+    true,
+    "sess_smart_301"
+  );
+  assert.equal(aliyunBody.enable_search, true, "阿里云 Coding Plan 联网必须置 enable_search=true");
+  assert.equal("tools" in aliyunBody, false, "阿里云 Coding Plan 联网不得额外注入 tools");
+
+  const anthropicBody = buildProviderRequestBody(
+    smartPreset({ protocol: "anthropic", baseUrl: "https://api.anthropic.com/v1", model: "claude-sonnet-4-5", enableWebSearch: true }),
+    smartMessages,
+    true,
+    "sess_smart_301"
+  );
+  const anthropicTools = anthropicBody.tools as Array<Record<string, unknown>>;
+  assert.ok(anthropicTools.some((tool) => tool.type === "web_search_20250305"), "Anthropic 协议联网必须含 web_search_20250305");
+
+  const geminiBody = buildProviderRequestBody(
+    smartPreset({ protocol: "gemini", baseUrl: "https://generativelanguage.googleapis.com/v1beta", model: "gemini-2.5-pro", enableWebSearch: true }),
+    smartMessages,
+    true,
+    "sess_smart_301"
+  );
+  assert.deepEqual(geminiBody.tools, [{ googleSearch: {} }], "Gemini 协议联网工具必须恰为 googleSearch 空对象");
+
+  const clientTools = getEnabledToolDefinitions(["dice_roll", "lore_search"]);
+  const clientToolsBody = buildProviderRequestBody(
+    smartPreset({ enableWebSearch: true }),
+    smartMessages,
+    true,
+    "sess_smart_301",
+    { clientTools }
+  );
+  assert.deepEqual(clientToolsBody.tools, clientTools, "OpenRouter 客户端工具体必须原样注入 tools");
+  assert.equal(clientToolsBody.tool_choice, "auto", "客户端工具必须置 tool_choice=auto");
+  assert.equal(
+    (clientToolsBody.plugins as Array<{ id: string }> | undefined)?.[0]?.id,
+    "web",
+    "OpenRouter 客户端工具与联网插件必须能共存"
+  );
+
+  // 4) SSE 解析：OpenAI 兼容 tool_calls 增量分片 + url_citation + finish_reason
+  const sseLine = (obj: unknown) => `data: ${JSON.stringify(obj)}\n\n`;
+  const oaParser = createSseStreamParser({
+    protocol: "openrouter",
+    model: "anthropic/claude-sonnet-4.5",
+    callbacks: { onDelta: () => {}, onThinkingDelta: () => {} },
+  });
+  oaParser.feed(
+    sseLine({
+      id: "gen-smart-301",
+      choices: [
+        {
+          index: 0,
+          delta: {
+            tool_calls: [
+              { index: 0, id: "call_dice_301", type: "function", function: { name: "dice_roll", arguments: '{"sides":100,' } },
+            ],
+          },
+          finish_reason: null,
+        },
+      ],
+    })
+  );
+  oaParser.feed(
+    sseLine({
+      id: "gen-smart-301",
+      choices: [
+        {
+          index: 0,
+          delta: {
+            tool_calls: [{ index: 0, function: { arguments: '"count":2}' } }],
+            annotations: [{ type: "url_citation", url: "https://example.com/smart-a", title: "智能来源A", snippet: "来源片段A" }],
+          },
+          finish_reason: null,
+        },
+      ],
+    })
+  );
+  oaParser.feed(sseLine({ id: "gen-smart-301", choices: [{ index: 0, delta: {}, finish_reason: "tool_calls" }] }));
+  const oaResult = oaParser.finish();
+  assert.equal(oaResult.toolCalls?.length, 1, "OpenAI 兼容 SSE 必须拼出恰好一个工具调用");
+  assert.equal(oaResult.toolCalls?.[0]?.id, "call_dice_301", "OpenAI 兼容 SSE 工具调用 id 必须正确");
+  assert.equal(oaResult.toolCalls?.[0]?.name, "dice_roll", "OpenAI 兼容 SSE 工具调用名必须正确");
+  assert.equal(oaResult.toolCalls?.[0]?.arguments, '{"sides":100,"count":2}', "两片增量 arguments 必须拼成完整 JSON 串");
+  assert.deepEqual(JSON.parse(oaResult.toolCalls?.[0]?.arguments || "{}"), { sides: 100, count: 2 }, "拼好的 arguments 必须可解析回原参数");
+  assert.equal(oaResult.citations?.length, 1, "OpenAI 兼容 SSE 必须收下一条 url_citation");
+  assert.equal(oaResult.citations?.[0]?.url, "https://example.com/smart-a", "引用 URL 必须正确");
+  assert.equal(oaResult.citations?.[0]?.title, "智能来源A", "引用标题必须正确");
+  assert.equal(oaResult.finishReason, "tool_calls", "finishReason 必须为 tool_calls");
+
+  // Gemini functionCall 分片 + grounding 引用
+  const gemParser301 = createSseStreamParser({
+    protocol: "gemini",
+    model: "gemini-2.5-pro",
+    callbacks: { onDelta: () => {}, onThinkingDelta: () => {} },
+  });
+  gemParser301.feed(
+    sseLine({
+      candidates: [
+        {
+          content: {
+            role: "model",
+            parts: [
+              { functionCall: { name: "weather_now", args: { place: "上海" } } },
+              { text: "已为你查询天气。" },
+            ],
+          },
+          finishReason: "STOP",
+          groundingMetadata: {
+            groundingChunks: [{ web: { uri: "https://example.com/gem-smart", title: "Gemini 来源" } }],
+          },
+        },
+      ],
+    })
+  );
+  const gemResult301 = gemParser301.finish();
+  assert.equal(gemResult301.toolCalls?.length, 1, "Gemini SSE 必须拼出恰好一个工具调用");
+  assert.equal(gemResult301.toolCalls?.[0]?.name, "weather_now", "Gemini functionCall 工具名必须正确");
+  assert.equal(gemResult301.toolCalls?.[0]?.arguments, JSON.stringify({ place: "上海" }), "Gemini functionCall 参数必须序列化为 JSON 串");
+  assert.equal(gemResult301.citations?.length, 1, "Gemini SSE 必须收下一条 grounding 引用");
+  assert.equal(gemResult301.citations?.[0]?.url, "https://example.com/gem-smart", "Gemini grounding 引用 URL 必须正确");
+  assert.equal(gemResult301.citations?.[0]?.title, "Gemini 来源", "Gemini grounding 引用标题必须正确");
+  assert.equal(gemResult301.finishReason, "STOP", "Gemini finishReason 必须正确");
+  assert.match(gemResult301.content, /已为你查询天气。/, "Gemini 文本分片必须仍正常累积");
+
+  console.log("   PASS 3.01 Smart Tools (model routing + tool registry + web/tool request bodies + SSE toolCalls/citations) verified.");
+}
+
 async function main() {
   await testPngAndCharxCodecs();
   await testEnginePipeline();
   await testLv1SealedCardProtection();
   await testAntiDetailLossMemoryEngine();
   await testPreviewEditTargetsAndToolBilling();
+  await testSmartTools301();
   await testLiveDiscoverApi();
   await testLiveProxySseAndGenerationRoute();
   console.log("\nALL STAGE-4 BACKEND & ENGINE SELF-TESTS PASSED!");

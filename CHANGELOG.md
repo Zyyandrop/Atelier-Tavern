@@ -7,6 +7,13 @@ Android `versionCode` maps monotonically via `major * 1000 + minor * 10 + patch`
 
 ## v3.x
 
+### `v3.01.0` (`versionCode 3010`) — Smart Model Routing, Real Web Grounding & Client Tool Calling
+
+- **Smart model routing (Model Picker → 智能分流)**: pick only a budget tier (low / mid / high) and a judge (cheapest-small-model judgement with local-rule fallback, or local rules only). Each turn the scene (daily / highlight / adult-intimate) is judged from your last message and the previous reply, then a model inside the budget price band and inside your active provider's catalog is used. Adult scenes only trigger under an 18+ rating and automatically avoid GPT-family models. The routed model and reason are recorded on the reply. Manual per-turn overrides (e.g. pure-lock retry) still win.
+- **Real web grounding**: a labelled「联网」toggle in the composer (per session, off by default) enables native search — OpenRouter `web` plugin, OpenAI `web_search_preview` on the official endpoint, Anthropic `web_search`, Gemini `googleSearch`, Aliyun Bailian `enable_search`, Zhipu `web_search` tool. Search citations are shown under the reply. Everything is conditional: with the toggle off, request bodies are byte-identical to 3.00.1.
+- **Client tool calling (read-only, no key)**: Model-Picker tool toggle enables a bounded multi-round tool loop for OpenAI-compatible endpoints (OpenRouter / OpenAI / relays / domestic Coding-Plan nodes, which share the universal tool path): place search (OpenStreetMap + Google Maps link), route planning (OSRM), weather (Open-Meteo), current date/time, dice rolls, local lorebook & memory-anchor lookup, and a keyless web-search fallback. Tool activity is rendered as a quiet activity strip on the message; nothing is written or deleted.
+- Workshop cloud function is unchanged from 3.00.1 (already deployed); the rebuilt deployment package is byte-identical to the live one.
+
 ### `v3.00.1` (`versionCode 3001`) — Publish and Play Whole Series
 
 - Publish a whole series from the publish dialog in one posting slot, with a reading order you can adjust.

@@ -53,6 +53,8 @@ import type {
   Persona,
   RegexScript,
   TokenUsage,
+  ToolActivityRecord,
+  WebCitation,
 } from "../types/models";
 import { makeId } from "../db/database";
 import { CONTENT_RATING_OPTIONS } from "../engine/content-rating";
@@ -102,6 +104,10 @@ interface ChatViewProps {
   streamingSpeakerName?: string;
   streamingThinking: string;
   streamingText: string;
+  webSearchEnabled?: boolean;
+  onToggleWebSearch?: () => void;
+  toolCallingEnabled?: boolean;
+  streamingToolActivities?: ToolActivityRecord[];
   lastGenError?: { message: string; model: string; time: string } | null;
   onDismissGenError?: () => void;
   onRetryLastTurn?: () => void;
@@ -268,6 +274,68 @@ const HiddenNotesBlock: React.FC<{ notes: ExtractedHiddenNote[] }> = ({ notes })
         {notes.map((note, i) => <p key={i} className="whitespace-pre-wrap">{note.content}</p>)}
       </div>
     </details>
+  );
+};
+
+function citationHost(url: string): string {
+  try {
+    return new URL(url).hostname;
+  } catch {
+    return url.replace(/^https?:\/\//, "").split("/")[0] || url;
+  }
+}
+
+const ToolActivityStrip: React.FC<{ activities?: ToolActivityRecord[] }> = ({ activities }) => {
+  if (!activities?.length) return null;
+  return (
+    <div
+      data-tool-activity-strip="true"
+      className="mt-1 mb-2 pb-2 border-b space-y-0.5"
+      style={{ borderColor: "var(--border)" }}
+    >
+      {activities.map((activity, idx) => (
+        <div
+          key={`${activity.name}-${idx}`}
+          className="t-meta flex flex-wrap items-baseline gap-x-1.5"
+          style={{ color: "var(--muted)" }}
+        >
+          <span className="font-medium" style={{ color: "var(--text-2)" }}>{activity.label}</span>
+          {activity.summary && <span className="wrap-anywhere">{activity.summary}</span>}
+          {activity.status === "error" && (
+            <span style={{ color: "var(--danger)" }}>失败</span>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+};
+
+const WebCitationsList: React.FC<{ citations?: WebCitation[] }> = ({ citations }) => {
+  if (!citations?.length) return null;
+  return (
+    <div
+      data-web-citations="true"
+      className="mt-3 pt-2 border-t"
+      style={{ borderColor: "var(--border)" }}
+    >
+      <p className="t-meta" style={{ color: "var(--muted)" }}>引用来源</p>
+      <ol className="mt-1 space-y-0.5">
+        {citations.map((citation, idx) => (
+          <li key={`${citation.url}-${idx}`} className="t-meta flex flex-wrap items-baseline gap-x-1.5">
+            <a
+              href={citation.url}
+              target="_blank"
+              rel="noreferrer"
+              className="action-choice wrap-anywhere"
+              style={{ color: "var(--text-2)" }}
+            >
+              {citation.title || citation.url}
+            </a>
+            <span style={{ color: "var(--muted)" }}>{citationHost(citation.url)}</span>
+          </li>
+        ))}
+      </ol>
+    </div>
   );
 };
 
@@ -469,6 +537,10 @@ export const ChatView: React.FC<ChatViewProps> = ({
   streamingSpeakerName,
   streamingThinking,
   streamingText,
+  webSearchEnabled = false,
+  onToggleWebSearch,
+  toolCallingEnabled = false,
+  streamingToolActivities = [],
   lastGenError,
   onDismissGenError,
   onRetryLastTurn,
@@ -1609,6 +1681,8 @@ export const ChatView: React.FC<ChatViewProps> = ({
                   </div>
                 </div>
 
+                {!isUser && <ToolActivityStrip activities={activeSwipe.toolActivities} />}
+
                 {/* Collapsible Thinking Trace */}
                 {!isUser && activeSwipe.thinking && (
                   <ThinkingBlock thinking={activeSwipe.thinking} />
@@ -1653,6 +1727,8 @@ export const ChatView: React.FC<ChatViewProps> = ({
                     <div className={isUser ? "novel-prose player-prose" : "novel-prose"}>
                       {renderNovelParagraphs(transformed.cleanNarrative)}
                     </div>
+
+                    {!isUser && <WebCitationsList citations={activeSwipe.webCitations} />}
 
                     {/* One-Tap Action Choices (extracted from numbered RPG options) */}
                     {!isUser && isLastMessage && !isStreaming && transformed.actionChoices.length > 0 && (
@@ -1731,6 +1807,17 @@ export const ChatView: React.FC<ChatViewProps> = ({
                     modelPriceTable={modelPriceTable}
                   />
                 )}
+
+                {!isUser && activeSwipe.routedModel && (
+                  <p
+                    data-routed-model="true"
+                    className="t-meta mt-2 wrap-anywhere"
+                    style={{ color: "var(--muted)" }}
+                  >
+                    智能分流 · {activeSwipe.routedModel}
+                    {activeSwipe.routedReason && <span>（{activeSwipe.routedReason}）</span>}
+                  </p>
+                )}
               </article>
             );
           })}
@@ -1753,6 +1840,8 @@ export const ChatView: React.FC<ChatViewProps> = ({
                     : `正在连接并等待首字 · ${elapsedSec.toFixed(1)}s`}
                 </span>
               </div>
+
+              <ToolActivityStrip activities={streamingToolActivities} />
 
               {streamingThinking && <ThinkingBlock thinking={streamingThinking} live />}
 
@@ -1927,7 +2016,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
             </div>
           )}
 
-          <div className="chat-input-box">
+          <div className="chat-input-box" data-tool-calling-enabled={toolCallingEnabled ? "true" : "false"}>
             <textarea
               ref={composerRef}
               value={draft}
@@ -1976,28 +2065,54 @@ export const ChatView: React.FC<ChatViewProps> = ({
                   <PanelRight className="size-[18px]" />
                 </button>
               </div>
-              {isStreaming ? (
+              <div className="flex shrink-0 items-center gap-1">
                 <button
                   type="button"
-                  onClick={onAbortStream}
-                  className="composer-send composer-stop"
-                  aria-label={t("停止生成", "Stop generating")}
-                  title={t("停止生成", "Stop generating")}
+                  data-web-search-toggle="true"
+                  disabled={!onToggleWebSearch}
+                  aria-pressed={webSearchEnabled}
+                  aria-label="联网"
+                  title="真实联网：模型可能自行搜索真实地点与信息，再点关闭"
+                  onClick={onToggleWebSearch}
+                  className="composer-tool t-meta shrink-0 anim-press border disabled:opacity-50"
+                  style={{
+                    color: webSearchEnabled ? "var(--accent)" : "var(--muted)",
+                    background: webSearchEnabled ? "var(--accent-soft)" : "transparent",
+                    borderColor: webSearchEnabled ? "var(--accent-border)" : "var(--border)",
+                  }}
                 >
-                  <Square className="size-4 fill-current" />
+                  {webSearchEnabled && (
+                    <span
+                      aria-hidden="true"
+                      className="size-1.5 shrink-0 rounded-full"
+                      style={{ background: "var(--accent)" }}
+                    />
+                  )}
+                  <span>联网</span>
                 </button>
-              ) : (
-                <button
-                  type="button"
-                  disabled={!draft.trim()}
-                  onClick={() => handleSubmit()}
-                  className="composer-send"
-                  aria-label={t("发送", "Send")}
-                  title={t("发送", "Send")}
-                >
-                  <Send className="size-4" />
-                </button>
-              )}
+                {isStreaming ? (
+                  <button
+                    type="button"
+                    onClick={onAbortStream}
+                    className="composer-send composer-stop"
+                    aria-label={t("停止生成", "Stop generating")}
+                    title={t("停止生成", "Stop generating")}
+                  >
+                    <Square className="size-4 fill-current" />
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={!draft.trim()}
+                    onClick={() => handleSubmit()}
+                    className="composer-send"
+                    aria-label={t("发送", "Send")}
+                    title={t("发送", "Send")}
+                  >
+                    <Send className="size-4" />
+                  </button>
+                )}
+              </div>
             </div>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-x-2 t-meta text-[var(--muted)]">
