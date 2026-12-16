@@ -67,6 +67,18 @@ jobs:
           npm run build
           npx cap sync android
 
+      - name: Restore Android signing keystore (fixed upgrade identity)
+        env:
+          ANDROID_DEBUG_KEYSTORE_B64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$ANDROID_DEBUG_KEYSTORE_B64" ]; then
+            mkdir -p ~/.android
+            printf '%s' "$ANDROID_DEBUG_KEYSTORE_B64" | base64 -d > ~/.android/debug.keystore
+            echo "Restored fixed Android signing keystore."
+          else
+            echo "No fixed keystore secret set; falling back to runner debug key."
+          fi
+
       - name: Assemble Android APK
         run: |
           cd android
