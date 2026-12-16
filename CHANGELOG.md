@@ -7,6 +7,10 @@ Android `versionCode` maps monotonically via `major * 1000 + minor * 10 + patch`
 
 ## v3.x
 
+### `v3.01.2` (`versionCode 3012`) — Flex Row Always Visible in Model Picker
+
+- The「Flex 档位」row now always shows under Thinking Effort in the model picker. On models without Flex it is greyed out with「切换到支持 Flex 的谷歌模型后可用」instead of being hidden, so it can be found at a glance.
+
 ### `v3.01.1` (`versionCode 3011`) — Google Flex Tier Toggle
 
 - For Flex-capable Gemini models (native Google endpoint, or `google/*` models on OpenRouter), the model picker and preset settings now show a「Flex 档位」checkbox. Checked, requests carry Flex service tier (official pricing roughly half; responses may be queued and slower) and local cost estimates halve accordingly. Unchecked, nothing changes.

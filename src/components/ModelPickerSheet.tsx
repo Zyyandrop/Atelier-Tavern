@@ -657,33 +657,44 @@ export const ModelPickerSheet: React.FC<ModelPickerSheetProps> = ({
                   );
                 })}
               </div>
-              {presetSupportsGeminiFlex(active) && (
-                <button
-                  type="button"
-                  onClick={() => onPatchActivePreset({ enableGeminiFlex: !active.enableGeminiFlex })}
-                  className="w-full flex items-center justify-between gap-2 py-2 px-3 rounded-xl border cursor-pointer anim-press text-left"
-                  style={{
-                    background: active.enableGeminiFlex ? "var(--accent-soft)" : "var(--surface-2)",
-                    borderColor: active.enableGeminiFlex ? "var(--accent)" : "var(--border)",
-                    color: active.enableGeminiFlex ? "var(--accent)" : "var(--text)",
-                  }}
-                  title="Google Flex 档位：官方约五折，响应可能被排队变慢"
-                >
-                  <span className="min-w-0">
-                    <span className="t-body font-semibold block">Flex 档位</span>
-                    <span className="t-meta block" style={{ color: "var(--muted)" }}>
-                      更便宜 · 响应可能变慢
-                    </span>
-                  </span>
-                  <span
-                    className="inline-flex items-center gap-1 shrink-0"
-                    style={{ color: active.enableGeminiFlex ? "var(--accent)" : "var(--muted)" }}
+              {(() => {
+                const flexCapable = presetSupportsGeminiFlex(active);
+                const flexOn = flexCapable && Boolean(active.enableGeminiFlex);
+                return (
+                  <button
+                    type="button"
+                    disabled={!flexCapable}
+                    onClick={() => {
+                      if (flexCapable) onPatchActivePreset({ enableGeminiFlex: !active.enableGeminiFlex });
+                    }}
+                    className="w-full flex items-center justify-between gap-2 py-2 px-3 rounded-xl border anim-press text-left"
+                    style={{
+                      background: flexOn ? "var(--accent-soft)" : "var(--surface-2)",
+                      borderColor: flexOn ? "var(--accent)" : "var(--border)",
+                      color: flexOn ? "var(--accent)" : "var(--text)",
+                      opacity: flexCapable ? 1 : 0.55,
+                      cursor: flexCapable ? "pointer" : "not-allowed",
+                    }}
+                    title="Google Flex 档位：官方约五折，响应可能被排队变慢"
                   >
-                    {active.enableGeminiFlex ? <Check className="w-4 h-4" /> : null}
-                    <span className="t-meta font-medium">{active.enableGeminiFlex ? "已开启" : "未开启"}</span>
-                  </span>
-                </button>
-              )}
+                    <span className="min-w-0">
+                      <span className="t-body font-semibold block">Flex 档位</span>
+                      <span className="t-meta block" style={{ color: "var(--muted)" }}>
+                        {flexCapable ? "更便宜 · 响应可能变慢" : "切换到支持 Flex 的谷歌模型后可用"}
+                      </span>
+                    </span>
+                    <span
+                      className="inline-flex items-center gap-1 shrink-0"
+                      style={{ color: flexOn ? "var(--accent)" : "var(--muted)" }}
+                    >
+                      {flexOn ? <Check className="w-4 h-4" /> : null}
+                      <span className="t-meta font-medium">
+                        {flexCapable ? (flexOn ? "已开启" : "未开启") : "不可用"}
+                      </span>
+                    </span>
+                  </button>
+                );
+              })()}
             </div>
           )}
 
