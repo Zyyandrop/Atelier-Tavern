@@ -7,6 +7,11 @@ Android `versionCode` maps monotonically via `major * 1000 + minor * 10 + patch`
 
 ## v3.x
 
+### `v3.10.6` (`versionCode 3106`) — Fix Android/iOS Empty File Picker on Import
+
+- **Fixed native mobile file picker showing "无任何文件"**: added `fileInputAccept()` so native Android/iOS apps omit strict `accept` MIME filters (`.json`, `.charx`, `application/json`, etc.) that cause Capacitor `BridgeWebChromeClient` to attach `EXTRA_MIME_TYPES` and hide valid files in DocumentsUI / ColorOS `最近` (including WeChat/QQ downloads).
+- **Content-sniffing JSON import**: universal `handleImportFiles` now also detects SillyTavern presets, regex scripts, and lorebooks when files are renamed to `.txt` or `.json.1` (up to 15 MB, skipping image/archive files).
+
 ### `v3.10.5` (`versionCode 3105`) — Open Preset Communities, Runtime Regex Guard & Mobile Layout Polish
 
 - **Open, no-quiz preset communities added** to Workbench → Prompt → Recommended Presets: Reddit (`r/SillyTavernAI`), GitHub (`sillytavern-preset`), Hugging Face (`MarinaraSpaghetti` mirror & `Sphiratrioth`).

@@ -1776,55 +1776,64 @@ export function App() {
     let importedNonCard = false;
     for (const f of files) {
       try {
-        if (f.name.toLowerCase().endsWith(".json")) {
+        const lowerName = f.name.toLowerCase();
+        const isBinaryCardFile =
+          lowerName.endsWith(".png") ||
+          lowerName.endsWith(".charx") ||
+          lowerName.endsWith(".zip") ||
+          f.type.startsWith("image/");
+        if (!isBinaryCardFile && f.size <= 15 * 1024 * 1024) {
           const text = await f.text();
-          const kind = detectSillyTavernJsonKind(text);
-          if (kind === "preset") {
-            const blockMinor = settings?.blockMinorObfuscationRegex ?? true;
-            const res = parseSillyTavernPresetJson(text, f.name, { blockMinorObfuscation: blockMinor });
-            await db.promptPresets.put(res.preset);
-            setPromptPresets((prev) => [...prev.filter((p) => p.id !== res.preset.id), res.preset]);
-            await updateSettings({ activePromptPresetId: res.preset.id });
-            let bundledRxCount = 0;
-            if (res.bundledRegexScripts?.length) {
-              for (const rx of res.bundledRegexScripts) {
-                await db.regexScripts.put(rx);
+          const trimmed = text.trimStart();
+          if (lowerName.endsWith(".json") || trimmed.startsWith("{") || trimmed.startsWith("[")) {
+            const kind = detectSillyTavernJsonKind(text);
+            if (kind === "preset") {
+              const blockMinor = settings?.blockMinorObfuscationRegex ?? true;
+              const res = parseSillyTavernPresetJson(text, f.name, { blockMinorObfuscation: blockMinor });
+              await db.promptPresets.put(res.preset);
+              setPromptPresets((prev) => [...prev.filter((p) => p.id !== res.preset.id), res.preset]);
+              await updateSettings({ activePromptPresetId: res.preset.id });
+              let bundledRxCount = 0;
+              if (res.bundledRegexScripts?.length) {
+                for (const rx of res.bundledRegexScripts) {
+                  await db.regexScripts.put(rx);
+                }
+                bundledRxCount = res.bundledRegexScripts.length;
               }
-              bundledRxCount = res.bundledRegexScripts.length;
+              importedNonCard = true;
+              notify(
+                `已自动识别并导入 ST 预设「${res.preset.name}」：${res.enabledBlocks}/${res.preset.blocks.length} 模块启用${bundledRxCount ? ` · 附带正则 ${bundledRxCount} 条` : ""}${res.blockedRegexCount ? ` · 已拦截 ${res.blockedRegexCount} 条疑似未成年词伪装正则` : ""}`
+              );
+              continue;
             }
-            importedNonCard = true;
-            notify(
-              `已自动识别并导入 ST 预设「${res.preset.name}」：${res.enabledBlocks}/${res.preset.blocks.length} 模块启用${bundledRxCount ? ` · 附带正则 ${bundledRxCount} 条` : ""}${res.blockedRegexCount ? ` · 已拦截 ${res.blockedRegexCount} 条疑似未成年词伪装正则` : ""}`
-            );
-            continue;
-          }
-          if (kind === "regex") {
-            const blockMinor = settings?.blockMinorObfuscationRegex ?? true;
-            const { scripts, skipped, blockedCount } = parseSillyTavernRegexJson(
-              text,
-              null,
-              regexScripts.length * 10,
-              { blockMinorObfuscation: blockMinor }
-            );
-            for (const s of scripts) {
-              await db.regexScripts.put(s);
+            if (kind === "regex") {
+              const blockMinor = settings?.blockMinorObfuscationRegex ?? true;
+              const { scripts, skipped, blockedCount } = parseSillyTavernRegexJson(
+                text,
+                null,
+                regexScripts.length * 10,
+                { blockMinorObfuscation: blockMinor }
+              );
+              for (const s of scripts) {
+                await db.regexScripts.put(s);
+              }
+              importedNonCard = true;
+              notify(
+                `已自动识别并导入 ${scripts.length} 条全局正则脚本${blockedCount > 0 ? `（已拦截 ${blockedCount} 条疑似未成年词伪装正则）` : ""}${skipped > 0 ? `（跳过 ${skipped} 条无效项）` : ""}`
+              );
+              continue;
             }
-            importedNonCard = true;
-            notify(
-              `已自动识别并导入 ${scripts.length} 条全局正则脚本${blockedCount > 0 ? `（已拦截 ${blockedCount} 条疑似未成年词伪装正则）` : ""}${skipped > 0 ? `（跳过 ${skipped} 条无效项）` : ""}`
-            );
-            continue;
-          }
-          if (kind === "lorebook") {
-            const { entries, skipped } = parseSillyTavernLorebookJson(text, null);
-            for (const entry of entries) {
-              await db.lorebooks.put(entry);
+            if (kind === "lorebook") {
+              const { entries, skipped } = parseSillyTavernLorebookJson(text, null);
+              for (const entry of entries) {
+                await db.lorebooks.put(entry);
+              }
+              importedNonCard = true;
+              notify(
+                `已自动识别并导入 ${entries.length} 条全局世界书词条${skipped > 0 ? `（跳过 ${skipped} 条空词条）` : ""}`
+              );
+              continue;
             }
-            importedNonCard = true;
-            notify(
-              `已自动识别并导入 ${entries.length} 条全局世界书词条${skipped > 0 ? `（跳过 ${skipped} 条空词条）` : ""}`
-            );
-            continue;
           }
         }
         const res = await importCardFile(f);

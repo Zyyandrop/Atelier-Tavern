@@ -39,6 +39,7 @@ import {
   fetchOpenRouterCredits,
   fetchOpenRouterModels,
   fetchProviderModels,
+  fileInputAccept,
   saveFileOnDevice,
   saveFilterConfig,
   verifyChubApiKey,
@@ -2336,7 +2337,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   <input
                     ref={backupInputRef}
                     type="file"
-                    accept=".json,application/json"
+                    accept={fileInputAccept(".json,application/json")}
                     className="hidden"
                     onChange={(e) => {
                       const f = e.target.files?.[0];

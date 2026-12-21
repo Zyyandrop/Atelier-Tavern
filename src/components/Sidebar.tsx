@@ -19,6 +19,7 @@ import {
 import type { CharacterCard, ChatSession, ThemeMode } from "../types/models";
 import { useAssetUrl } from "../hooks/useAssetUrl";
 import { isSealedCard } from "../engine/card-crypto";
+import { fileInputAccept } from "../engine/platform-http";
 import { APP_VERSION } from "../version";
 import { useUiLanguage } from "./UiLanguage";
 
@@ -223,7 +224,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           ref={fileInputRef}
           type="file"
           multiple
-          accept=".png,.json,.charx,image/png,application/json"
+          accept={fileInputAccept(".png,.json,.charx,image/png,application/json")}
           className="hidden"
           onChange={(e) => {
             if (e.target.files?.length) {

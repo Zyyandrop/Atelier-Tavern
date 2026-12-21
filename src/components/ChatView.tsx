@@ -86,7 +86,7 @@ import {
   resolveProviderBillingInfo,
   shortProviderName,
 } from "../engine/billing";
-import { saveFileOnDevice, type OpenRouterCreditsInfo } from "../engine/platform-http";
+import { fileInputAccept, saveFileOnDevice, type OpenRouterCreditsInfo } from "../engine/platform-http";
 import { ShadowStatePanel } from "./ShadowStatePanel";
 import { PersonaAiHelper } from "./PersonaAiHelper";
 
@@ -822,7 +822,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
           <input
             ref={emptyImportInputRef}
             type="file"
-            accept=".png,.json,.charx"
+            accept={fileInputAccept(".png,.json,.charx")}
             multiple
             className="hidden"
             onChange={(e) => {

@@ -62,7 +62,7 @@ import {
   parseSillyTavernPresetJson,
   parseSillyTavernRegexJson,
 } from "../engine/st-preset-import";
-import { fetchPublicText, saveFileOnDevice } from "../engine/platform-http";
+import { fetchPublicText, fileInputAccept, saveFileOnDevice } from "../engine/platform-http";
 import {
   rewriteContextSnippetWithAi,
   translateTextToLiteraryChineseWithUsage,
@@ -1810,7 +1810,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
                   <input
                     ref={stRegexInputRef}
                     type="file"
-                    accept=".json,application/json"
+                    accept={fileInputAccept(".json,application/json")}
                     className="hidden"
                     onChange={async (e) => {
                       const file = e.target.files?.[0];
@@ -2120,7 +2120,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
                 <input
                   ref={stPresetInputRef}
                   type="file"
-                  accept=".json,application/json"
+                  accept={fileInputAccept(".json,application/json")}
                   className="hidden"
                   onChange={async (e) => {
                     const file = e.target.files?.[0];
@@ -2347,7 +2347,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
                     <input
                       ref={customRuleInputRef}
                       type="file"
-                      accept=".txt,.md,.json,text/plain"
+                      accept={fileInputAccept(".txt,.md,.json,text/plain")}
                       className="hidden"
                       onChange={async (e) => {
                         const file = e.target.files?.[0];

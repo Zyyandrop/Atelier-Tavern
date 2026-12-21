@@ -162,6 +162,17 @@ export function isNativeAndroid(): boolean {
   }
 }
 
+/**
+ * On native mobile (Android Capacitor WebView / iOS Files), strict `accept` filters
+ * such as `.json`, `.charx`, or `application/json` cause BridgeWebChromeClient to pass
+ * `EXTRA_MIME_TYPES`, hiding valid files (e.g. WeChat/QQ downloads or ColorOS `最近`
+ * entries tagged `application/octet-stream`) so the picker shows "无任何文件".
+ * Omitting `accept` on native platforms lets users pick any openable file cleanly.
+ */
+export function fileInputAccept(desktopAccept: string): string | undefined {
+  return isNativeAndroid() ? undefined : desktopAccept;
+}
+
 function uint8ToBase64(bytes: Uint8Array): string {
   let binary = "";
   const chunkSize = 0x8000;

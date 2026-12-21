@@ -21,6 +21,7 @@ import type { CharacterCard, ChatSession } from "../types/models";
 import { useAssetUrl } from "../hooks/useAssetUrl";
 import { stripHiddenForPreview } from "../engine/regex-pipeline";
 import { isSealedCard } from "../engine/card-crypto";
+import { fileInputAccept } from "../engine/platform-http";
 
 function SeriesRow({ name, subtitle, onOpen, children, expanded }: {
   name: string;
@@ -645,7 +646,7 @@ export const ChatHomeList: React.FC<ChatHomeListProps> = ({
       <input
         ref={fileInputRef}
         type="file"
-        accept=".png,.json,.charx"
+        accept={fileInputAccept(".png,.json,.charx")}
         multiple
         className="hidden"
         onChange={(e) => {
