@@ -184,6 +184,8 @@ export interface PromptPreset {
   blocks: PromptBlock[];
   /** Hard boundary guard against leaking hidden state or applying player persona to NPCs */
   enforcePersonaAndStateBoundary: boolean;
+  /** When true, skip Atelier built-in rating/boundary/default-director wrappers and send preset blocks as-is */
+  rawPassthrough?: boolean;
   updatedAt: number;
 }
 

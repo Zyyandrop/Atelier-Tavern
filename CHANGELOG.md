@@ -7,6 +7,13 @@ Android `versionCode` maps monotonically via `major * 1000 + minor * 10 + patch`
 
 ## v3.x
 
+### `v3.10.7` (`versionCode 3107`) — Raw Passthrough ST Preset Mode & Smart Regex Unwrapping
+
+- **Raw passthrough mode (`rawPassthrough`) for ST presets**: newly imported SillyTavern presets now default to `rawPassthrough: true` and `enforcePersonaAndStateBoundary: false`, skipping Atelier's extra built-in rating block, boundary wrapper, and default director block so prompts are sent as faithfully to the imported JSON as possible (while keeping the independent minor-obfuscation regex guard ON).
+- **Toggle in Workbench → Prompt**: users can toggle「原样直通模式」on/off per preset slot at any time.
+- **Bundled regex import parity**: importing a preset from Workbench → Prompt (or Marinara one-click import) now also saves its `extensions.regex_scripts` and reports any unexecuted `tavern_helper` JS scripts cleanly.
+- **Smart regex unwrapping**: `parseSillyTavernRegexJson` now extracts `{ extensions: { regex_scripts: [...] } }` and `{ regex_scripts: [...] }`, accepts snake_case aliases (`find_regex` / `replace_string` / `script_name`), and gives a clear error when a preset JSON without embedded regex is selected in the Regex tab.
+
 ### `v3.10.6` (`versionCode 3106`) — Fix Android/iOS Empty File Picker on Import
 
 - **Fixed native mobile file picker showing "无任何文件"**: added `fileInputAccept()` so native Android/iOS apps omit strict `accept` MIME filters (`.json`, `.charx`, `application/json`, etc.) that cause Capacitor `BridgeWebChromeClient` to attach `EXTRA_MIME_TYPES` and hide valid files in DocumentsUI / ColorOS `最近` (including WeChat/QQ downloads).

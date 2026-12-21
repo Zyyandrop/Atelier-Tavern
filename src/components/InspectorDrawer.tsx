@@ -2077,16 +2077,53 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
               </div>
             )}
 
+            {/* Raw Passthrough Switch (for imported ST presets) */}
+            <div
+              className="p-3 rounded-xl border flex items-start justify-between gap-2"
+              style={{
+                background: promptPreset.rawPassthrough
+                  ? "rgba(217,119,6,0.08)"
+                  : "var(--surface-2)",
+                borderColor: promptPreset.rawPassthrough
+                  ? "rgba(217,119,6,0.3)"
+                  : "var(--border)",
+              }}
+            >
+              <div>
+                <div className="t-title flex items-center gap-1.5">
+                  <FileJson className="w-3.5 h-3.5" style={{ color: "var(--accent)" }} />
+                  <span>原样直通模式</span>
+                </div>
+                <p className="t-note mt-1" style={{ color: "var(--text-2)" }}>
+                  开启后不叠加内置分级块、额外边界前缀与默认导演块，尽量按导入预设的原文与顺序直发（底线拦截独立保留）。
+                </p>
+              </div>
+              <input
+                type="checkbox"
+                checked={Boolean(promptPreset.rawPassthrough)}
+                onChange={(e) =>
+                  onUpdatePromptPreset({
+                    ...promptPreset,
+                    rawPassthrough: e.target.checked,
+                    ...(e.target.checked ? { enforcePersonaAndStateBoundary: false } : {}),
+                    updatedAt: Date.now(),
+                  })
+                }
+                className="mt-1 w-4 h-4 accent-[var(--accent)] cursor-pointer shrink-0"
+              />
+            </div>
+
             {/* Hard Boundary Guard Switch */}
             <div
               className="p-3 rounded-xl border flex items-start justify-between gap-2"
               style={{
-                background: promptPreset.enforcePersonaAndStateBoundary
+                background: promptPreset.enforcePersonaAndStateBoundary && !promptPreset.rawPassthrough
                   ? "rgba(16,185,129,0.08)"
                   : "var(--surface-2)",
-                borderColor: promptPreset.enforcePersonaAndStateBoundary
+                borderColor: promptPreset.enforcePersonaAndStateBoundary && !promptPreset.rawPassthrough
                   ? "rgba(16,185,129,0.3)"
                   : "var(--border)",
+                opacity: promptPreset.rawPassthrough ? 0.6 : 1,
               }}
             >
               <div>
@@ -2100,7 +2137,8 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
               </div>
               <input
                 type="checkbox"
-                checked={promptPreset.enforcePersonaAndStateBoundary}
+                checked={promptPreset.enforcePersonaAndStateBoundary && !promptPreset.rawPassthrough}
+                disabled={Boolean(promptPreset.rawPassthrough)}
                 onChange={(e) =>
                   onUpdatePromptPreset({
                     ...promptPreset,
@@ -2140,12 +2178,21 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
                           updatedAt: Date.now(),
                         });
                       }
+                      let bundledRxCount = 0;
+                      if (res.bundledRegexScripts?.length) {
+                        for (const rx of res.bundledRegexScripts) {
+                          onSaveRegex(rx);
+                        }
+                        bundledRxCount = res.bundledRegexScripts.length;
+                      }
+                      const rxNote = bundledRxCount ? ` · 附带正则 ${bundledRxCount} 条` : "";
+                      const blockNote = res.blockedRegexCount ? ` · 已拦截 ${res.blockedRegexCount} 条疑似未成年词伪装正则` : "";
                       const samplerNote = res.recommendedSampler
                         ? `（建议参数：temp=${res.recommendedSampler.temperature ?? "-"}, top_p=${res.recommendedSampler.topP ?? "-"}）`
                         : "";
                       const warnNote = res.warnings.length > 0 ? `；${res.warnings[0]}` : "";
                       onNotify(
-                        `已导入为新预设「${res.preset.name}」：${res.enabledBlocks}/${res.preset.blocks.length} 模块启用${samplerNote}${warnNote}`
+                        `已原样导入为新预设「${res.preset.name}」：${res.enabledBlocks}/${res.preset.blocks.length} 模块启用${rxNote}${blockNote}${samplerNote}${warnNote}`
                       );
                     } catch (err: unknown) {
                       onNotify(err instanceof Error ? err.message : "导入 ST 预设失败");
@@ -2188,13 +2235,22 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
                           const raw = await fetchPublicText(
                             "https://raw.githubusercontent.com/SpicyMarinara/SillyTavern-Settings/main/Chat%20Completion/Marinara's%20Spaghetti%20Recipe%20(Universal%20Preset).json"
                           );
-                          const res = parseSillyTavernPresetJson(raw, "Marinara Universal");
+                          const res = parseSillyTavernPresetJson(raw, "Marinara Universal", {
+                            blockMinorObfuscation: blockMinorObfuscationRegex,
+                          });
                           if (onCreatePromptPreset) {
                             onCreatePromptPreset(res.preset);
                           } else {
                             onUpdatePromptPreset({ ...res.preset, id: promptPreset.id, updatedAt: Date.now() });
                           }
-                          onNotify(`已拉取并导入「${res.preset.name}」：${res.enabledBlocks}/${res.preset.blocks.length} 模块启用`);
+                          if (res.bundledRegexScripts?.length) {
+                            for (const rx of res.bundledRegexScripts) {
+                              onSaveRegex(rx);
+                            }
+                          }
+                          onNotify(
+                            `已拉取并原样导入「${res.preset.name}」：${res.enabledBlocks}/${res.preset.blocks.length} 模块启用${res.bundledRegexScripts?.length ? ` · 附带正则 ${res.bundledRegexScripts.length} 条` : ""}`
+                          );
                         } catch (err: unknown) {
                           onNotify(err instanceof Error ? err.message : "从官方源拉取 Marinara 失败，可点击官网手动下载后导入。");
                         } finally {

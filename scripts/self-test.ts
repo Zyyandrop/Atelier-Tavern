@@ -2243,9 +2243,27 @@ async function testSmartTools301() {
   });
   const importedPreset = parseSillyTavernPresetJson(stPresetSample);
   assert.equal(importedPreset.preset.name, "DEM V5 Sample");
+  assert.equal(importedPreset.preset.rawPassthrough, true, "导入 ST 预设默认应开启原样直通模式");
+  assert.equal(importedPreset.preset.enforcePersonaAndStateBoundary, false, "导入 ST 预设默认不应强开额外边界约束");
   assert.equal(importedPreset.enabledBlocks, 5);
   assert.equal(importedPreset.recommendedSampler?.temperature, 0.9);
   assert.ok(importedPreset.preset.blocks.some((b) => b.kind === "authors_note" && b.depth === 2), "injection_depth 必须映射为 @D 块");
+  const wrappedPresetRegex = parseSillyTavernRegexJson(
+    JSON.stringify({
+      prompts: [],
+      extensions: {
+        regex_scripts: [
+          { script_name: "SnakeRx", find_regex: "/abc/g", replace_string: "xyz", markdown_only: true },
+        ],
+      },
+    })
+  );
+  assert.equal(wrappedPresetRegex.scripts.length, 1, "正则页应能自动提取 ST 预设内嵌的 extensions.regex_scripts 并兼容 snake_case");
+  assert.throws(
+    () => parseSillyTavernRegexJson(JSON.stringify({ prompts: [{ identifier: "main", content: "hi" }] })),
+    /ST 预设文件/,
+    "无内嵌正则的 ST 预设误导进正则页时应给出明确提示"
+  );
   const importedRegex = parseSillyTavernRegexJson(
     JSON.stringify([
       {

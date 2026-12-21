@@ -503,7 +503,8 @@ export function assemblePrompt(input: AssembleInput): AssembledPromptPreview {
         });
       }
     } else if (block.kind === "history") {
-      if (promptPreset.enforcePersonaAndStateBoundary) {
+      const isRawPassthrough = Boolean(promptPreset.rawPassthrough);
+      if (promptPreset.enforcePersonaAndStateBoundary && !isRawPassthrough) {
         assembled.push({
           role: "system",
           content: runStaticMacro(HARD_BOUNDARY_RULE),
@@ -545,7 +546,7 @@ export function assemblePrompt(input: AssembleInput): AssembledPromptPreview {
             sourceLabel: "自定义规则（覆盖内置分级）",
           });
         }
-      } else if (contentRating) {
+      } else if (contentRating && !isRawPassthrough) {
         assembled.push({
           role: "system",
           content: buildContentRatingDirective(contentRating, intimacyPacing),
@@ -558,11 +559,10 @@ export function assemblePrompt(input: AssembleInput): AssembledPromptPreview {
       const hasCustomDirector =
         cardHasCustomHiddenDirector(card) ||
         Boolean(groupContext?.worldCards.some((w) => cardHasCustomHiddenDirector(w)));
-      const directorDirective = buildHiddenBlockDirectorDirective(
-        hiddenBlockMode,
-        hasCustomDirector,
-        effectivePacing
-      );
+      const directorDirective =
+        isRawPassthrough && !hasCustomDirector
+          ? null
+          : buildHiddenBlockDirectorDirective(hiddenBlockMode, hasCustomDirector, effectivePacing);
       if (directorDirective) {
         assembled.push({
           role: "system",

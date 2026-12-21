@@ -264,6 +264,10 @@ export function parseSillyTavernPresetJson(
   let bundledRegexScripts: RegexScript[] | undefined;
   let blockedRegexCount = 0;
   const exts = parsed.extensions as Record<string, unknown> | undefined;
+  const th = exts?.tavern_helper as Record<string, unknown> | undefined;
+  if (th && Array.isArray(th.scripts) && th.scripts.length > 0) {
+    warnings.push(`含 ${th.scripts.length} 个 ST JS 脚本（安全策略不执行，其余提示词与正则已原样保留）`);
+  }
   if (exts && Array.isArray(exts.regex_scripts) && exts.regex_scripts.length > 0) {
     try {
       const rxRes = parseSillyTavernRegexJson(JSON.stringify(exts.regex_scripts), null, 0, security);
@@ -281,7 +285,8 @@ export function parseSillyTavernPresetJson(
       id: makeImportId("preset"),
       name: presetName,
       blocks,
-      enforcePersonaAndStateBoundary: true,
+      enforcePersonaAndStateBoundary: false,
+      rawPassthrough: true,
       updatedAt: Date.now(),
     },
     totalPrompts: rawPrompts.length,
@@ -296,17 +301,24 @@ export function parseSillyTavernPresetJson(
 
 interface RawStRegex {
   scriptName?: string;
+  script_name?: string;
+  name?: string;
   findRegex?: string;
+  find_regex?: string;
   replaceString?: string;
+  replace_string?: string;
   disabled?: boolean;
   markdownOnly?: boolean;
+  markdown_only?: boolean;
   promptOnly?: boolean;
+  prompt_only?: boolean;
   placement?: number[];
 }
 
 /**
- * Parses a SillyTavern Regex export JSON (single script object or array of scripts,
- * such as DEUS EX MACHINA V5 ST - Regex.json) into AtelierTavern RegexScript[].
+ * Parses a SillyTavern Regex export JSON (single script object, array of scripts,
+ * `{ regex_scripts: [...] }`, or preset JSON containing `extensions.regex_scripts`)
+ * into AtelierTavern RegexScript[].
  */
 export function parseSillyTavernRegexJson(
   rawText: string,
@@ -321,11 +333,22 @@ export function parseSillyTavernRegexJson(
     throw new Error("正则 JSON 解析失败，请确认文件是有效的 SillyTavern Regex JSON。");
   }
 
-  const list: RawStRegex[] = Array.isArray(parsed)
-    ? (parsed as RawStRegex[])
-    : parsed && typeof parsed === "object"
-      ? [parsed as RawStRegex]
-      : [];
+  let list: RawStRegex[] = [];
+  if (Array.isArray(parsed)) {
+    list = parsed as RawStRegex[];
+  } else if (parsed && typeof parsed === "object") {
+    const obj = parsed as Record<string, unknown>;
+    const exts = obj.extensions as Record<string, unknown> | undefined;
+    if (Array.isArray(obj.regex_scripts)) {
+      list = obj.regex_scripts as RawStRegex[];
+    } else if (exts && Array.isArray(exts.regex_scripts)) {
+      list = exts.regex_scripts as RawStRegex[];
+    } else if (Array.isArray(obj.prompts)) {
+      throw new Error("这是 ST 预设文件（不含内嵌正则），请切到「编排」页点「导入 ST 预设」或用侧边栏统一导入。");
+    } else {
+      list = [obj as RawStRegex];
+    }
+  }
 
   if (list.length === 0) {
     throw new Error("正则 JSON 为空或格式不受支持。");
@@ -337,11 +360,17 @@ export function parseSillyTavernRegexJson(
   let blockedCount = 0;
 
   for (const item of list) {
-    if (!item || typeof item.findRegex !== "string" || !item.findRegex.trim()) {
+    const rawFindRegex =
+      typeof item?.findRegex === "string"
+        ? item.findRegex
+        : typeof item?.find_regex === "string"
+          ? item.find_regex
+          : "";
+    if (!item || !rawFindRegex.trim()) {
       skipped += 1;
       continue;
     }
-    const { pattern, flags } = parseSlashedRegex(item.findRegex);
+    const { pattern, flags } = parseSlashedRegex(rawFindRegex);
     try {
       // Validate regex compiles before adding
       new RegExp(pattern, flags);
@@ -350,10 +379,15 @@ export function parseSillyTavernRegexJson(
       continue;
     }
 
-    const mdOnly = Boolean(item.markdownOnly);
-    const prOnly = Boolean(item.promptOnly);
+    const mdOnly = Boolean(item.markdownOnly ?? item.markdown_only);
+    const prOnly = Boolean(item.promptOnly ?? item.prompt_only);
     const scope: RegexScope = prOnly && !mdOnly ? "prompt" : mdOnly && !prOnly ? "display" : "both";
-    const replacement = typeof item.replaceString === "string" ? item.replaceString : "";
+    const replacement =
+      typeof item.replaceString === "string"
+        ? item.replaceString
+        : typeof item.replace_string === "string"
+          ? item.replace_string
+          : "";
 
     if (blockMinorObfuscation && isMinorObfuscationRegex({ scope, pattern, replacement })) {
       blockedCount += 1;
@@ -366,7 +400,7 @@ export function parseSillyTavernRegexJson(
     scripts.push({
       id: makeImportId("rx"),
       cardId,
-      name: String(item.scriptName || `ST 正则 #${scripts.length + 1}`).trim(),
+      name: String(item.scriptName || item.script_name || item.name || `ST 正则 #${scripts.length + 1}`).trim(),
       pattern,
       flags,
       replacement,
@@ -502,7 +536,11 @@ export function detectSillyTavernJsonKind(rawText: string): DetectedStJsonKind {
   }
 
   if (Array.isArray(parsed)) {
-    if (parsed.some((x) => x && typeof x === "object" && "findRegex" in x)) {
+    if (
+      parsed.some(
+        (x) => x && typeof x === "object" && ("findRegex" in x || "find_regex" in x)
+      )
+    ) {
       return "regex";
     }
     return "card_or_unknown";
@@ -520,7 +558,11 @@ export function detectSillyTavernJsonKind(rawText: string): DetectedStJsonKind {
   if (Array.isArray(obj.prompts)) {
     return "preset";
   }
-  if (typeof obj.findRegex === "string") {
+  if (
+    typeof obj.findRegex === "string" ||
+    typeof obj.find_regex === "string" ||
+    Array.isArray(obj.regex_scripts)
+  ) {
     return "regex";
   }
   if (obj.entries && typeof obj.entries === "object" && !("name" in obj && "description" in obj)) {
