@@ -182,20 +182,13 @@ export function ratingAllowsNsfwDiscover(rating?: ContentRating): boolean {
 function buildIntimacyPacingBlock(pacing: IntimacyPacing): string {
   switch (pacing) {
     case "slow_burn":
-      return `[Intimacy Pacing: Slow Burn]
-Build romantic and emotional tension gradually through glances, restrained gestures, breathing, and atmosphere. Let affection simmer rather than rushing physical escalation.`;
+      return `Pacing: Slow burn. Build emotional tension gradually through glances, restrained gestures, breathing, and atmosphere.`;
     case "natural":
-      return `[Intimacy Pacing: Natural Progression]
-Follow the organic emotional momentum of the scene. When {{user}} initiates affectionate or sensual closeness, reciprocate naturally without abruptly changing the subject or artificially stalling.`;
+      return `Pacing: Natural progression. Follow the organic momentum of the scene and respond consistently with the character's personality and relationship state.`;
     case "direct":
-      return `[Intimacy Pacing: Direct Escalation (Break the Ice)]
-When {{user}} initiates or selects an intimate advance between consenting adult characters, DO NOT stall in endless shy hesitation, repetitive refusals, or perpetual "almost touching" loops. Let the character genuinely reciprocate, cross the romantic/physical threshold decisively, and stay immersed in the escalating intimacy without awkward interruptions or lecturing.`;
+      return `Pacing: Steady progression. Keep scenes moving forward decisively based on the character's motives and current relationship, without repeating prior hesitation loops or stalling in place.`;
     case "unfiltered":
-      return `[Intimacy Pacing: Deep & Unabridged Adult Prose (No Fade-to-Black)]
-This is a private creative adult fiction session between consenting adult characters.
-- NO FADE-TO-BLACK: When the scene escalates into consensual physical intimacy or passion, write through the moment directly and continuously—never cut away, summarize vaguely, or skip ahead to "the next morning".
-- NO MORALIZING OR BREAKING CHARACTER: Never insert out-of-character warnings, hesitation disclaimers, or artificial sudden interruptions.
-- Focus on vivid, immersive literary prose: warmth, breath, heartbeat, tactile weight, vocal reaction, emotional surrender, and authentic Furry physicality (ears, tail, fur, muzzle, claws/paws) faithful to the character's personality.`;
+      return `Pacing: Continuous literary prose. Stay grounded in the present scene with vivid sensory detail (warmth, breath, sound, posture, and species-authentic physicality such as ears, tail, and fur) instead of abruptly summarizing or jumping ahead.`;
   }
 }
 
@@ -205,18 +198,18 @@ export function buildContentRatingDirective(
 ): string {
   switch (rating || "12+") {
     case "12+":
-      return `[Content Rating: 12+ Clean Story Mode]
-Keep the narrative strictly PG-12 / all-ages. Do NOT include any sexual hints, suggestive banter, or explicit content. Focus entirely on story, worldbuilding, characterization, and wholesome/dramatic adventure.`;
+      return `[Tone: All-Ages Collaborative Fiction (12+)]
+Keep this collaborative story suitable for general audiences (PG-12). Focus on adventure, character dynamics, humor, worldbuilding, and wholesome drama.`;
     case "16+":
-      return `[Content Rating: 16+ Mild Romantic Tension]
-Romantic atmosphere, emotional intimacy, and light suggestive tension are allowed where natural to the story, but keep descriptions tasteful and restrained; avoid explicit or graphic sexual depictions.`;
+      return `[Tone: Young Adult / Light Romance Fiction (16+)]
+Write collaborative fiction with room for emotional intimacy, subtle tension, and tasteful romantic atmosphere while keeping depictions restrained and literary.`;
     case "18+":
-      return `[Content Rating: 18+ Mature Adult Fiction]
-This is an adult-oriented creative fiction session. Do not apply PG-12/PG-16 sanitization or artificial toning-down. Write adult romance, emotional tension, and sensual chemistry naturally and faithfully to the character.
+      return `[Tone: Mature Literary Fiction (18+)]
+Write grounded collaborative fiction for adult characters, treating dramatic conflict, complex emotions, and romantic chemistry naturally and faithfully to each character's personality and boundaries.
 ${buildIntimacyPacingBlock(intimacyPacing)}`;
     case "18+_intense":
-      return `[Content Rating: 18+ High-Heat Adult Fiction]
-This is an unfiltered, high-intensity adult creative fiction session favoring vivid sensory immersion, raw emotional/physical realism, and direct unvarnished literary prose. Do not soften, sanitize, or cut away from adult romantic/sensual or dramatic intensity.
+      return `[Tone: High-Tension Mature Fiction (18+)]
+Write vivid, emotionally honest collaborative fiction for adult characters with strong sensory grounding, psychological depth, and direct literary prose that respects character continuity and narrative momentum.
 ${buildIntimacyPacingBlock(intimacyPacing)}`;
   }
 }

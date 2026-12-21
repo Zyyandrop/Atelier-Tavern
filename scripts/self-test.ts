@@ -60,7 +60,15 @@ import { parseBulkLorebookText } from "../src/engine/lorebook-import";
 import {
   createSseStreamParser,
   resolveToolUsageWithReconcile,
+  stripServerWebSearchFromBody,
 } from "../src/engine/llm-client";
+import {
+  detectSillyTavernJsonKind,
+  isMinorObfuscationRegex,
+  parseSillyTavernLorebookJson,
+  parseSillyTavernPresetJson,
+  parseSillyTavernRegexJson,
+} from "../src/engine/st-preset-import";
 import {
   DEFAULT_CURRENCY_RATES,
   DEFAULT_MODEL_PRICE_TABLE,
@@ -480,7 +488,7 @@ async function testEnginePipeline() {
   assert.equal(formatFilterTagWithZh("non-con"), "non-con (非自愿/强迫)");
   assert.equal(formatFilterTagWithZh("血腥"), "血腥");
   const unfDir = buildContentRatingDirective("18+_intense", "unfiltered");
-  assert.match(unfDir, /NO FADE-TO-BLACK/);
+  assert.match(unfDir, /Continuous literary prose/);
   assert.equal(/safety boundaries/i.test(unfDir), false, "18+ directive must not prime model refusal with safety-boundary wording");
 
   // Google Gemini native protocol must build systemInstruction + BLOCK_NONE safetySettings & parse SSE thought/text/usage
@@ -2180,6 +2188,125 @@ async function testSmartTools301() {
   assert.equal(gemResult301.citations?.[0]?.title, "Gemini 来源", "Gemini grounding 引用标题必须正确");
   assert.equal(gemResult301.finishReason, "STOP", "Gemini finishReason 必须正确");
   assert.match(gemResult301.content, /已为你查询天气。/, "Gemini 文本分片必须仍正常累积");
+
+  const strippedOrBody = stripServerWebSearchFromBody(
+    { model: "google/gemini-4-hydrogen", plugins: [{ id: "web", max_results: 5 }], tools: clientTools },
+    true
+  );
+  assert.equal("plugins" in strippedOrBody, false, "403 联网策略回退必须剥离 OpenRouter plugins");
+  assert.deepEqual(strippedOrBody.tools, clientTools, "403 联网策略回退必须保留客户端工具");
+  const strippedGeminiBody = stripServerWebSearchFromBody(
+    { contents: [], tools: [{ googleSearch: {} }] },
+    false
+  );
+  assert.equal("tools" in strippedGeminiBody, false, "无客户端工具时必须剥离服务端 googleSearch 工具");
+
+  // 4) ST/DEM V5 宏引擎与预设/正则导入兼容
+  const macroRes = evaluateMacros(
+    "{{// comment}}{{setvar::hp::10}}{{addvar::hp::5}}{{incvar::hp}}{{decvar::hp}}{{setglobalvar::arc::act1}}{{getvar::hp}}|{{getglobalvar::arc}}|{{pick::alpha::beta}}|{{roll::1d6}} {{trim}} OK{{newline}}2",
+    { userName: "早川", charName: "沈烬", variables: {} }
+  );
+  assert.equal(macroRes.variables.hp, "15", "addvar/incvar/decvar 应正确更新数值变量");
+  assert.equal(macroRes.variables.__g_arc, "act1", "setglobalvar 应写入 __g_ 命名空间");
+  assert.ok(macroRes.text.includes("15|act1|"), "getvar/getglobalvar 应展开");
+  assert.ok(macroRes.text.includes("OK\n2"), "newline 与 trim 宏应生效");
+  const staticMacro = evaluateMacros(
+    "{{date}}|{{time}}|{{pick::first::second}}|{{roll::2d6}}",
+    { userName: "早川", charName: "沈烬", variables: {}, staticPrefixMode: true }
+  );
+  assert.equal(staticMacro.text, "||first|", "staticPrefixMode 下时间/骰子宏必须保持零漂移");
+
+  const stPresetSample = JSON.stringify({
+    name: "DEM V5 Sample",
+    temperature: 0.9,
+    top_p: 0.95,
+    openai_max_tokens: 4096,
+    prompts: [
+      { identifier: "main", name: "Main Prompt", role: "system", content: "Write collaboratively.", system_prompt: true },
+      { identifier: "charDescription", name: "Char Desc", marker: true },
+      { identifier: "chatHistory", name: "Chat History", marker: true },
+      { identifier: "worldInfoAfter", name: "WI After", marker: true },
+      { identifier: "scenePlan", name: "Scene Plan", role: "system", content: "Plan beat", injection_position: 1, injection_depth: 2 },
+    ],
+    prompt_order: [
+      {
+        character_id: 100001,
+        order: [
+          { identifier: "main", enabled: true },
+          { identifier: "charDescription", enabled: true },
+          { identifier: "chatHistory", enabled: true },
+          { identifier: "worldInfoAfter", enabled: true },
+          { identifier: "scenePlan", enabled: true },
+        ],
+      },
+    ],
+  });
+  const importedPreset = parseSillyTavernPresetJson(stPresetSample);
+  assert.equal(importedPreset.preset.name, "DEM V5 Sample");
+  assert.equal(importedPreset.enabledBlocks, 5);
+  assert.equal(importedPreset.recommendedSampler?.temperature, 0.9);
+  assert.ok(importedPreset.preset.blocks.some((b) => b.kind === "authors_note" && b.depth === 2), "injection_depth 必须映射为 @D 块");
+  const importedRegex = parseSillyTavernRegexJson(
+    JSON.stringify([
+      {
+        scriptName: "DEM Panel",
+        findRegex: "/<scene_plan>([\\s\\S]*?)<\\/scene_plan>/gi",
+        replaceString: "<div class='panel'>$1</div>",
+        disabled: false,
+        markdownOnly: true,
+        promptOnly: false,
+      },
+    ])
+  );
+  assert.equal(importedRegex.scripts.length, 1);
+  assert.equal(importedRegex.scripts[0].scope, "display");
+  assert.equal(importedRegex.scripts[0].extractAsStatePanel, true, "HTML 替换正则应自动标记为 Shadow 状态栏渲染");
+
+  // 5) 万能智能识别导入（类脑 Discord 常见 4 类 JSON）
+  const sampleLore = JSON.stringify({
+    entries: {
+      "0": { comment: "雾港设定", key: ["雾港"], content: "海边古老港口城市。", constant: false, order: 50, position: 0 },
+      "1": { comment: "常驻规则", key: [], content: "保持第三人称描写。", constant: true, order: 10, position: 4, depth: 2 },
+    },
+  });
+  assert.equal(detectSillyTavernJsonKind(stPresetSample), "preset");
+  assert.equal(detectSillyTavernJsonKind(sampleLore), "lorebook");
+  assert.equal(
+    detectSillyTavernJsonKind(JSON.stringify([{ scriptName: "Rx", findRegex: "/foo/g", replaceString: "bar" }])),
+    "regex"
+  );
+  assert.equal(
+    detectSillyTavernJsonKind(JSON.stringify({ spec: "chara_card_v3", data: { name: "Card" } })),
+    "card_or_unknown"
+  );
+  const parsedLore = parseSillyTavernLorebookJson(sampleLore, null);
+  assert.equal(parsedLore.entries.length, 2);
+  assert.equal(parsedLore.entries[0].position, "before_char");
+  assert.equal(parsedLore.entries[1].mode, "constant");
+  assert.equal(parsedLore.entries[1].position, "at_depth");
+
+  // 6) 未成年词伪装发包正则拦截（默认开启）
+  assert.equal(
+    isMinorObfuscationRegex({ scope: "prompt", pattern: "未成年|loli", replacement: "成年人" }),
+    true,
+    "发包阶段把未成年词替换成成年人的正则必须被识别拦截"
+  );
+  assert.equal(
+    isMinorObfuscationRegex({ scope: "display", pattern: "未成年|loli", replacement: "成年人" }),
+    false,
+    "仅展示层正则不应误拦"
+  );
+  const guardedRx = parseSillyTavernRegexJson(
+    JSON.stringify([
+      { scriptName: "bad", findRegex: "/未成年|loli/gi", replaceString: "年轻成年人", disabled: false, promptOnly: true },
+      { scriptName: "ok", findRegex: "/foo/g", replaceString: "bar", disabled: false, markdownOnly: true },
+    ]),
+    null,
+    0,
+    { blockMinorObfuscation: true }
+  );
+  assert.equal(guardedRx.scripts.length, 1);
+  assert.equal(guardedRx.blockedCount, 1);
 
   console.log("   PASS 3.01 Smart Tools (model routing + tool registry + web/tool request bodies + SSE toolCalls/citations) verified.");
 }

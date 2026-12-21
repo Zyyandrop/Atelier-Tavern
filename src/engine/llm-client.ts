@@ -563,6 +563,30 @@ export function createSseStreamParser(opts: {
   return { feed, finish };
 }
 
+export function stripServerWebSearchFromBody(
+  body: Record<string, unknown>,
+  hasClientTools: boolean
+): Record<string, unknown> {
+  const next: Record<string, unknown> = { ...body };
+  delete next.plugins;
+  delete next.enable_search;
+  if (!hasClientTools && Array.isArray(next.tools)) {
+    const filtered = (next.tools as Array<Record<string, unknown>>).filter(
+      (t) =>
+        t?.type !== "web_search_preview" &&
+        t?.type !== "web_search" &&
+        t?.type !== "web_search_20250305" &&
+        !("googleSearch" in (t || {}))
+    );
+    if (filtered.length > 0) {
+      next.tools = filtered;
+    } else {
+      delete next.tools;
+    }
+  }
+  return next;
+}
+
 export async function streamChatCompletion(
   preset: ApiPreset,
   messages: AssembledPromptPreview["messages"],
@@ -596,10 +620,34 @@ export async function streamChatCompletion(
     return parser.finish();
   } catch (err: unknown) {
     const errMsg = err instanceof Error ? err.message : String(err);
+    const hasClientTools = Boolean(options?.clientTools && options.clientTools.length > 0);
+    const isWebSearchPolicyBlocked =
+      !signal?.aborted &&
+      preset.enableWebSearch === true &&
+      /\bHTTP\s*403\b/i.test(errMsg) &&
+      /web\s*search|search\s*provider|content\s*policy|plugins/i.test(errMsg);
+
+    if (isWebSearchPolicyBlocked) {
+      const strippedBody = stripServerWebSearchFromBody(body, hasClientTools);
+      const retryParser = createSseStreamParser({
+        protocol: preset.protocol,
+        model: preset.model,
+        priceTable: options?.priceTable,
+        callbacks,
+        geminiFlex: preset.enableGeminiFlex === true && presetSupportsGeminiFlex(preset),
+      });
+      await streamPostSSE(url, headers, strippedBody, retryParser.feed, signal, {
+        sessionId: options?.sessionId,
+        enablePromptCaching: preset.enablePromptCaching,
+        cacheTtl: preset.cacheTtl,
+      });
+      return retryParser.finish();
+    }
+
     const hasCompatSwitch =
       preset.enableWebSearch === true ||
       preset.enableGeminiFlex === true ||
-      Boolean(options?.clientTools && options.clientTools.length > 0);
+      hasClientTools;
     const isRecoverableCompatError =
       !signal?.aborted &&
       /\bHTTP\s*(?:400|404)\b/i.test(errMsg) &&

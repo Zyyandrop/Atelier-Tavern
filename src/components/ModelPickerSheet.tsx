@@ -732,6 +732,29 @@ export const ModelPickerSheet: React.FC<ModelPickerSheetProps> = ({
                   );
                 })}
               </div>
+              <div className="pt-1.5 space-y-1">
+                <div className="flex items-center justify-between t-meta" style={{ color: "var(--muted)" }}>
+                  <span>温度（Temperature）微调</span>
+                  <span className="font-mono tabular-nums" style={{ color: "var(--text-2)" }}>
+                    {active.temperature.toFixed(2)}
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  data-picker-temperature-slider="true"
+                  aria-label="温度 Temperature"
+                  min={0}
+                  max={2}
+                  step={0.05}
+                  value={Math.min(2, Math.max(0, active.temperature))}
+                  onChange={(e) =>
+                    onPatchActivePreset({
+                      temperature: Number(e.target.value),
+                    })
+                  }
+                  className="w-full accent-[var(--accent)] cursor-pointer"
+                />
+              </div>
             </div>
           )}
 

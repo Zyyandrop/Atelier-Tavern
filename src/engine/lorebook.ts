@@ -72,6 +72,7 @@ export function evaluateLorebooks(input: LorebookEvalInput): LorebookEvalOutput 
     if (cd > 1) nextCooldown[id] = cd - 1;
   }
 
+  const hitIds = new Set<string>();
   const hits: TriggeredLorebookHit[] = [];
   const enabledEntries = entries
     .filter((e) => e.enabled && e.content.trim().length > 0)
@@ -80,6 +81,7 @@ export function evaluateLorebooks(input: LorebookEvalInput): LorebookEvalOutput 
   for (const entry of enabledEntries) {
     if (entry.mode === "constant") {
       hits.push({ entry, reason: "constant" });
+      hitIds.add(entry.id);
       continue;
     }
 
@@ -88,6 +90,7 @@ export function evaluateLorebooks(input: LorebookEvalInput): LorebookEvalOutput 
 
     if (activeSticky > 0) {
       hits.push({ entry, reason: "sticky" });
+      hitIds.add(entry.id);
       if (activeSticky > 1) {
         nextSticky[entry.id] = activeSticky - 1;
       } else if (entry.cooldown > 0) {
@@ -105,12 +108,38 @@ export function evaluateLorebooks(input: LorebookEvalInput): LorebookEvalOutput 
     const matchedKey = matchEntryKeys(entry, windowText);
     if (matchedKey) {
       hits.push({ entry, reason: "keyword", matchedKey });
+      hitIds.add(entry.id);
       if (entry.sticky > 0) {
         nextSticky[entry.id] = entry.sticky;
       } else if (entry.cooldown > 0) {
         nextCooldown[entry.id] = entry.cooldown;
       }
     }
+  }
+
+  // Bounded recursive scanning (up to 2 extra passes):
+  // keywords mentioned inside newly triggered keyword/sticky entries can activate linked entries.
+  const MAX_RECURSION_PASSES = 2;
+  let frontierTexts = hits.filter((h) => h.reason !== "constant").map((h) => h.entry.content);
+  for (let pass = 0; pass < MAX_RECURSION_PASSES && frontierTexts.length > 0; pass++) {
+    const recursionHaystack = frontierTexts.join("\n");
+    const nextFrontier: string[] = [];
+    for (const entry of enabledEntries) {
+      if (entry.mode === "constant" || hitIds.has(entry.id)) continue;
+      if ((prevState.cooldownRemaining?.[entry.id] || 0) > 0) continue;
+      const matchedKey = matchEntryKeys(entry, recursionHaystack);
+      if (matchedKey) {
+        hits.push({ entry, reason: "keyword", matchedKey });
+        hitIds.add(entry.id);
+        nextFrontier.push(entry.content);
+        if (entry.sticky > 0) {
+          nextSticky[entry.id] = entry.sticky;
+        } else if (entry.cooldown > 0) {
+          nextCooldown[entry.id] = entry.cooldown;
+        }
+      }
+    }
+    frontierTexts = nextFrontier;
   }
 
   return {

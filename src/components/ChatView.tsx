@@ -10,7 +10,11 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Copy,
   BookOpen,
+  Download,
+  Eye,
+  EyeOff,
   GitBranch,
   Globe2,
   Image as ImageIcon,
@@ -24,11 +28,13 @@ import {
   PanelLeftOpen,
   PanelRight,
   Pencil,
+  Play,
   Plus,
   RefreshCw,
   RotateCcw,
   Save,
   Scissors,
+  Search,
   Send,
   ShieldCheck,
   SlidersHorizontal,
@@ -80,7 +86,7 @@ import {
   resolveProviderBillingInfo,
   shortProviderName,
 } from "../engine/billing";
-import type { OpenRouterCreditsInfo } from "../engine/platform-http";
+import { saveFileOnDevice, type OpenRouterCreditsInfo } from "../engine/platform-http";
 import { ShadowStatePanel } from "./ShadowStatePanel";
 import { PersonaAiHelper } from "./PersonaAiHelper";
 
@@ -123,6 +129,8 @@ interface ChatViewProps {
   onAbortStream: () => void;
   onSwipe: (messageId: string, delta: number) => void;
   onRegenerateMessage: (messageId: string) => void;
+  onContinueMessage?: (messageId: string) => void;
+  onToggleExcludeMessage?: (messageId: string) => void;
   onEditMessage: (messageId: string, newText: string) => void;
   onDeleteMessage: (messageId: string) => void;
   onTruncateAfter: (messageId: string) => void;
@@ -556,6 +564,8 @@ export const ChatView: React.FC<ChatViewProps> = ({
   onAbortStream,
   onSwipe,
   onRegenerateMessage,
+  onContinueMessage,
+  onToggleExcludeMessage,
   onEditMessage,
   onDeleteMessage,
   onTruncateAfter,
@@ -607,8 +617,13 @@ export const ChatView: React.FC<ChatViewProps> = ({
     setHeaderToolsOpen(false);
     setSessionCostOpen(false);
     setMessageToolsFor(null);
+    setChatSearchOpen(false);
+    setChatSearchQuery("");
     followChat.current = true;
   }, [session?.id]);
+  const [chatSearchOpen, setChatSearchOpen] = useState(false);
+  const [chatSearchQuery, setChatSearchQuery] = useState("");
+  const [chatSearchCursor, setChatSearchCursor] = useState(0);
   const emptyImportInputRef = useRef<HTMLInputElement | null>(null);
   const [editingMsgId, setEditingMsgId] = useState<string | null>(null);
   const [editBuffer, setEditBuffer] = useState("");
@@ -701,6 +716,52 @@ export const ChatView: React.FC<ChatViewProps> = ({
     () => messages.slice().sort((a, b) => a.seq - b.seq),
     [messages]
   );
+
+  const searchMatches = useMemo(() => {
+    const q = chatSearchQuery.trim().toLowerCase();
+    if (!q) return [] as string[];
+    return sortedMessages
+      .filter((m) => {
+        const sw = m.swipes[m.activeSwipeIndex] || m.swipes[0];
+        return (sw?.content || "").toLowerCase().includes(q);
+      })
+      .map((m) => m.id);
+  }, [sortedMessages, chatSearchQuery]);
+
+  const jumpToSearchMatch = (idx: number) => {
+    if (!searchMatches.length) return;
+    const wrapped = ((idx % searchMatches.length) + searchMatches.length) % searchMatches.length;
+    setChatSearchCursor(wrapped);
+    const id = searchMatches[wrapped];
+    const el = chatScrollRef.current?.querySelector(`[data-message-id="${id}"]`);
+    if (el) {
+      followChat.current = false;
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  };
+
+  const handleExportChatMarkdown = async () => {
+    if (!session || !card) return;
+    const lines: string[] = [
+      `# ${session.title || card.name}`,
+      "",
+      ...sortedMessages.map((m) => {
+        const sw = m.swipes[m.activeSwipeIndex] || m.swipes[0];
+        const author =
+          m.role === "user"
+            ? activePersona?.name || "我"
+            : m.speakerName || card.name;
+        const flag = m.excludedFromContext ? "（已忽略上下文）" : "";
+        return `### #${m.seq + 1} ${author}${flag}\n\n${sw?.content || ""}\n`;
+      }),
+    ];
+    const md = lines.join("\n");
+    const safeTitle = (session.title || card.name || "chat").replace(/[\\/:*?"<>|\r\n]+/g, "_").slice(0, 48);
+    await saveFileOnDevice(
+      new Blob([md], { type: "text/markdown;charset=utf-8" }),
+      `${safeTitle}.md`
+    );
+  };
 
   useEffect(() => {
     const scroll = chatScrollRef.current;
@@ -1502,6 +1563,32 @@ export const ChatView: React.FC<ChatViewProps> = ({
             type="button"
             onClick={() => {
               setHeaderToolsOpen(false);
+              setChatSearchOpen((prev) => !prev);
+            }}
+            className="atelier-btn shrink-0 p-1.5"
+            aria-label={t("搜索对话", "Search chat")}
+            title={t("搜索对话", "Search chat")}
+          >
+            <Search className="h-4 w-4" />
+            <span className="chat-toolbar-label">{t("搜索对话", "Search chat")}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setHeaderToolsOpen(false);
+              void handleExportChatMarkdown();
+            }}
+            className="atelier-btn shrink-0 p-1.5"
+            aria-label={t("导出记录", "Export chat")}
+            title={t("导出 Markdown 对话记录", "Export chat as Markdown")}
+          >
+            <Download className="h-4 w-4" />
+            <span className="chat-toolbar-label">{t("导出记录", "Export chat")}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setHeaderToolsOpen(false);
               setChatDialog("background");
             }}
             className="atelier-btn shrink-0 p-1.5"
@@ -1513,6 +1600,69 @@ export const ChatView: React.FC<ChatViewProps> = ({
           </button>
         </div>
       </header>
+
+      {chatSearchOpen && (
+        <div
+          data-chat-search-bar="true"
+          className="shrink-0 z-20 flex items-center gap-1.5 px-3 sm:px-6 py-2 border-b"
+          style={{ background: "var(--surface)", borderColor: "var(--border)" }}
+        >
+          <Search className="w-3.5 h-3.5 shrink-0" style={{ color: "var(--muted)" }} />
+          <input
+            type="search"
+            autoFocus
+            value={chatSearchQuery}
+            onChange={(e) => {
+              setChatSearchQuery(e.target.value);
+              setChatSearchCursor(0);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                jumpToSearchMatch(chatSearchCursor + (e.shiftKey ? -1 : 1));
+              } else if (e.key === "Escape") {
+                setChatSearchOpen(false);
+                setChatSearchQuery("");
+              }
+            }}
+            placeholder={t("搜索楼层关键词…", "Search messages…")}
+            className="atelier-input flex-1 min-w-0 px-2 py-1 t-body"
+          />
+          {chatSearchQuery.trim() && (
+            <span className="t-meta tabular-nums shrink-0" style={{ color: "var(--muted)" }}>
+              {searchMatches.length > 0 ? `${(chatSearchCursor % searchMatches.length) + 1}/${searchMatches.length}` : "0/0"}
+            </span>
+          )}
+          <button
+            type="button"
+            disabled={!searchMatches.length}
+            onClick={() => jumpToSearchMatch(chatSearchCursor - 1)}
+            className="atelier-btn p-1 disabled:opacity-35"
+            aria-label={t("上一处", "Previous match")}
+          >
+            <ChevronLeft className="w-3.5 h-3.5" />
+          </button>
+          <button
+            type="button"
+            disabled={!searchMatches.length}
+            onClick={() => jumpToSearchMatch(chatSearchCursor + 1)}
+            className="atelier-btn p-1 disabled:opacity-35"
+            aria-label={t("下一处", "Next match")}
+          >
+            <ChevronRight className="w-3.5 h-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setChatSearchOpen(false);
+              setChatSearchQuery("");
+            }}
+            className="atelier-btn p-1"
+            aria-label={t("关闭搜索", "Close search")}
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
 
       {/* Main Long-Form Reading Stream */}
       <div
@@ -1560,7 +1710,8 @@ export const ChatView: React.FC<ChatViewProps> = ({
                 data-message-id={msg.id}
                 data-tools-open={messageToolsFor === msg.id}
                 data-message-role={msg.role}
-                className={isUser ? "chat-message player-message anim-msg-enter" : "chat-message anim-msg-enter"}
+                data-excluded-context={msg.excludedFromContext ? "true" : undefined}
+                className={`${isUser ? "chat-message player-message anim-msg-enter" : "chat-message anim-msg-enter"}${msg.excludedFromContext ? " opacity-55" : ""}`}
                 onKeyDown={(event) => {
                   if (event.key === "Escape" && messageToolsFor === msg.id) {
                     setMessageToolsFor(null);
@@ -1586,6 +1737,14 @@ export const ChatView: React.FC<ChatViewProps> = ({
                       <span className="t-meta text-[var(--muted)]">{t("旁白", "Narrator")}</span>
                     )}
                     <span className="t-meta shrink-0 text-[var(--muted)]">#{msg.seq + 1}</span>
+                    {msg.excludedFromContext && (
+                      <span
+                        className="t-meta shrink-0 px-1.5 py-0.5 rounded-full"
+                        style={{ background: "var(--surface-2)", color: "var(--muted)" }}
+                      >
+                        {t("已忽略", "Hidden")}
+                      </span>
+                    )}
                   </div>
                   <button
                     type="button"
@@ -1619,6 +1778,46 @@ export const ChatView: React.FC<ChatViewProps> = ({
                         <span>{t("重写", "Regenerate")}</span>
                       </button>
                     )}
+
+                    {!isUser && onContinueMessage && (
+                      <button
+                        type="button"
+                        disabled={isStreaming}
+                        onClick={() => onContinueMessage(msg.id)}
+                        className="message-action"
+                        style={{ color: "var(--text-2)" }}
+                        title={t("紧接末尾续写", "Continue reply")}
+                      >
+                        <Play className="w-3.5 h-3.5" />
+                        <span>{t("续写", "Continue")}</span>
+                      </button>
+                    )}
+
+                    {onToggleExcludeMessage && (
+                      <button
+                        type="button"
+                        onClick={() => onToggleExcludeMessage(msg.id)}
+                        className="message-action"
+                        style={{ color: msg.excludedFromContext ? "var(--accent)" : "var(--text-2)" }}
+                        title={msg.excludedFromContext ? t("恢复发给模型", "Include in context") : t("不发给模型", "Exclude from context")}
+                      >
+                        {msg.excludedFromContext ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+                        <span>{msg.excludedFromContext ? t("恢复", "Show") : t("忽略", "Ignore")}</span>
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard?.writeText(activeSwipe.content).catch(() => {});
+                      }}
+                      className="message-action"
+                      style={{ color: "var(--text-2)" }}
+                      title={t("复制全文", "Copy message")}
+                    >
+                      <Copy className="w-3.5 h-3.5" />
+                      <span>{t("复制", "Copy")}</span>
+                    </button>
 
                     <button
                       type="button"

@@ -6,5 +6,5 @@
  *
  * Android versionCode formula: major * 1000 + minor * 10 + patch
  */
-export const APP_VERSION = "3.01.2";
-export const APP_VERSION_CODE = 3012;
+export const APP_VERSION = "3.10.4";
+export const APP_VERSION_CODE = 3104;

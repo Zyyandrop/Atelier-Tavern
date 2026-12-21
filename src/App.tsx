@@ -38,6 +38,12 @@ import {
   importCardFromBinary,
 } from "./engine/card-io";
 import {
+  detectSillyTavernJsonKind,
+  parseSillyTavernLorebookJson,
+  parseSillyTavernPresetJson,
+  parseSillyTavernRegexJson,
+} from "./engine/st-preset-import";
+import {
   isSealedCard,
   resolveRuntimeCardBundle,
   resolveRuntimeCardsPool,
@@ -62,6 +68,7 @@ import {
   exitNativeApp,
   fetchOpenRouterCredits,
   saveFileOnDevice,
+  syncNativeSystemBars,
   type OpenRouterCreditsInfo,
 } from "./engine/platform-http";
 import {
@@ -253,6 +260,7 @@ export function App() {
       if (s) {
         setSettings(s);
         document.documentElement.dataset.theme = s.theme;
+        void syncNativeSystemBars(s.theme);
       }
       setCards(allCards);
       setSessions(allSessions);
@@ -506,6 +514,8 @@ export function App() {
           },
           allowEnglishThinkingGlobal: settings?.allowEnglishThinkingGlobal ?? true,
           contentRating: settings?.contentRating || "12+",
+          useCustomRatingDirective: settings?.useCustomRatingDirective ?? false,
+          customRatingDirective: settings?.customRatingDirective,
           antiLeakGuard: pool.antiLeakGuard,
           redactSealedCardIds: pool.sealedCardIds,
           sessionMemory: activeSession.memory,
@@ -545,6 +555,8 @@ export function App() {
     scopedRegex,
     settings?.allowEnglishThinkingGlobal,
     settings?.contentRating,
+    settings?.useCustomRatingDirective,
+    settings?.customRatingDirective,
     settings?.hiddenBlockMode,
     settings?.enableTrailingActionChoices,
     settings?.trailingActionChoicesCount,
@@ -581,6 +593,8 @@ export function App() {
       },
       allowEnglishThinkingGlobal: settings?.allowEnglishThinkingGlobal ?? true,
       contentRating: settings?.contentRating || "12+",
+      useCustomRatingDirective: settings?.useCustomRatingDirective ?? false,
+      customRatingDirective: settings?.customRatingDirective,
       sessionMemory: activeSession.memory,
       storyDirection: activeSession.storyDirection,
       hiddenBlockMode: settings?.hiddenBlockMode || "smart",
@@ -602,6 +616,8 @@ export function App() {
     scopedRegex,
     settings?.allowEnglishThinkingGlobal,
     settings?.contentRating,
+    settings?.useCustomRatingDirective,
+    settings?.customRatingDirective,
     settings?.hiddenBlockMode,
     settings?.enableTrailingActionChoices,
     settings?.trailingActionChoicesCount,
@@ -622,7 +638,10 @@ export function App() {
       }
     });
     setSettings(current => current && { ...current, ...patch });
-    if (patch.theme) document.documentElement.dataset.theme = patch.theme;
+    if (patch.theme) {
+      document.documentElement.dataset.theme = patch.theme;
+      void syncNativeSystemBars(patch.theme);
+    }
   };
 
   const createSessionForCard = async (
@@ -776,6 +795,7 @@ export function App() {
     historyForPrompt: ChatMessage[],
     options?: {
       appendToMessageId?: string;
+      continueFromMessageId?: string;
       preferredSpeakerId?: string;
       overridePreset?: ApiPreset;
     }
@@ -944,6 +964,8 @@ export function App() {
       lorebookState: sess.lorebookState || { stickyRemaining: {}, cooldownRemaining: {} },
       allowEnglishThinkingGlobal: settings?.allowEnglishThinkingGlobal ?? true,
       contentRating: settings?.contentRating || "12+",
+      useCustomRatingDirective: settings?.useCustomRatingDirective ?? false,
+      customRatingDirective: settings?.customRatingDirective,
       antiLeakGuard,
       sessionMemory: sess.memory,
       storyDirection: sess.storyDirection,
@@ -1051,7 +1073,32 @@ export function App() {
           historyForPrompt.length > 0
             ? Math.max(...historyForPrompt.map((m) => m.seq)) + 1
             : 0;
-        if (options?.appendToMessageId) {
+        if (options?.continueFromMessageId) {
+          const target = await db.messages.get(options.continueFromMessageId);
+          if (target) {
+            savedMsgId = target.id;
+            savedSeq = target.seq;
+            const curIdx = target.activeSwipeIndex;
+            const nextSwipes = target.swipes.map((sw, idx) => {
+              if (idx !== curIdx) return sw;
+              const joined = `${sw.content}${sw.content.endsWith("\n") || finalText.startsWith("\n") ? "" : "\n\n"}${finalText.trimStart()}`;
+              return {
+                ...sw,
+                content: joined,
+                thinking: [sw.thinking, finalThinking].filter(Boolean).join("\n\n---\n\n") || undefined,
+                usage: finalUsage || sw.usage,
+                toolActivities: [...(sw.toolActivities || []), ...finalToolActivities].length > 0
+                  ? [...(sw.toolActivities || []), ...finalToolActivities]
+                  : undefined,
+                webCitations: finalCitations?.length ? finalCitations : sw.webCitations,
+              };
+            });
+            await db.messages.put({
+              ...target,
+              swipes: nextSwipes,
+            });
+          }
+        } else if (options?.appendToMessageId) {
           const target = await db.messages.get(options.appendToMessageId);
           if (target) {
             savedMsgId = target.id;
@@ -1349,6 +1396,43 @@ export function App() {
       appendToMessageId: messageId,
       preferredSpeakerId: target.speakerCardId,
     });
+  };
+
+  const handleContinueMessage = async (messageId: string) => {
+    if (!activeSession || !activeCard || isStreaming) return;
+    const target = messages.find((m) => m.id === messageId);
+    if (!target || target.role !== "assistant") return;
+    const prefix = messages.filter((m) => m.seq <= target.seq);
+    const continueDirective: ChatMessage = {
+      id: makeId("tmp_cont"),
+      sessionId: activeSession.id,
+      role: "user",
+      swipes: [
+        {
+          id: makeId("sw"),
+          content: "【续写指令】请直接紧接着上一条角色回复的末尾自然续写后续段落，保持相同的语气、人称与文风；不要重复前文，也不要输出额外说明。",
+          createdAt: Date.now(),
+        },
+      ],
+      activeSwipeIndex: 0,
+      seq: target.seq + 0.5,
+      createdAt: Date.now(),
+    };
+    await runAssistantGeneration(activeSession, activeCard, [...prefix, continueDirective], {
+      continueFromMessageId: messageId,
+      preferredSpeakerId: target.speakerCardId,
+    });
+  };
+
+  const handleToggleExcludeMessage = async (messageId: string) => {
+    const target = messages.find((m) => m.id === messageId);
+    if (!target) return;
+    const nextVal = !target.excludedFromContext;
+    await db.messages.update(messageId, { excludedFromContext: nextVal });
+    setMessages((prev) =>
+      prev.map((m) => (m.id === messageId ? { ...m, excludedFromContext: nextVal } : m))
+    );
+    notify(nextVal ? "已设为「不发给模型」（仍保留在聊天记录）" : "已恢复发给模型");
   };
 
   const handleSwipe = async (messageId: string, delta: number) => {
@@ -1684,8 +1768,60 @@ export function App() {
   const handleImportFiles = async (fileList: FileList | File[]) => {
     const files = Array.from(fileList);
     let lastCard: CharacterCard | null = null;
+    let importedNonCard = false;
     for (const f of files) {
       try {
+        if (f.name.toLowerCase().endsWith(".json")) {
+          const text = await f.text();
+          const kind = detectSillyTavernJsonKind(text);
+          if (kind === "preset") {
+            const blockMinor = settings?.blockMinorObfuscationRegex ?? true;
+            const res = parseSillyTavernPresetJson(text, f.name, { blockMinorObfuscation: blockMinor });
+            await db.promptPresets.put(res.preset);
+            setPromptPresets((prev) => [...prev.filter((p) => p.id !== res.preset.id), res.preset]);
+            await updateSettings({ activePromptPresetId: res.preset.id });
+            let bundledRxCount = 0;
+            if (res.bundledRegexScripts?.length) {
+              for (const rx of res.bundledRegexScripts) {
+                await db.regexScripts.put(rx);
+              }
+              bundledRxCount = res.bundledRegexScripts.length;
+            }
+            importedNonCard = true;
+            notify(
+              `已自动识别并导入 ST 预设「${res.preset.name}」：${res.enabledBlocks}/${res.preset.blocks.length} 模块启用${bundledRxCount ? ` · 附带正则 ${bundledRxCount} 条` : ""}${res.blockedRegexCount ? ` · 已拦截 ${res.blockedRegexCount} 条疑似未成年词伪装正则` : ""}`
+            );
+            continue;
+          }
+          if (kind === "regex") {
+            const blockMinor = settings?.blockMinorObfuscationRegex ?? true;
+            const { scripts, skipped, blockedCount } = parseSillyTavernRegexJson(
+              text,
+              null,
+              regexScripts.length * 10,
+              { blockMinorObfuscation: blockMinor }
+            );
+            for (const s of scripts) {
+              await db.regexScripts.put(s);
+            }
+            importedNonCard = true;
+            notify(
+              `已自动识别并导入 ${scripts.length} 条全局正则脚本${blockedCount > 0 ? `（已拦截 ${blockedCount} 条疑似未成年词伪装正则）` : ""}${skipped > 0 ? `（跳过 ${skipped} 条无效项）` : ""}`
+            );
+            continue;
+          }
+          if (kind === "lorebook") {
+            const { entries, skipped } = parseSillyTavernLorebookJson(text, null);
+            for (const entry of entries) {
+              await db.lorebooks.put(entry);
+            }
+            importedNonCard = true;
+            notify(
+              `已自动识别并导入 ${entries.length} 条全局世界书词条${skipped > 0 ? `（跳过 ${skipped} 条空词条）` : ""}`
+            );
+            continue;
+          }
+        }
         const res = await importCardFile(f);
         lastCard = res.card;
         notify(
@@ -1700,6 +1836,8 @@ export function App() {
     if (lastCard) {
       await reloadAll();
       await createSessionForCard(lastCard);
+    } else if (importedNonCard) {
+      await reloadAll();
     }
   };
 
@@ -2164,6 +2302,8 @@ export function App() {
           onAbortStream={() => abortRef.current?.abort()}
           onSwipe={handleSwipe}
           onRegenerateMessage={handleRegenerateMessage}
+          onContinueMessage={handleContinueMessage}
+          onToggleExcludeMessage={handleToggleExcludeMessage}
           onEditMessage={handleEditMessage}
           onDeleteMessage={handleDeleteMessage}
           onTruncateAfter={handleTruncateAfter}
@@ -2339,6 +2479,27 @@ export function App() {
             personas={personas}
             activePersonaId={activePersona?.id || ""}
             promptPreset={activePromptPreset}
+            promptPresets={promptPresets}
+            onSelectPromptPreset={async (presetId) => {
+              await updateSettings({ activePromptPresetId: presetId });
+            }}
+            onCreatePromptPreset={async (preset) => {
+              await db.promptPresets.put(preset);
+              setPromptPresets((prev) => [...prev.filter((p) => p.id !== preset.id), preset]);
+              await updateSettings({ activePromptPresetId: preset.id });
+            }}
+            onDeletePromptPreset={async (presetId) => {
+              if (promptPresets.length <= 1) {
+                notify("至少保留一个提示词预设。");
+                return;
+              }
+              await db.promptPresets.delete(presetId);
+              const next = promptPresets.filter((p) => p.id !== presetId);
+              setPromptPresets(next);
+              if (settings?.activePromptPresetId === presetId && next[0]) {
+                await updateSettings({ activePromptPresetId: next[0].id });
+              }
+            }}
             activeApiPreset={activeApiPreset}
             smallModelConfig={settings?.smallModelConfig}
             contentRating={settings?.contentRating || "12+"}
@@ -2346,6 +2507,11 @@ export function App() {
             currencyRates={settings?.currencyRates || DEFAULT_CURRENCY_RATES}
             modelPriceTable={settings?.modelPriceTable || DEFAULT_MODEL_PRICE_TABLE}
             onChangeContentRating={handleChangeContentRating}
+            useCustomRatingDirective={settings?.useCustomRatingDirective ?? false}
+            customRatingDirective={settings?.customRatingDirective || ""}
+            onUpdateCustomRatingRule={(patch) => void updateSettings(patch)}
+            blockMinorObfuscationRegex={settings?.blockMinorObfuscationRegex ?? true}
+            onToggleBlockMinorRegex={(val) => void updateSettings({ blockMinorObfuscationRegex: val })}
             contextPreview={contextPreview}
             onClose={() => setRightOpen(false)}
             onUpdateCard={handleSafeUpdateCard}
@@ -2461,6 +2627,27 @@ export function App() {
               personas={personas}
               activePersonaId={activePersona?.id || ""}
               promptPreset={activePromptPreset}
+              promptPresets={promptPresets}
+              onSelectPromptPreset={async (presetId) => {
+                await updateSettings({ activePromptPresetId: presetId });
+              }}
+              onCreatePromptPreset={async (preset) => {
+                await db.promptPresets.put(preset);
+                setPromptPresets((prev) => [...prev.filter((p) => p.id !== preset.id), preset]);
+                await updateSettings({ activePromptPresetId: preset.id });
+              }}
+              onDeletePromptPreset={async (presetId) => {
+                if (promptPresets.length <= 1) {
+                  notify("至少保留一个提示词预设。");
+                  return;
+                }
+                await db.promptPresets.delete(presetId);
+                const next = promptPresets.filter((p) => p.id !== presetId);
+                setPromptPresets(next);
+                if (settings?.activePromptPresetId === presetId && next[0]) {
+                  await updateSettings({ activePromptPresetId: next[0].id });
+                }
+              }}
               activeApiPreset={activeApiPreset}
               smallModelConfig={settings?.smallModelConfig}
               contentRating={settings?.contentRating || "12+"}
@@ -2468,6 +2655,11 @@ export function App() {
               currencyRates={settings?.currencyRates || DEFAULT_CURRENCY_RATES}
               modelPriceTable={settings?.modelPriceTable || DEFAULT_MODEL_PRICE_TABLE}
               onChangeContentRating={handleChangeContentRating}
+              useCustomRatingDirective={settings?.useCustomRatingDirective ?? false}
+              customRatingDirective={settings?.customRatingDirective || ""}
+              onUpdateCustomRatingRule={(patch) => void updateSettings(patch)}
+              blockMinorObfuscationRegex={settings?.blockMinorObfuscationRegex ?? true}
+              onToggleBlockMinorRegex={(val) => void updateSettings({ blockMinorObfuscationRegex: val })}
               contextPreview={contextPreview}
               onClose={() => setMobileRightOpen(false)}
               onUpdateCard={handleSafeUpdateCard}

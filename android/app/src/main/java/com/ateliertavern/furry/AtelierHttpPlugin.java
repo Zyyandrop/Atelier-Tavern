@@ -3,6 +3,7 @@ package com.ateliertavern.furry;
 import android.app.Activity;
 import android.content.ContentResolver;
 import android.content.ContentValues;
+import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Environment;
@@ -316,6 +317,33 @@ public class AtelierHttpPlugin extends Plugin {
                 call.reject(e.getMessage() != null ? e.getMessage() : "保存文件失败", e);
             }
         });
+    }
+
+    @PluginMethod
+    public void setSystemBars(PluginCall call) {
+        boolean isDark = Boolean.TRUE.equals(call.getBoolean("isDark", false));
+        String statusHex = call.getString("statusColor", isDark ? "#1F1D1A" : "#F4F1EA");
+        String navHex = call.getString("navigationColor", isDark ? "#282521" : "#FBF9F4");
+        Activity activity = getActivity();
+        if (activity instanceof MainActivity) {
+            int parsedStatus;
+            int parsedNav;
+            try {
+                parsedStatus = Color.parseColor(statusHex);
+            } catch (Exception e) {
+                parsedStatus = activity.getColor(isDark ? R.color.atelier_dark_bg : R.color.atelier_launch_paper);
+            }
+            try {
+                parsedNav = Color.parseColor(navHex);
+            } catch (Exception e) {
+                parsedNav = activity.getColor(isDark ? R.color.atelier_dark_surface : R.color.atelier_light_surface);
+            }
+            final int finalStatus = parsedStatus;
+            final int finalNav = parsedNav;
+            final MainActivity mainActivity = (MainActivity) activity;
+            activity.runOnUiThread(() -> mainActivity.applySystemBars(isDark, finalStatus, finalNav, true));
+        }
+        call.resolve();
     }
 
     @PluginMethod

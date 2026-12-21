@@ -7,6 +7,17 @@ Android `versionCode` maps monotonically via `major * 1000 + minor * 10 + patch`
 
 ## v3.x
 
+### `v3.10.4` (`versionCode 3104`) — Android Dark System Bars, Web-Search 403 Fallback, Smart ST Importer, Custom Rules & Minor-Obfuscation Regex Guard
+
+- **Android system bar theme sync**: status bar / display cutout (Dynamic Island / Fluid Cloud) and bottom gesture bar now automatically sync with light/dark theme (`#1F1D1A`/`#282521` dark with light icons; `#F4F1EA`/`#FBF9F4` light with dark icons), disable forced contrast scrims, persist across cold starts, and re-apply on resume/focus for Android 15/16/17 edge-to-edge devices.
+- **OpenRouter HTTP 403 web-search fallback**: when `enableWebSearch` triggers a search-provider content-policy `HTTP 403`, `streamChatCompletion` now automatically strips server-side web plugins/tools (`plugins`, `enable_search`, etc. while preserving client tools, caching, and reasoning) and retries seamlessly.
+- **Universal smart JSON importer (SillyTavern / community compatible)**: existing「导入」entry now auto-detects character cards, Chat Completion presets (including bundled `extensions.regex_scripts`), standalone regex scripts, and World Info lorebooks, creating a new preset slot without overwriting defaults.
+- **Minor-term obfuscation regex guard (on by default)**: new toggle in Workbench → Regex automatically blocks prompt-scoped regex scripts that disguise minor/underage terms as adult terms during import.
+- **Prompt Workbench upgrades**: multi-preset slot selector (switch / create / rename / export JSON / delete), collapsed recommended presets directory (Marinara live import, Celia, DEM V5, and 类脑ΟΔΥΣΣΕΙΑ preset forum link), and a collapsed「自定义内则」override block (paste/import `.txt`/`.md` to replace built-in rating wording strictly with your own text).
+- **Macro & Lorebook engine upgrades**: added ST 1.18+ macros (`addvar`/`incvar`/`decvar`/`setglobalvar`/`getglobalvar`/`pick`/`roll`/`date`/`time`/`weekday`/`newline`/`trim`/`lastMessage` snapshots), fixed `lastMessage` macro wiring, added multi-`@D` & `role` support in `prompt-assembler`, and added bounded 2-pass recursive lorebook scanning.
+- **Calm, clutter-free chat controls**: AI message `···` menu now includes「续写」(seamless append in same bubble)、「复制」and「忽略/恢复」(exclude from LLM context); chat header `···` menu includes「搜索对话」and「导出 Markdown」; model picker now includes a quick `Temperature` slider (`0.00–2.00`).
+- **Cleaner rating & prose framing**: removed combative trigger phrasing from built-in `12+/16+/18+/18+_intense` templates and added concise anti-cliché (控八股) & independent-NPC (禁止媚 `{{user}}`) rules.
+
 ### `v3.01.2` (`versionCode 3012`) — Flex Row Always Visible in Model Picker
 
 - The「Flex 档位」row now always shows under Thinking Effort in the model picker. On models without Flex it is greyed out with「切换到支持 Flex 的谷歌模型后可用」instead of being hidden, so it can be found at a glance.

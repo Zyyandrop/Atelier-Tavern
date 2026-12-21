@@ -345,6 +345,8 @@ export interface ChatMessage {
   speakerName?: string;
   swipes: MessageSwipe[];
   activeSwipeIndex: number;
+  /** When true, message remains visible in chat UI but is skipped when building LLM context */
+  excludedFromContext?: boolean;
   seq: number;
   createdAt: number;
 }
@@ -497,6 +499,12 @@ export interface AppSettings extends Partial<ReadingPreferences> {
   smallModelConfig?: SmallModelHelperConfig;
   /** Unified content rating tier across Discover plaza, AI card polish, and chat generation */
   contentRating?: ContentRating;
+  /** When true, replace the built-in 12+/16+/18+ prompt block strictly with `customRatingDirective` */
+  useCustomRatingDirective?: boolean;
+  /** User-authored custom narrative rule snippet (used only when `useCustomRatingDirective` is true) */
+  customRatingDirective?: string;
+  /** Default ON: block/skip prompt-scoped regex scripts that rewrite minor-related terms into adult terms */
+  blockMinorObfuscationRegex?: boolean;
   /** TA native hidden-block director protocol mode: smart (default) | slim (token-saver) | raw (pure card) */
   hiddenBlockMode?: HiddenBlockMode;
   /** Auto incremental long-term archive cadence in steps (0 = manual only, default 10) */

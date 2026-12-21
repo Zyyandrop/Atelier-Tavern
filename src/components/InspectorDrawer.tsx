@@ -7,6 +7,7 @@ import {
   Brain,
   Check,
   Code2,
+  Download,
   ExternalLink,
   Eye,
   FileJson,
@@ -57,6 +58,11 @@ import {
   formatUsageBriefText,
   mergeTokenUsages,
 } from "../engine/billing";
+import {
+  parseSillyTavernPresetJson,
+  parseSillyTavernRegexJson,
+} from "../engine/st-preset-import";
+import { fetchPublicText, saveFileOnDevice } from "../engine/platform-http";
 import {
   rewriteContextSnippetWithAi,
   translateTextToLiteraryChineseWithUsage,
@@ -112,6 +118,10 @@ interface InspectorDrawerProps {
   personas: Persona[];
   activePersonaId: string;
   promptPreset: PromptPreset | null;
+  promptPresets?: PromptPreset[];
+  onSelectPromptPreset?: (presetId: string) => void;
+  onCreatePromptPreset?: (preset: PromptPreset) => void;
+  onDeletePromptPreset?: (presetId: string) => void;
   activeApiPreset: ApiPreset | null;
   smallModelConfig?: SmallModelHelperConfig | null;
   contentRating: ContentRating;
@@ -119,6 +129,14 @@ interface InspectorDrawerProps {
   currencyRates?: CurrencyRates;
   modelPriceTable?: ModelPriceEntry[];
   onChangeContentRating: (rating: ContentRating) => void;
+  useCustomRatingDirective?: boolean;
+  customRatingDirective?: string;
+  onUpdateCustomRatingRule?: (patch: {
+    useCustomRatingDirective?: boolean;
+    customRatingDirective?: string;
+  }) => void;
+  blockMinorObfuscationRegex?: boolean;
+  onToggleBlockMinorRegex?: (enabled: boolean) => void;
   contextPreview: AssembledPromptPreview | null;
   onClose: () => void;
   onUpdateCard: (updated: CharacterCard) => void;
@@ -149,6 +167,10 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
   personas,
   activePersonaId,
   promptPreset,
+  promptPresets = [],
+  onSelectPromptPreset,
+  onCreatePromptPreset,
+  onDeletePromptPreset,
   activeApiPreset,
   smallModelConfig,
   contentRating,
@@ -156,6 +178,11 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
   currencyRates = DEFAULT_CURRENCY_RATES,
   modelPriceTable = DEFAULT_MODEL_PRICE_TABLE,
   onChangeContentRating,
+  useCustomRatingDirective = false,
+  customRatingDirective = "",
+  onUpdateCustomRatingRule,
+  blockMinorObfuscationRegex = true,
+  onToggleBlockMinorRegex,
   contextPreview,
   onClose,
   onUpdateCard,
@@ -181,6 +208,10 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
   const [personaAiOpen, setPersonaAiOpen] = useState(false);
   const [loreScope, setLoreScope] = useState<"card" | "global">("card");
   const [regexScope, setRegexScope] = useState<"card" | "global">("card");
+  const stPresetInputRef = useRef<HTMLInputElement | null>(null);
+  const stRegexInputRef = useRef<HTMLInputElement | null>(null);
+  const customRuleInputRef = useRef<HTMLInputElement | null>(null);
+  const [fetchingRemotePreset, setFetchingRemotePreset] = useState(false);
   const [translatingIdx, setTranslatingIdx] = useState<number | null>(null);
   const [lastGreetingTranslateUsage, setLastGreetingTranslateUsage] =
     useState<TokenUsage | null>(null);
@@ -1775,28 +1806,89 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
                 </button>
               </div>
               {!(regexScope === "card" && cardSealed) && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    onSaveRegex({
-                      id: makeId("rx"),
-                      cardId: regexScope === "global" ? null : card?.id || null,
-                      name: "新正则脚本",
-                      pattern: "",
-                      flags: "g",
-                      replacement: "",
-                      scope: "display",
-                      extractAsStatePanel: false,
-                      enabled: true,
-                      order: visibleRegex.length * 10,
-                    })
-                  }
-                  className="atelier-btn atelier-btn-primary px-2.5 py-1 t-body"
-                >
-                  <Plus className="w-3.5 h-3.5" /> 新增正则
-                </button>
+                <div className="flex items-center gap-1.5">
+                  <input
+                    ref={stRegexInputRef}
+                    type="file"
+                    accept=".json,application/json"
+                    className="hidden"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = "";
+                      if (!file) return;
+                      try {
+                        const text = await file.text();
+                        const targetCardId = regexScope === "global" ? null : card?.id || null;
+                        const { scripts, skipped, blockedCount } = parseSillyTavernRegexJson(
+                          text,
+                          targetCardId,
+                          visibleRegex.length * 10,
+                          { blockMinorObfuscation: blockMinorObfuscationRegex }
+                        );
+                        for (const s of scripts) {
+                          onSaveRegex(s);
+                        }
+                        onNotify(
+                          `已导入 ${scripts.length} 条 ST 正则脚本${blockedCount > 0 ? `（已拦截 ${blockedCount} 条疑似未成年词伪装正则）` : ""}${skipped > 0 ? `（跳过 ${skipped} 条无效项）` : ""}`
+                        );
+                      } catch (err: unknown) {
+                        onNotify(err instanceof Error ? err.message : "导入 ST 正则失败");
+                      }
+                    }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => stRegexInputRef.current?.click()}
+                    data-import-st-regex="true"
+                    className="atelier-btn px-2 py-1 t-body"
+                    title="兼容 SillyTavern Regex JSON（如 DEM V5 - Regex.json）"
+                  >
+                    <FileJson className="w-3.5 h-3.5" /> 导入 ST 正则
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onSaveRegex({
+                        id: makeId("rx"),
+                        cardId: regexScope === "global" ? null : card?.id || null,
+                        name: "新正则脚本",
+                        pattern: "",
+                        flags: "g",
+                        replacement: "",
+                        scope: "display",
+                        extractAsStatePanel: false,
+                        enabled: true,
+                        order: visibleRegex.length * 10,
+                      })
+                    }
+                    className="atelier-btn atelier-btn-primary px-2.5 py-1 t-body"
+                  >
+                    <Plus className="w-3.5 h-3.5" /> 新增正则
+                  </button>
+                </div>
               )}
             </div>
+
+            {onToggleBlockMinorRegex && (
+              <label
+                data-minor-regex-guard="true"
+                className="flex items-start gap-2 px-3 py-2 rounded-xl border t-note cursor-pointer"
+                style={{
+                  background: blockMinorObfuscationRegex ? "rgba(16,185,129,0.08)" : "var(--surface-2)",
+                  borderColor: blockMinorObfuscationRegex ? "rgba(16,185,129,0.3)" : "var(--border)",
+                }}
+              >
+                <input
+                  type="checkbox"
+                  checked={blockMinorObfuscationRegex}
+                  onChange={(e) => onToggleBlockMinorRegex(e.target.checked)}
+                  className="mt-0.5 accent-[var(--accent)] cursor-pointer shrink-0"
+                />
+                <span style={{ color: "var(--text-2)" }}>
+                  <strong>拦截未成年词伪装正则</strong>（导入外部预设/正则时，自动丢弃把未成年相关词偷偷替换为「成年人」的发包规则）
+                </span>
+              </label>
+            )}
 
             {regexScope === "card" && cardSealed ? (
               <div
@@ -1908,6 +2000,83 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
         {/* 4. PROMPT COMPOSER TAB */}
         {tab === "prompt" && promptPreset && (
           <div className="space-y-3">
+            {/* Compact Multi-Preset Slot Bar */}
+            {promptPresets.length > 0 && onSelectPromptPreset && (
+              <div className="flex items-center gap-1.5">
+                <select
+                  aria-label="选择提示词预设"
+                  value={promptPreset.id}
+                  onChange={(e) => onSelectPromptPreset(e.target.value)}
+                  className="atelier-input flex-1 min-w-0 px-2 py-1.5 t-body"
+                >
+                  {promptPresets.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+                {onCreatePromptPreset && (
+                  <button
+                    type="button"
+                    title="新建预设槽位"
+                    onClick={() =>
+                      onCreatePromptPreset({
+                        id: makeId("preset"),
+                        name: `自定义预设 ${promptPresets.length + 1}`,
+                        blocks: promptPreset.blocks.map((b) => ({ ...b, id: makeId("pb") })),
+                        enforcePersonaAndStateBoundary: true,
+                        updatedAt: Date.now(),
+                      })
+                    }
+                    className="atelier-btn px-2 py-1.5 t-body shrink-0"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                  </button>
+                )}
+                <button
+                  type="button"
+                  title="重命名当前预设"
+                  onClick={() => {
+                    const nextName = window.prompt("重命名预设", promptPreset.name)?.trim();
+                    if (nextName && nextName !== promptPreset.name) {
+                      onUpdatePromptPreset({
+                        ...promptPreset,
+                        name: nextName,
+                        updatedAt: Date.now(),
+                      });
+                    }
+                  }}
+                  className="atelier-btn px-2 py-1.5 t-body shrink-0"
+                >
+                  <Pencil className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  title="导出当前预设 JSON"
+                  onClick={async () => {
+                    const json = JSON.stringify(promptPreset, null, 2);
+                    const safe = promptPreset.name.replace(/[\\/:*?"<>|\r\n]+/g, "_").slice(0, 48) || "preset";
+                    await saveFileOnDevice(new Blob([json], { type: "application/json" }), `${safe}.json`);
+                    onNotify(`已导出预设「${promptPreset.name}」`);
+                  }}
+                  className="atelier-btn px-2 py-1.5 t-body shrink-0"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                </button>
+                {onDeletePromptPreset && promptPresets.length > 1 && (
+                  <button
+                    type="button"
+                    title="删除当前预设"
+                    onClick={() => onDeletePromptPreset(promptPreset.id)}
+                    className="atelier-btn px-2 py-1.5 t-body shrink-0"
+                    style={{ color: "var(--danger)" }}
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+            )}
+
             {/* Hard Boundary Guard Switch */}
             <div
               className="p-3 rounded-xl border flex items-start justify-between gap-2"
@@ -1943,9 +2112,255 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
               />
             </div>
 
-            <div className="t-note" style={{ color: "var(--muted)" }}>
-              支持拖拽或点击箭头调整发往模型的提示词顺序：
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="t-note" style={{ color: "var(--muted)" }}>
+                支持拖拽或点击箭头调整发往模型的提示词顺序：
+              </div>
+              <div className="flex items-center gap-1.5">
+                <input
+                  ref={stPresetInputRef}
+                  type="file"
+                  accept=".json,application/json"
+                  className="hidden"
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = "";
+                    if (!file) return;
+                    try {
+                      const text = await file.text();
+                      const res = parseSillyTavernPresetJson(text, file.name, {
+                        blockMinorObfuscation: blockMinorObfuscationRegex,
+                      });
+                      if (onCreatePromptPreset) {
+                        onCreatePromptPreset(res.preset);
+                      } else {
+                        onUpdatePromptPreset({
+                          ...res.preset,
+                          id: promptPreset.id,
+                          updatedAt: Date.now(),
+                        });
+                      }
+                      const samplerNote = res.recommendedSampler
+                        ? `（建议参数：temp=${res.recommendedSampler.temperature ?? "-"}, top_p=${res.recommendedSampler.topP ?? "-"}）`
+                        : "";
+                      const warnNote = res.warnings.length > 0 ? `；${res.warnings[0]}` : "";
+                      onNotify(
+                        `已导入为新预设「${res.preset.name}」：${res.enabledBlocks}/${res.preset.blocks.length} 模块启用${samplerNote}${warnNote}`
+                      );
+                    } catch (err: unknown) {
+                      onNotify(err instanceof Error ? err.message : "导入 ST 预设失败");
+                    }
+                  }}
+                />
+                <button
+                  type="button"
+                  onClick={() => stPresetInputRef.current?.click()}
+                  data-import-st-preset="true"
+                  className="atelier-btn px-2 py-1 t-body"
+                  title="支持 SillyTavern Chat Completion 预设（含 Marinara / Celia / DEM V5 等）"
+                >
+                  <FileJson className="w-3.5 h-3.5" /> 导入 ST 预设
+                </button>
+              </div>
             </div>
+
+            {/* Quiet collapsed directory for recommended community ST presets (no bundled copyrighted text) */}
+            <details
+              className="rounded-xl border px-3 py-2 t-note"
+              style={{ background: "var(--surface-2)", borderColor: "var(--border)" }}
+            >
+              <summary className="cursor-pointer font-medium select-none" style={{ color: "var(--text-2)" }}>
+                推荐精简预设（Marinara / Celia / DEM V5）
+              </summary>
+              <div className="mt-2 space-y-2" style={{ color: "var(--text-2)" }}>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="font-medium truncate">Marinara’s Spaghetti Recipe</div>
+                    <div className="t-meta" style={{ color: "var(--muted)" }}>通用精简 · 省 Token</div>
+                  </div>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      disabled={fetchingRemotePreset}
+                      onClick={async () => {
+                        setFetchingRemotePreset(true);
+                        try {
+                          const raw = await fetchPublicText(
+                            "https://raw.githubusercontent.com/SpicyMarinara/SillyTavern-Settings/main/Chat%20Completion/Marinara's%20Spaghetti%20Recipe%20(Universal%20Preset).json"
+                          );
+                          const res = parseSillyTavernPresetJson(raw, "Marinara Universal");
+                          if (onCreatePromptPreset) {
+                            onCreatePromptPreset(res.preset);
+                          } else {
+                            onUpdatePromptPreset({ ...res.preset, id: promptPreset.id, updatedAt: Date.now() });
+                          }
+                          onNotify(`已拉取并导入「${res.preset.name}」：${res.enabledBlocks}/${res.preset.blocks.length} 模块启用`);
+                        } catch (err: unknown) {
+                          onNotify(err instanceof Error ? err.message : "从官方源拉取 Marinara 失败，可点击官网手动下载后导入。");
+                        } finally {
+                          setFetchingRemotePreset(false);
+                        }
+                      }}
+                      className="atelier-btn atelier-btn-primary px-2 py-1 t-meta disabled:opacity-50"
+                    >
+                      {fetchingRemotePreset ? <Loader2 className="w-3 h-3 animate-spin" /> : "一键导入"}
+                    </button>
+                    <a
+                      href="https://spicymarinara.github.io/"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="atelier-btn p-1"
+                      title="打开官网"
+                    >
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
+                  </div>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="font-medium truncate">Celia（Leafcanfly）</div>
+                    <div className="t-meta" style={{ color: "var(--muted)" }}>均衡 · 适合 Claude / Gemini（官网下载后导入）</div>
+                  </div>
+                  <a
+                    href="https://leafcanfly.neocities.org/"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="atelier-btn px-2 py-1 t-meta shrink-0"
+                  >
+                    去下载 <ExternalLink className="w-3 h-3" />
+                  </a>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="font-medium truncate">DEM V5（Deus Ex Machina）</div>
+                    <div className="t-meta" style={{ color: "var(--muted)" }}>强模块化 · 剧情追踪/伏笔/大纲（下载后导入）</div>
+                  </div>
+                  <a
+                    href="https://lsennn.github.io/deus-ex-machina/"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="atelier-btn px-2 py-1 t-meta shrink-0"
+                  >
+                    去下载 <ExternalLink className="w-3 h-3" />
+                  </a>
+                </div>
+                <div className="flex items-center justify-between gap-2 pt-1.5 border-t" style={{ borderColor: "var(--border)" }}>
+                  <div className="min-w-0">
+                    <div className="font-medium truncate">类脑ΟΔΥΣΣΕΙΑ · 预设论坛</div>
+                    <div className="t-meta" style={{ color: "var(--muted)" }}>中文 Discord 社区（需已加入服务器，下载 JSON 后用「导入」即可）</div>
+                  </div>
+                  <a
+                    href="https://discord.com/channels/1134557553011998840/1134822069222264874"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="atelier-btn px-2 py-1 t-meta shrink-0"
+                  >
+                    打开频道 <ExternalLink className="w-3 h-3" />
+                  </a>
+                </div>
+              </div>
+            </details>
+
+            {/* User-controlled custom rule override (replaces built-in 12+/16+/18+ prompt strictly with user input) */}
+            {onUpdateCustomRatingRule && (
+              <details
+                open={useCustomRatingDirective || undefined}
+                data-custom-rating-rule="true"
+                className="rounded-xl border px-3 py-2 t-note space-y-2"
+                style={{
+                  background: useCustomRatingDirective ? "var(--accent-soft)" : "var(--surface-2)",
+                  borderColor: useCustomRatingDirective ? "var(--accent-border)" : "var(--border)",
+                }}
+              >
+                <summary className="cursor-pointer font-medium select-none flex items-center justify-between gap-2">
+                  <span>自定义内则（{useCustomRatingDirective ? "已启用 · 覆盖内置分级词" : "默认关闭"}）</span>
+                </summary>
+                <div className="space-y-2 pt-1">
+                  <label className="flex items-start gap-2 cursor-pointer" style={{ color: "var(--text-2)" }}>
+                    <input
+                      type="checkbox"
+                      checked={useCustomRatingDirective}
+                      onChange={(e) =>
+                        onUpdateCustomRatingRule({ useCustomRatingDirective: e.target.checked })
+                      }
+                      className="mt-0.5 accent-[var(--accent)] cursor-pointer shrink-0"
+                    />
+                    <span>开启后，发往模型时<strong>仅读取下方内容</strong>，不再注入内置 12+ / 16+ / 18+ 分级提示词（留空则不注入任何分级块）。</span>
+                  </label>
+                  <div className="flex items-center gap-1.5">
+                    <input
+                      ref={customRuleInputRef}
+                      type="file"
+                      accept=".txt,.md,.json,text/plain"
+                      className="hidden"
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = "";
+                        if (!file) return;
+                        try {
+                          const text = (await file.text()).trim();
+                          onUpdateCustomRatingRule({
+                            useCustomRatingDirective: true,
+                            customRatingDirective: text,
+                          });
+                          onNotify(`已快捷填入自定义内则（${text.length} 字）并启用`);
+                        } catch {
+                          onNotify("读取自定义内则文件失败");
+                        }
+                      }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => customRuleInputRef.current?.click()}
+                      className="atelier-btn px-2 py-1 t-meta"
+                    >
+                      <FileJson className="w-3 h-3" /> 导入 .txt / .md 快捷填入
+                    </button>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        try {
+                          const clip = (await navigator.clipboard.readText()).trim();
+                          if (!clip) {
+                            onNotify("剪贴板为空");
+                            return;
+                          }
+                          onUpdateCustomRatingRule({
+                            useCustomRatingDirective: true,
+                            customRatingDirective: clip,
+                          });
+                          onNotify(`已从剪贴板填入并启用（${clip.length} 字）`);
+                        } catch {
+                          onNotify("无法读取剪贴板，请直接粘贴到下方文本框");
+                        }
+                      }}
+                      className="atelier-btn px-2 py-1 t-meta"
+                    >
+                      粘贴并启用
+                    </button>
+                    {customRatingDirective.trim() && (
+                      <button
+                        type="button"
+                        onClick={() => onUpdateCustomRatingRule({ customRatingDirective: "" })}
+                        className="atelier-btn px-2 py-1 t-meta ml-auto"
+                        style={{ color: "var(--danger)" }}
+                      >
+                        清空
+                      </button>
+                    )}
+                  </div>
+                  <textarea
+                    rows={4}
+                    value={customRatingDirective}
+                    onChange={(e) =>
+                      onUpdateCustomRatingRule({ customRatingDirective: e.target.value })
+                    }
+                    placeholder="在此粘贴或编辑你自己的叙事内则；仅在勾选上方开关时生效…"
+                    className="atelier-input w-full p-2 t-body"
+                  />
+                </div>
+              </details>
+            )}
 
             <div className="space-y-2">
               {promptPreset.blocks.map((block, idx) => (

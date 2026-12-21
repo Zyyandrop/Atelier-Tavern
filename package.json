@@ -1,7 +1,7 @@
 {
   "name": "atelier-tavern",
-  "version": "3.1.2",
-  "appVersion": "3.01.2",
+  "version": "3.10.4",
+  "appVersion": "3.10.4",
   "license": "AGPL-3.0-only",
   "private": true,
   "type": "module",

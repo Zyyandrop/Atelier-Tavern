@@ -44,6 +44,11 @@ export interface AtelierHttpPlugin {
     base64: string;
     mimeType?: string;
   }): Promise<{ savedPath: string; uri: string; bytes: number }>;
+  setSystemBars(options: {
+    isDark: boolean;
+    statusColor?: string;
+    navigationColor?: string;
+  }): Promise<void>;
   exitApp(): Promise<void>;
   addListener(
     eventName: "streamChunk",
@@ -194,6 +199,46 @@ export async function saveFileOnDevice(
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1500);
   return { native: false, savedPath: filename };
+}
+
+export async function syncNativeSystemBars(theme: "light" | "dark"): Promise<void> {
+  const isDark = theme === "dark";
+  const statusColor = isDark ? "#1F1D1A" : "#F4F1EA";
+  const navigationColor = isDark ? "#282521" : "#FBF9F4";
+  if (typeof document !== "undefined") {
+    let meta = document.querySelector('meta[name="theme-color"]') as HTMLMetaElement | null;
+    if (!meta) {
+      meta = document.createElement("meta");
+      meta.name = "theme-color";
+      document.head.appendChild(meta);
+    }
+    meta.content = statusColor;
+  }
+  if (!isNativeAndroid()) return;
+  try {
+    await AtelierHttp.setSystemBars({ isDark, statusColor, navigationColor });
+  } catch {
+    // ignore on older APK builds without setSystemBars
+  }
+}
+
+export async function fetchPublicText(url: string): Promise<string> {
+  if (isNativeAndroid()) {
+    const resp = await AtelierHttp.requestText({
+      url,
+      method: "GET",
+      headers: { Accept: "application/json,text/plain,*/*" },
+    });
+    if (resp.status >= 400) {
+      throw new Error(`下载失败（HTTP ${resp.status}）`);
+    }
+    return resp.body;
+  }
+  const resp = await fetch(url, { method: "GET" });
+  if (!resp.ok) {
+    throw new Error(`下载失败（HTTP ${resp.status}）`);
+  }
+  return resp.text();
 }
 
 export async function exitNativeApp(): Promise<void> {
