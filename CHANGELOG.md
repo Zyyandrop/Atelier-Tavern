@@ -7,6 +7,12 @@ Android `versionCode` maps monotonically via `major * 1000 + minor * 10 + patch`
 
 ## v3.x
 
+### `v3.10.5` (`versionCode 3105`) — Open Preset Communities, Runtime Regex Guard & Mobile Layout Polish
+
+- **Open, no-quiz preset communities added** to Workbench → Prompt → Recommended Presets: Reddit (`r/SillyTavernAI`), GitHub (`sillytavern-preset`), Hugging Face (`MarinaraSpaghetti` mirror & `Sphiratrioth`).
+- **Runtime minor-obfuscation regex guard**: `applyPromptRegexScripts` now enforces the same guard at send time (default ON), protecting even against manually created or previously imported rules.
+- **Clearer import button & mobile wrap polish**: updated the Sidebar import button label to clearly reflect cards, presets, regex, and lorebooks; added `flex-wrap` to the Regex tab header and Custom Rules action row for small Android screens.
+
 ### `v3.10.4` (`versionCode 3104`) — Android Dark System Bars, Web-Search 403 Fallback, Smart ST Importer, Custom Rules & Minor-Obfuscation Regex Guard
 
 - **Android system bar theme sync**: status bar / display cutout (Dynamic Island / Fluid Cloud) and bottom gesture bar now automatically sync with light/dark theme (`#1F1D1A`/`#282521` dark with light icons; `#F4F1EA`/`#FBF9F4` light with dark icons), disable forced contrast scrims, persist across cold starts, and re-apply on resume/focus for Android 15/16/17 edge-to-edge devices.

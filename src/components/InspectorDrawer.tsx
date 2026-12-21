@@ -1777,7 +1777,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
         {/* 3. REGEX TAB */}
         {tab === "regex" && (
           <div className="space-y-3">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div
                 className="inline-flex p-0.5 rounded-lg t-meta-detail"
                 style={{ background: "var(--surface-2)" }}
@@ -2258,6 +2258,62 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
                     打开频道 <ExternalLink className="w-3 h-3" />
                   </a>
                 </div>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="font-medium truncate">Reddit · r/SillyTavernAI</div>
+                    <div className="t-meta" style={{ color: "var(--muted)" }}>开放社区 · 无需答题/免进群</div>
+                  </div>
+                  <a
+                    href="https://www.reddit.com/r/SillyTavernAI/"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="atelier-btn px-2 py-1 t-meta shrink-0"
+                  >
+                    去逛逛 <ExternalLink className="w-3 h-3" />
+                  </a>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="font-medium truncate">GitHub · sillytavern-preset</div>
+                    <div className="t-meta" style={{ color: "var(--muted)" }}>公开开源预设合集 · 免登录直下 JSON</div>
+                  </div>
+                  <a
+                    href="https://github.com/topics/sillytavern-preset"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="atelier-btn px-2 py-1 t-meta shrink-0"
+                  >
+                    去下载 <ExternalLink className="w-3 h-3" />
+                  </a>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="font-medium truncate">Hugging Face · Marinara 镜像</div>
+                    <div className="t-meta" style={{ color: "var(--muted)" }}>免进群直链 · GitHub 慢时备用</div>
+                  </div>
+                  <a
+                    href="https://huggingface.co/MarinaraSpaghetti/SillyTavern-Settings/tree/main"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="atelier-btn px-2 py-1 t-meta shrink-0"
+                  >
+                    去下载 <ExternalLink className="w-3 h-3" />
+                  </a>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="font-medium truncate">Hugging Face · Sphiratrioth</div>
+                    <div className="t-meta" style={{ color: "var(--muted)" }}>整理规整的开放预设库 · 免登录</div>
+                  </div>
+                  <a
+                    href="https://huggingface.co/sphiratrioth666/SillyTavern-Presets-Sphiratrioth"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="atelier-btn px-2 py-1 t-meta shrink-0"
+                  >
+                    去下载 <ExternalLink className="w-3 h-3" />
+                  </a>
+                </div>
               </div>
             </details>
 
@@ -2287,7 +2343,7 @@ export const InspectorDrawer: React.FC<InspectorDrawerProps> = ({
                     />
                     <span>开启后，发往模型时<strong>仅读取下方内容</strong>，不再注入内置 12+ / 16+ / 18+ 分级提示词（留空则不注入任何分级块）。</span>
                   </label>
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     <input
                       ref={customRuleInputRef}
                       type="file"

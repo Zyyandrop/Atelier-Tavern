@@ -217,7 +217,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           className="shell-import flex min-h-10 w-full items-center justify-center gap-1.5 rounded-lg border border-dashed px-2 py-2 t-note cursor-pointer transition-colors"
         >
           <Upload className="size-3.5 shrink-0" />
-          <span>{t("拖拽导入 PNG · JSON · .charx", "Drop PNG, JSON or .charx")}</span>
+          <span>{t("导入卡片 / 预设 / 正则 / 世界书", "Import card, preset, regex or lore")}</span>
         </button>
         <input
           ref={fileInputRef}

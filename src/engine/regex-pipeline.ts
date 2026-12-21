@@ -1,4 +1,5 @@
 import type { RegexScript } from "../types/models";
+import { isMinorObfuscationRegex } from "./st-preset-import";
 
 export interface ExtractedStateBlock {
   label: string;
@@ -29,14 +30,17 @@ function compileRegex(script: RegexScript): RegExp | null {
 
 export function applyPromptRegexScripts(
   text: string,
-  scripts: RegexScript[]
+  scripts: RegexScript[],
+  options?: { blockMinorObfuscation?: boolean }
 ): string {
   let out = text;
+  const blockMinor = options?.blockMinorObfuscation ?? true;
   const active = scripts
     .filter((s) => s.enabled && (s.scope === "prompt" || s.scope === "both"))
     .sort((a, b) => a.order - b.order);
 
   for (const script of active) {
+    if (blockMinor && isMinorObfuscationRegex(script)) continue;
     const re = compileRegex(script);
     if (!re) continue;
     out = out.replace(re, script.replacement);

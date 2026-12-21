@@ -71,6 +71,8 @@ export interface AssembleInput {
   useCustomRatingDirective?: boolean;
   /** User-authored custom narrative rule text (empty = send no rating block) */
   customRatingDirective?: string;
+  /** Default true: skip prompt-scoped regex rules that rewrite minor terms into adult terms */
+  blockMinorObfuscationRegex?: boolean;
 }
 
 const HARD_BOUNDARY_RULE = `[NARRATIVE BOUNDARIES & CHARACTER AUTONOMY]
@@ -245,6 +247,7 @@ export function assemblePrompt(input: AssembleInput): AssembledPromptPreview {
     intimacyPacing = "direct",
     useCustomRatingDirective = false,
     customRatingDirective,
+    blockMinorObfuscationRegex = true,
   } = input;
 
   const isRedactingCard = (cardId?: string | null): boolean =>
@@ -302,7 +305,9 @@ export function assemblePrompt(input: AssembleInput): AssembledPromptPreview {
     .map((m) => {
       const swipe = m.swipes[m.activeSwipeIndex] || m.swipes[0];
       const raw = swipe?.content || "";
-      const withRegex = applyPromptRegexScripts(raw, regexScripts);
+      const withRegex = applyPromptRegexScripts(raw, regexScripts, {
+        blockMinorObfuscation: blockMinorObfuscationRegex,
+      });
       let content = runMacro(withRegex);
       // In Group Chats, prefix speaker name cleanly so the model knows who said each turn
       if (groupContext && m.role === "assistant" && m.speakerName) {
