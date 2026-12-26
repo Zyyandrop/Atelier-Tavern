@@ -1,0 +1,160 @@
+/*
+ * The workbench: a rack that slides out beside the room. Rails at both sides, a handle at the head,
+ * and in the bay one unit under the other. A rule is a unit: its place in the order as a large
+ * figure on the grip, a breaker at the right.
+ */
+:root[data-look="2077"] {
+  --bench: 448px;
+  --n-rail: 15px;
+  /* A slotted screw in its hole, lit from the upper left */
+  --n-hole: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'%3E%3Cdefs%3E%3ClinearGradient id='a' x2='1' y2='1'%3E%3Cstop stop-color='%23c2ced3'/%3E%3Cstop offset='.5' stop-color='%23667278'/%3E%3Cstop offset='1' stop-color='%23262f34'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='11' cy='11' r='11' fill='%2305090b'/%3E%3Ccircle cx='11' cy='11' r='8.6' fill='url(%23a)'/%3E%3Cpath d='M5.4 15.6 15.6 5.4' stroke='%23080d10' stroke-width='2.6'/%3E%3C/svg%3E");
+}
+:root[data-look="2077"] .is-wide > .bench { border: 0; box-shadow: -1px 0 0 var(--n-lip), -18px 0 30px -10px var(--n-cast); }
+:root[data-look="2077"] .bench { --pad: calc(var(--n-rail) + 16px); }
+@container bench (width < 420px) {
+  :root[data-look="2077"] :is(.bench-head, .bench-tabs, .bench-body) { --pad: calc(var(--n-rail) + 11px); }
+}
+/* The rails, each held by four screws */
+:root[data-look="2077"] .bench::before, :root[data-look="2077"] .bench::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  inset: 0 auto 0 0;
+  width: var(--n-rail);
+  background: var(--n-hole) 50% 82px / 11px 11px no-repeat, var(--n-hole) 50% 36% / 11px 11px no-repeat, var(--n-hole) 50% 68% / 11px 11px no-repeat, var(--n-hole) 50% calc(100% - 14px) / 11px 11px no-repeat, var(--n-frame);
+  box-shadow: inset 1px 0 0 var(--n-rim), inset -1px 0 0 rgba(0, 0, 0, 0.55), 0 0 10px var(--n-cast);
+  pointer-events: none;
+}
+:root[data-look="2077"] .bench::after { inset: 0 0 0 auto; }
+:root[data-look="2077"] .bench-head { position: relative; z-index: 3; min-height: 66px; padding: 8px 14px 8px 22px; }
+:root[data-look="2077"] .is-narrow .bench-head { padding-left: 10px; }
+:root[data-look="2077"] .bench-title { font-size: 27px; font-weight: 900; letter-spacing: -0.03em; }
+:root[data-look="2077"] .bench-chat { color: var(--text-2); }
+:root[data-look="2077"] .bench-tabs { position: relative; z-index: 1; border: 0; padding: 14px var(--n-rail) 0; background: var(--n-glass); }
+:root[data-look="2077"] .bench-tabs .tabs { padding: 4px 4px 7px; }
+:root[data-look="2077"] .bench-tabs .tab { min-height: 44px; }
+:root[data-look="2077"] .bench-body { background: var(--n-glass); }
+:root[data-look="2077"] .bench-panel { padding-top: 22px; animation-name: n-unit-in; }
+@keyframes n-unit-in { from { translate: 26px 0; } }
+:root[data-look="2077"] .bench-panel .section-title { font-size: 23px; }
+:root[data-look="2077"] .bench-page-title { font-size: 25px; font-weight: 900; line-height: 1.2; letter-spacing: -0.02em; }
+
+/* The card */
+:root[data-look="2077"] .card-face { position: relative; }
+:root[data-look="2077"] .card-face .card-portrait { border-radius: 0 0 var(--n-cut-l) 0; box-shadow: 0 5px 0 var(--n-lip), 0 16px 16px -6px var(--n-cast); }
+:root[data-look="2077"] .card-name { font-size: 36px; font-weight: 900; line-height: 1.1; letter-spacing: -0.03em; }
+/* The size stands on the element itself */
+:root[data-look="2077"] .card-face .card-portrait { --size: 128px !important; }
+:root[data-look="2077"] .me { gap: 18px; }
+:root[data-look="2077"] .me .avatar { --size: 84px !important; }
+:root[data-look="2077"] .me-name { font-size: 40px; font-weight: 900; line-height: 1.15; letter-spacing: -0.02em; }
+
+/* What the next message takes along, counted: a readout at the head of the page */
+:root[data-look="2077"] :is(.mem-state, .lore-now) { position: relative; padding: 14px 14px 15px 18px; border-radius: 0 0 var(--n-cut) 0; background: var(--n-read); box-shadow: inset 0 0 0 1px var(--accent-border), inset 4px 0 0 var(--accent-border); color: var(--text); }
+:root[data-look="2077"] .mem-state-text { font-size: 15px; line-height: 1.55; color: var(--text); }
+:root[data-look="2077"] :is(.mem-state, .lore-now) { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px 16px; }
+:root[data-look="2077"] :is(.mem-state, .lore-now)::before { content: attr(data-count); font: 700 52px/1 var(--font-figure); color: var(--accent); }
+:root[data-look="2077"] :is(.mem-state, .lore-now) > :not(p) { grid-column: 2; justify-self: start; margin: -6px 0 -4px; }
+:root[data-look="2077"] .lore-now .btn { margin-left: -10px; }
+:root[data-look="2077"] .prompt-select select { min-height: 58px; font: 800 19px/1.3 var(--font-title); }
+:root[data-look="2077"] .bench-folds .disclosure-title { font: 750 17px/1.35 var(--font-title); }
+
+/* Memory: a wire with a contact for every chapter */
+:root[data-look="2077"] .mem-point { padding-left: 28px; }
+:root[data-look="2077"] .mem-point::before { left: 5px; width: 2px; background: var(--accent-border); }
+:root[data-look="2077"] .mem-point::after { left: 0; width: 12px; height: 12px; border-radius: 0; background: var(--surface-3); box-shadow: inset 0 0 0 2px var(--accent); }
+:root[data-look="2077"] .mem-point.is-now::after { background: var(--accent); }
+:root[data-look="2077"] .mem-title { font-size: 19px; }
+
+/* What is sent */
+:root[data-look="2077"] .ctx-total strong { font-size: 58px; font-weight: 700; line-height: 1; color: var(--accent); }
+:root[data-look="2077"] .ctx-bar { height: 8px; border-radius: 0; background: var(--n-slot); box-shadow: var(--n-dent); }
+:root[data-look="2077"] .ctx-bar > span { border-radius: 0; }
+:root[data-look="2077"] .lore-dot { width: 10px; height: 10px; border-radius: 0; }
+
+/* Rules */
+:root[data-look="2077"] .regex > .section, :root[data-look="2077"] .regex > .regex-without { margin-top: 30px; }
+/* One key makes a rule. What works on all of them stands beside it as signs on one strip. */
+:root[data-look="2077"] .regex { display: flex; flex-direction: column; gap: 0; }
+:root[data-look="2077"] .regex-tools { display: flex; align-items: center; margin: 0; }
+:root[data-look="2077"] .regex-tool-new { display: none; }
+:root[data-look="2077"] .regex-add { flex: 1; }
+:root[data-look="2077"] .regex-add .icon-btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; width: 132px; height: 46px; border-radius: var(--n-cut) 0; background: var(--n-sign); box-shadow: inset 0 1px 0 var(--n-sign-rim), inset 1px 0 0 rgba(255, 251, 208, 0.7), 0 5px 0 var(--n-sign-lip), 0 12px 14px -5px var(--n-cast); color: var(--on-primary); font: 900 19px/1 var(--font-title); }
+:root[data-look="2077"] .regex-add .icon-btn:active { translate: 0 4px; box-shadow: inset 0 1px 0 var(--n-sign-rim), 0 1px 0 var(--n-sign-lip); }
+:root[data-look="2077"] .regex-add svg { width: 22px; height: 22px; stroke-width: 3; }
+:root[data-look="2077"] .regex-tool:not(.regex-tool-new) { width: 48px; min-height: 46px; padding: 0; font-size: 0; gap: 0; background: var(--n-key); box-shadow: inset 0 1px 0 var(--n-rim), inset 0 -1px 0 rgba(0, 0, 0, 0.5), 0 4px 0 var(--n-lip); color: var(--text); }
+:root[data-look="2077"] .regex-tool-new ~ .regex-tool:not(.regex-tool-new) + .regex-tool { margin-left: 6px; }
+:root[data-look="2077"] .regex-tool:not(.regex-tool-new):active { background: var(--n-key-down); }
+:root[data-look="2077"] .regex-tool svg { width: 20px; height: 20px; }
+/* The sets of rules: one line, at the foot of the rack */
+:root[data-look="2077"] .regex > .regex-presets { position: sticky; z-index: 3; bottom: 0; order: 9; margin: 34px calc(-1 * var(--pad) + var(--n-rail)) 0; padding: 12px calc(var(--pad) - var(--n-rail)) 16px; background: var(--n-frame); box-shadow: var(--n-bevel), 0 -1px 0 var(--n-lip), 0 -12px 18px -10px var(--n-cast); gap: 4px; }
+:root[data-look="2077"] .regex-presets .section-head { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+:root[data-look="2077"] .regex-preset-line { gap: 12px; }
+/* Four keys on one strip, with a seam between them */
+:root[data-look="2077"] .regex-buttons { margin: 0; border-radius: var(--n-cut) 0; background: var(--n-key); box-shadow: var(--n-bevel), 0 4px 0 var(--n-lip); }
+:root[data-look="2077"] .regex-buttons .icon-btn { height: 42px; border-radius: 0; color: var(--text); }
+:root[data-look="2077"] .regex-buttons .icon-btn + .icon-btn { background: var(--n-seam) 0 50% / 2px 60% no-repeat; }
+:root[data-look="2077"] .regex-buttons .icon-btn:disabled { opacity: 1; color: var(--muted); }
+
+:root[data-look="2077"] .regex-list { counter-reset: n-rule; gap: 11px; margin-top: 10px; }
+:root[data-look="2077"] .regex-row {
+  counter-increment: n-rule;
+  display: grid;
+  grid-template: 42px minmax(36px, auto) auto / 58px minmax(0, 1fr) repeat(2, 40px);
+  gap: 0;
+  align-items: center;
+  padding: 3px 8px 5px 0;
+  border: 0 !important;
+  border-radius: 0 0 var(--n-cut) 0;
+  background: var(--n-metal);
+  box-shadow: var(--n-bevel), 0 4px 0 var(--n-lip), 0 10px 12px -6px var(--n-cast);
+}
+:root[data-look="2077"] .regex-row .row-main { grid-area: 1 / 2 / 3 / 3; align-self: stretch; align-items: stretch; min-height: 0; padding: 0 8px 0 2px !important; background: none; }
+:root[data-look="2077"] .regex-row .row-text { grid-template-rows: 42px 1fr; align-items: center; gap: 0; }
+:root[data-look="2077"] .regex-row .row-title { font: 750 17px/1.3 var(--font-title); }
+:root[data-look="2077"] .regex-row .row-sub { align-self: start; padding-top: 7px; font-size: 13px; color: var(--text-2); }
+:root[data-look="2077"] .regex-row .row-end { display: contents; }
+:root[data-look="2077"] .regex-row .regex-toggle { grid-area: 1 / 3 / 2 / 5; justify-self: end; padding: 0 2px 0 0; }
+:root[data-look="2077"] .regex-row .switch { scale: 1; }
+:root[data-look="2077"] .regex-row .icon-btn { width: 40px; height: 40px; grid-row: 2; }
+:root[data-look="2077"] .regex-row .regex-remove { display: none; }
+/* The grip, with the figure on it. Where nothing can be moved it is only a figure. */
+:root[data-look="2077"] .regex-row .drag-handle { grid-area: 1 / 1 / 3 / 2; align-self: stretch; width: 50px; height: auto; margin: 0; padding: 0; background: var(--n-seam) 100% 50% / 2px calc(100% - 16px) no-repeat; }
+:root[data-look="2077"] .regex-row .drag-handle svg { display: none; }
+:root[data-look="2077"] .regex-row .drag-handle::before, :root[data-look="2077"] .regex-row:not(:has(.drag-handle)):not(.is-picking)::before { content: counter(n-rule); font: 700 40px/1 var(--font-figure); color: var(--accent); text-align: center; }
+:root[data-look="2077"] .regex-row:not(:has(.drag-handle))::before { grid-area: 1 / 1 / 3 / 2; width: 50px; }
+/* What the rule does, as the machine reads it: this is found, that stands in its place */
+:root[data-look="2077"] .regex-what { grid-area: 3 / 1 / 4 / 5; display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 36px; margin: 3px 0 3px 8px; padding: 0 12px; border-radius: 0 0 var(--n-cut-s) 0; background: var(--n-read); box-shadow: inset 0 0 0 1px var(--accent-border); font: 13px/1.4 var(--font-mono); text-align: left; }
+:root[data-look="2077"] .regex-what > :is(b, span) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:root[data-look="2077"] .regex-what > b { flex: 0 1 auto; max-width: 58%; font-weight: 600; color: var(--accent); }
+:root[data-look="2077"] .regex-what > span { flex: 1 1 0; color: var(--text); }
+:root[data-look="2077"] .regex-what > i { flex: 0 0 22px; height: 7px; background: linear-gradient(var(--accent), var(--accent)) 100% 0 / 7px 7px no-repeat, linear-gradient(var(--accent), var(--accent)) 0 3px / 100% 1px no-repeat; }
+:root[data-look="2077"] :is(.regex-row.is-off, .is-stopped .regex-row) .regex-what > :is(b, span) { color: var(--muted); }
+/* Off: the unit is in the rack, without current */
+:root[data-look="2077"] :is(.regex-row, .regex-rule).is-off .row-title { color: var(--text-2); }
+:root[data-look="2077"] :is(.lore-row, .prompt-block).is-off .row-text { opacity: 0.82; }
+:root[data-look="2077"] .regex-row.is-off { background: var(--n-key-down); box-shadow: var(--n-dent); }
+:root[data-look="2077"] :is(.regex-row.is-off, .is-stopped .regex-row) :is(.row-title, .drag-handle)::before, :root[data-look="2077"] :is(.regex-row.is-off, .is-stopped .regex-row)::before { color: var(--muted); }
+:root[data-look="2077"] .regex-row.is-picking { grid-template: auto / 46px minmax(0, 1fr) auto; min-height: 66px; }
+:root[data-look="2077"] .regex-row.is-picking .checkbox { justify-self: center; }
+:root[data-look="2077"] .regex-row.is-picking .row-main { grid-area: 1 / 2; align-items: center; }
+:root[data-look="2077"] .regex-row.is-picking .row-text { grid-template-rows: auto auto; }
+:root[data-look="2077"] .regex-row.is-picking .row-sub { padding-top: 0; }
+:root[data-look="2077"] .regex-bulk { background: var(--n-metal); border: 0; padding-inline: 12px; margin-inline: -8px; box-shadow: var(--n-bevel), 0 4px 0 var(--n-lip); }
+@container regex (max-width: 335px) {
+  :root[data-look="2077"] .regex-row { grid-template-columns: 48px minmax(0, 1fr) repeat(2, 40px); }
+  :root[data-look="2077"] .regex-row .drag-handle { width: 42px; }
+}
+/* The editor: the two halves of a rule are screens, wired to each other */
+:root[data-look="2077"] .regex-fields > .field:is(:nth-child(2), :nth-child(3)) .input { padding: 14px 14px 15px 16px; background: var(--n-read); box-shadow: inset 0 0 0 1px var(--accent-border), inset 4px 0 0 var(--accent-border); font-size: 15px; color: var(--text); }
+:root[data-look="2077"] .regex-fields > .field:nth-child(2) .input { font-size: 19px; line-height: 1.5; color: var(--accent); }
+:root[data-look="2077"] .regex-fields > .field:is(:nth-child(2), :nth-child(3)) .input:focus { box-shadow: inset 0 0 0 1px var(--accent), inset 4px 0 0 var(--accent); }
+:root[data-look="2077"] .regex-fields > .field:nth-child(2) > :not(.input) { padding-right: 34px; }
+:root[data-look="2077"] .regex-fields > .field:nth-child(3) { position: relative; }
+:root[data-look="2077"] .regex-fields > .field:nth-child(3)::before { content: ""; position: absolute; right: 22px; top: -38px; width: 2px; height: 65px; background: linear-gradient(var(--accent), var(--accent)) 50% 100% / 8px 8px no-repeat, var(--accent-border); }
+:root[data-look="2077"] .regex-facts dt { border: 0; padding-top: 6px; font-size: 14px; }
+:root[data-look="2077"] .regex-facts code { padding: 12px 14px 13px 16px; border-radius: 0 0 var(--n-cut-s) 0; background: var(--n-read); box-shadow: inset 0 0 0 1px var(--accent-border), inset 4px 0 0 var(--accent-border); font-size: 14px; line-height: 1.5; color: var(--text); }
+:root[data-look="2077"] .regex-facts dt:first-child + dd code { font-size: 17px; color: var(--accent); }
+:root[data-look="2077"] .regex-output { border-radius: 0 0 var(--n-cut) 0; background: var(--n-read); box-shadow: inset 0 0 0 1px var(--border-strong); }
+:root[data-look="2077"] .regex-step-at { font-size: 22px; color: var(--accent); }
+:root[data-look="2077"] .regex-test-toggle[aria-pressed="true"] { background: radial-gradient(80% 70% at 50% 110%, var(--accent-border), transparent), var(--n-key-down); box-shadow: var(--n-dent); translate: 0 3px; color: var(--accent); }

@@ -1,0 +1,28 @@
+/*
+ * The fine edition: the same book as the original look, bound in cloth. Two materials, one foil, one ribbon.
+ *
+ *   Cloth   one board on each screen, where the hand holds the book, and never two: the rail of a wide window; on a
+ *           phone the bar under the lists, and in a chat, which has no bar, the head with the picture of who one is
+ *           with. A second board would make both worth less, so the head of a chat on a wide window is paper.
+ *           Besides that only the one main button, which is stamped out of the same cloth.
+ *   Foil    lines on the board (the bands of the spine with the title between them, the edge of a bar, under the name
+ *           of a chat), the mark of the section one is in, the frame of the plate one is with, and the letter on the
+ *           cover of a card without a picture. Never on paper, never a field. Its light moves (Backdrop.tsx).
+ *   Ribbon  the story to go on with has it lying over its sheet; the mark of the section is its cut end.
+ *   Plates  every picture: a mat, a keyline, a shadow to the lower right, corners of 3px.
+ *   Light   from the upper left: upper edges are lit, shadows fall down and right, what is pressed goes down and
+ *           has none. At night it is a lamp: warmer, and the far corner of the page a little darker.
+ *   Type    the serif for names, titles, numerals and everything one reads; the sans for what one works with.
+ */
+@import "./tokens.css";
+@import "./cloth.css";
+@import "./paper.css";
+@import "./controls.css";
+@import "./windows.css";
+@import "./library.css";
+@import "./chat.css";
+@import "./discover.css";
+@import "./studio.css";
+@import "./settings.css";
+@import "./workbench.css";
+@import "./turning.css";

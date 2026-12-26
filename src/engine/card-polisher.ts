@@ -113,14 +113,19 @@ function parseLorebookSeeds(raw: unknown): SuggestedLorebookSeed[] {
   return out;
 }
 
-function isMasterResponseFormatComplete(fmt?: string): boolean {
-  if (!fmt || fmt.length < 300) return false;
-  const hasComment = fmt.includes("<!--") && fmt.includes("-->");
-  const hasStatus = fmt.includes("<small>") || fmt.includes("<hidden_state>");
-  const hasBodyOrShots = /Body Check|兽形|Shots|分镜|Knowledge Check|知情边界/i.test(fmt);
-  const hasChoices = /选项\s*1|可选行动|行动选项/.test(fmt);
-  return hasComment && hasStatus && hasBodyOrShots && hasChoices;
+/** Which parts of the four-part protocol a reply format has. */
+export function checkResponseFormat(fmt = "") {
+  return {
+    longEnough: fmt.length >= 300,
+    comment: fmt.includes("<!--") && fmt.includes("-->"),
+    status: fmt.includes("<small>") || fmt.includes("<hidden_state>"),
+    selfCheck: /Body Check|兽形|Shots|分镜|Knowledge Check|知情边界/i.test(fmt),
+    choices: /选项\s*1|可选行动|行动选项/.test(fmt),
+  };
 }
+
+const isMasterResponseFormatComplete = (fmt?: string): boolean =>
+  Object.values(checkResponseFormat(fmt)).every(Boolean);
 
 /**
  * Offline 0-token Master FurryBar Blueprint scaffolding:

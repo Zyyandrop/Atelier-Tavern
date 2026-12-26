@@ -207,3 +207,36 @@ openrouterRoute.get("/models", async (c) => {
     return c.json({ models: [] }, 502);
   }
 });
+
+/** GET /api/openrouter/images/models: the models that can paint. */
+openrouterRoute.get("/images/models", async (c) => {
+  try {
+    const upstream = await fetch(`${resolveOpenRouterApiBase()}/images/models`, {
+      headers: { Accept: "application/json" },
+      signal: AbortSignal.timeout(15_000),
+    });
+    return c.body(await upstream.text(), upstream.ok ? 200 : 502, { "Content-Type": "application/json" });
+  } catch {
+    return c.json({ error: { message: "OpenRouter could not be reached" } }, 502);
+  }
+});
+
+/** POST /api/openrouter/images: orders a picture with the caller's own key. */
+openrouterRoute.post("/images", async (c) => {
+  const authorization = c.req.header("authorization")?.trim();
+  if (!authorization) return c.json({ error: { message: "Missing OpenRouter Authorization header" } }, 400);
+  try {
+    const upstream = await fetch(`${resolveOpenRouterApiBase()}/images`, {
+      method: "POST",
+      headers: { Authorization: authorization, "Content-Type": "application/json", Accept: "application/json" },
+      body: await c.req.text(),
+      signal: AbortSignal.any([c.req.raw.signal, AbortSignal.timeout(180_000)]),
+    });
+    return new Response(upstream.body, {
+      status: upstream.status,
+      headers: { "Content-Type": upstream.headers.get("content-type") ?? "application/json" },
+    });
+  } catch {
+    return c.json({ error: { message: "OpenRouter did not answer in time" } }, 504);
+  }
+});

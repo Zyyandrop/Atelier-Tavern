@@ -1,0 +1,155 @@
+:root[data-look="premium_default"] {
+  --font-figure: "Source Serif 4 Variable", var(--font-ui);
+  --title-weight: 600;
+  --radius-s: 3px;
+  --radius: 4px;
+  --radius-l: 6px;
+  --rail: 76px;
+  --list: 320px;
+  --nav-bar: 62px;
+  --section-gap: 34px;
+
+  --fast: 110ms;
+  --move: 210ms;
+  --slow: 320ms;
+  --sheet-in: 420ms;
+  /* Down at once, back on the spring */
+  --down: 70ms;
+
+  /* Drawn by scripts/look-premium/materials.mjs, shown at half size */
+  --weave: url("./media/weave.webp") 0 0 / 64px 64px;
+  /* The cloths of cards without a picture, one for each: features give them a number from their name */
+  --cover-0: #2f4a4c;
+  --cover-1: #4a4a2c;
+  --cover-2: #33435e;
+  --cover-3: #5b3143;
+  --cover-4: #6d4a26;
+  --grain: url("./media/paper.webp") 0 0 / 104px 104px;
+  /* Lines stamped into cloth without foil: a groove and its lit lower edge */
+  --groove: rgba(28, 8, 2, 0.34);
+  --groove-lit: rgba(255, 226, 198, 0.13);
+  /* Dots that lead from a name to its number */
+  --leader: radial-gradient(circle at 50% 50%, currentColor 0.7px, transparent 1.05px) 100% 0 / 7px 3px space no-repeat;
+  --fleuron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 20'%3E%3Cpath d='M4 10 36 9.4V10.6ZM92 10 60 9.4V10.6Z'/%3E%3Cpath d='M48 9.2C46.2 7.6 46.2 5 48 2.6 49.8 5 49.8 7.6 48 9.2Z'/%3E%3Cpath d='M48 9.2C46.2 7.6 46.2 5 48 2.6 49.8 5 49.8 7.6 48 9.2Z' transform='rotate(90 48 10)'/%3E%3Cpath d='M48 9.2C46.2 7.6 46.2 5 48 2.6 49.8 5 49.8 7.6 48 9.2Z' transform='rotate(180 48 10)'/%3E%3Cpath d='M48 9.2C46.2 7.6 46.2 5 48 2.6 49.8 5 49.8 7.6 48 9.2Z' transform='rotate(270 48 10)'/%3E%3Ccircle cx='39.4' cy='10' r='.9'/%3E%3Ccircle cx='56.6' cy='10' r='.9'/%3E%3C/svg%3E");
+}
+
+:root[data-look="premium_default"], :root[data-look="premium_default"][data-theme="light"] {
+  --bg: #f3eee3;
+  --surface: #fcfaf4;
+  --surface-2: #ebe4d6;
+  --surface-3: #dfd6c5;
+  --border: rgba(78, 54, 28, 0.17);
+  --border-strong: rgba(78, 54, 28, 0.34);
+  --text: #28211a;
+  --text-2: #544a3e;
+  --muted: #6a5e50;
+  --accent: #98412a;
+  --accent-hover: #84361f;
+  --accent-soft: rgba(152, 65, 42, 0.09);
+  --accent-border: rgba(152, 65, 42, 0.45);
+  --on-accent: #fffaf2;
+  --cloth: #783524;
+  --cloth-flat: #773727;
+  --on-cloth: #f8ecdc;
+  --on-cloth-2: #e6c5b1;
+  --primary: var(--cloth);
+  --primary-hover: #84402d;
+  --on-primary: var(--on-cloth);
+  --success: #46633a;
+  --warn: #7d5510;
+  --danger: #a03528;
+  --on-danger: #fff8f0;
+  --scrim: rgba(46, 30, 16, 0.46);
+
+  --ribbon: #9d3a24;
+  --ribbon-lit: #b04a31;
+  --ribbon-dim: #862c19;
+  --on-ribbon: #fff2e2;
+  --mat: #fffdf8;
+  --keyline: rgba(40, 24, 10, 0.2);
+  --lit: rgba(255, 255, 255, 0.95);
+  --edge: inset 0 1px 0 var(--lit), inset 1px 0 0 rgba(255, 255, 255, 0.6), inset 0 -1px 0 rgba(96, 66, 30, 0.16), inset -1px 0 0 rgba(96, 66, 30, 0.09);
+  --fall-1: 0 1px 1px rgba(84, 54, 22, 0.16), 1px 2px 5px -1px rgba(84, 54, 22, 0.16);
+  --fall-2: 1px 2px 3px rgba(84, 54, 22, 0.14), 4px 12px 24px -10px rgba(84, 54, 22, 0.34);
+  --fall-3: 2px 4px 8px rgba(64, 40, 14, 0.16), 10px 28px 60px -18px rgba(64, 40, 14, 0.45);
+  --plate-fall: 1px 1px 1px rgba(70, 42, 14, 0.24), 2px 4px 8px -2px rgba(70, 42, 14, 0.3);
+  --shadow-sm: var(--fall-1);
+  --shadow-md: var(--fall-2);
+  --shadow-lg: var(--fall-3);
+  --fall-short: 1px 2px 2px rgba(84, 54, 22, 0.16), 2px 5px 8px -4px rgba(84, 54, 22, 0.36);
+  --fall-slip: 0 1px 1px rgba(84, 54, 22, 0.14), 0 3px 5px -2px rgba(84, 54, 22, 0.2);
+  --field: var(--surface);
+  --field-cast: inset 0 1px 2px rgba(70, 44, 16, 0.09);
+  --slab: var(--surface);
+  --slab-bed: var(--surface-2);
+  --sample: var(--mat);
+  /* A sheet that lies on the page. At night it has to be lighter than other surfaces to be seen as one */
+  --sheet: var(--surface);
+  --foil: linear-gradient(118deg, #8d6a31 0 6%, #c6a35f 24%, #efdba6 37%, #b9954f 50%, #9a7638 66%, #ddc386 84%, #8d6a31 96%);
+
+  --bar-top: #f3eee3;
+  --bar-bottom: #773727;
+}
+
+:root[data-look="premium_default"][data-theme="dark"] {
+  --bg: #1c1815;
+  --surface: #29231e;
+  --sheet: #342c25;
+  --surface-2: #322b25;
+  --surface-3: #3d352c;
+  --border: rgba(240, 220, 190, 0.12);
+  --border-strong: rgba(240, 220, 190, 0.24);
+  --text: #ebe3d4;
+  --text-2: #c8bdab;
+  --muted: #a5998a;
+  --accent: #de9878;
+  --accent-hover: #eaad90;
+  --accent-soft: rgba(222, 152, 120, 0.12);
+  --accent-border: rgba(222, 152, 120, 0.45);
+  --on-accent: #1f1712;
+  --cloth: #43211c;
+  --cloth-flat: #45251f;
+  --on-cloth: #f3e2d2;
+  --on-cloth-2: #c9a595;
+  --primary: #7b3b2b;
+  --primary-hover: #884534;
+  --on-primary: #fbeede;
+  --success: #9cb98b;
+  --warn: #d9b26a;
+  --danger: #e58a7c;
+  --on-danger: #21130f;
+  --scrim: rgba(8, 5, 3, 0.62);
+
+  --ribbon: #8c3a28;
+  --ribbon-lit: #9d4935;
+  --ribbon-dim: #702a1b;
+  --on-ribbon: #fdeedd;
+  --mat: #5d5142;
+  --keyline: rgba(0, 0, 0, 0.42);
+  --lit: rgba(255, 232, 196, 0.13);
+  --edge: inset 0 1px 0 var(--lit), inset 1px 0 0 rgba(255, 232, 196, 0.05), inset 0 -1px 0 rgba(0, 0, 0, 0.36), inset -1px 0 0 rgba(0, 0, 0, 0.2);
+  --fall-1: 0 1px 1px rgba(0, 0, 0, 0.3), 1px 2px 5px -1px rgba(0, 0, 0, 0.36);
+  --fall-2: 1px 2px 4px rgba(0, 0, 0, 0.3), 5px 14px 26px -10px rgba(0, 0, 0, 0.62);
+  --fall-3: 2px 4px 10px rgba(0, 0, 0, 0.4), 12px 30px 64px -16px rgba(0, 0, 0, 0.8);
+  --plate-fall: 1px 1px 1px rgba(0, 0, 0, 0.5), 2px 5px 10px -2px rgba(0, 0, 0, 0.6);
+  --groove: rgba(0, 0, 0, 0.42);
+  --groove-lit: rgba(255, 214, 184, 0.09);
+  --fall-short: 1px 2px 3px rgba(0, 0, 0, 0.34), 2px 5px 9px -4px rgba(0, 0, 0, 0.6);
+  --fall-slip: 0 1px 1px rgba(0, 0, 0, 0.3), 0 3px 5px -2px rgba(0, 0, 0, 0.4);
+  --field: #171310;
+  --field-cast: inset 0 1px 3px rgba(0, 0, 0, 0.4);
+  --slab: #40372d;
+  --slab-bed: #171310;
+  --sample: var(--sheet);
+  --foil: linear-gradient(118deg, #7d6235 0 6%, #b89a60 24%, #e6d2a0 37%, #ab8c52 50%, #866a3a 66%, #cfb679 84%, #7d6235 96%);
+
+  --bar-top: #1c1815;
+  /* The far edge, where the lamp gives less light */
+  --bar-bottom: #3b1f1b;
+}
+
+/* What stands at the edges of a phone: in a chat the board is above, and a page over a list has none */
+:root[data-look="premium_default"] .shell.is-narrow:not(.is-top) { --bar-bottom: var(--bg-flat); }
+:root[data-look="premium_default"] .shell.is-narrow[data-section="chat"]:not(.is-top):not([data-bench]) { --bar-top: var(--cloth-flat); }
+:root[data-look="premium_default"] { --bg-flat: #f3eee3; }
+:root[data-look="premium_default"][data-theme="dark"] { --bg-flat: #18140f; }

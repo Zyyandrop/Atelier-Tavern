@@ -4,14 +4,20 @@ import Capacitor
 @main
 struct CapacitorApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
+    @StateObject private var bars = AtelierSystemBars.shared
 
     var body: some Scene {
         WindowGroup {
             ZStack {
-                Color(red: 244.0 / 255.0, green: 241.0 / 255.0, blue: 234.0 / 255.0)
-                    .ignoresSafeArea()
+                // Around the notch and the home indicator: the colours of the page's own edges.
+                VStack(spacing: 0) {
+                    Color(bars.status)
+                    Color(bars.navigation)
+                }
+                .ignoresSafeArea()
                 CapacitorView()
             }
+            .preferredColorScheme(bars.isDark ? .dark : .light)
             .onOpenURL { url in
                 SceneDelegateProxy.shared.handle(openURL: url)
             }

@@ -1,0 +1,79 @@
+/* The head: which connection, and what is left there */
+.models-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px; min-height: var(--control); margin-bottom: 8px; }
+.models-connection { flex: 1 1 110px; min-width: 0; max-width: 320px; }
+.models-connection-one { color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.models-sheet .note { margin-bottom: 14px; }
+
+.models-head .balance { margin-left: auto; }
+.balance { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; min-height: var(--control); font-size: 13px; color: var(--text-2); }
+.balance-sum { font-variant-numeric: tabular-nums; }
+.balance-sum.is-low { color: var(--warn); }
+.ext-link { display: inline-flex; align-items: center; gap: 4px; min-height: var(--control); padding: 0 4px; color: var(--accent); font-weight: 500; text-decoration: none; }
+.ext-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.ext-link svg.lucide { width: 15px; height: 15px; }
+
+/* The models */
+.model-list { display: grid; gap: 8px; }
+.model-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  margin: 0 -10px;
+  padding: 8px 10px;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.model-row input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: inherit; }
+.model-row:focus-within { outline: 2px solid transparent; }
+.model-row:has(:focus-visible) { outline-color: var(--accent); outline-offset: -2px; }
+.model-row.is-current { background: var(--accent-soft); }
+.model-text { display: grid; flex: 1; min-width: 0; }
+.model-name { font-weight: 500; overflow-wrap: anywhere; }
+.model-row.is-current .model-name { color: var(--accent); }
+.model-about { font-size: 12.5px; line-height: 1.5; color: var(--muted); }
+.model-id { font: 12px/1.5 var(--font-mono); color: var(--muted); overflow-wrap: anywhere; }
+.model-check.lucide { width: 18px; height: 18px; color: var(--accent); opacity: 0; }
+.is-current > .model-check { opacity: 1; }
+@media (hover: hover) { .model-row:not(.is-current):hover { background: var(--surface-2); } }
+
+.model-search { position: relative; display: flex; align-items: center; gap: 4px; padding: 4px 0; }
+.model-search > svg.lucide { position: absolute; left: 12px; width: 17px; height: 17px; color: var(--muted); pointer-events: none; }
+.model-search .input { padding-left: 38px; }
+.model-list > .btn { justify-self: start; }
+.model-list > .model-more { margin-left: -13px; padding: 0 12px; }
+
+.model-facts { display: grid; gap: 10px; padding-top: 12px; border-top: 1px solid var(--border); }
+.model-marks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 24px; margin: 0; }
+.model-marks > div { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.model-marks dt { font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+.model-marks dd {
+  flex: none;
+  width: 56px;
+  height: 4px;
+  margin: 0;
+  border-radius: 2px;
+  background: linear-gradient(to right, var(--text-2) calc(var(--mark) * 20%), var(--surface-3) 0);
+}
+
+/* The parts */
+.models-sheet .tab:first-child { padding-left: 0; }
+.models-sheet .tab:first-child::after { left: 0; }
+.models-model { display: grid; gap: 14px; }
+.models-simple { display: grid; gap: 18px; }
+.models-panel { display: grid; gap: 20px; padding-top: 16px; }
+.models-sub { display: grid; gap: 14px; margin-top: -8px; padding-left: 14px; border-left: 2px solid var(--border); }
+.models-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.models-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.models-add { display: flex; gap: 8px; }
+/* As high for every part, so that it stands still when one goes from one to the other */
+.models-sheet.sheet-large .sheet-body { height: 100%; }
+@media (min-width: 860px) {
+  .models-sheet.sheet-large .sheet-content { display: flex; flex-direction: column; overflow: hidden; padding-bottom: 0; }
+  .models-parts { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 32px; }
+  .models-side, .models-rest { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 22px; }
+  .models-side { margin: 0 -10px; padding: 0 10px 22px; }
+  .models-rest { padding-right: 4px; }
+  .models-rest .tabs { position: sticky; z-index: 1; top: 0; background: var(--surface); }
+}

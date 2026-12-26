@@ -1,9 +1,13 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
-import tailwindcss from "@tailwindcss/vite";
+
+// For tests: ATELIER_QUIET=1 keeps open pages as they are when files change, and
+// ATELIER_CACHE gives each of several servers its own cache.
+const quiet = Boolean(process.env.ATELIER_QUIET);
 
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react()],
+  cacheDir: process.env.ATELIER_CACHE,
   build: {
     rollupOptions: {
       output: {
@@ -17,6 +21,8 @@ export default defineConfig({
   server: {
     host: "0.0.0.0",
     port: 5173,
+    hmr: quiet ? false : undefined,
+    fs: { strict: !quiet },
     proxy: {
       "/api": {
         target: "http://127.0.0.1:3847",

@@ -1,0 +1,110 @@
+/*
+ * What opens over a page is an airlock: two plates come together, and part. The window behind
+ * them has a head and a foot of metal, and opaque glass between.
+ */
+:root[data-look="2077"] .sheet-body {
+  position: relative;
+  overflow: clip;
+  border-radius: 0 var(--n-cut-l) 0 0;
+  /* The same smoked glass as the panes, before a page that is dimmed */
+  background: var(--n-sheen), linear-gradient(var(--n-glass), var(--n-glass)), var(--n-pane);
+  box-shadow: var(--n-edge), 0 6px 0 var(--n-lip), 0 34px 60px -10px var(--n-cast);
+}
+:root[data-look="2077"] .sheet:not(.sheet-side) .sheet-body { transform-origin: 50% 50%; animation: n-lock-in 400ms linear both; }
+:root[data-look="2077"] .sheet[data-closing]:not(.sheet-side) .sheet-body { animation: n-lock-out 240ms linear both; }
+@keyframes n-lock-in { from { scale: 1 0.004; animation-timing-function: cubic-bezier(0.2, 0.9, 0.3, 1); } 42%, to { scale: 1; } }
+@keyframes n-lock-out { from, 45% { scale: 1; animation-timing-function: var(--ease-in); } to { scale: 1 0.004; } }
+/* The plates. The seam between them is lit */
+:root[data-look="2077"] .sheet:not(.sheet-side) .sheet-body::before, :root[data-look="2077"] .sheet:not(.sheet-side) .sheet-body::after {
+  content: "";
+  position: absolute;
+  z-index: 9;
+  inset: 0 0 50%;
+  background: linear-gradient(var(--accent), var(--accent)) 0 100% / 100% 2px no-repeat, var(--n-frame);
+  translate: 0 -101%;
+  visibility: hidden;
+  animation: n-plate-up 400ms linear;
+  pointer-events: none;
+}
+:root[data-look="2077"] .sheet:not(.sheet-side) .sheet-body::after { inset: 50% 0 0; background: linear-gradient(var(--accent), var(--accent)) 0 0 / 100% 2px no-repeat, var(--n-frame); translate: 0 101%; animation-name: n-plate-down; }
+@keyframes n-plate-up { from, 46% { visibility: visible; translate: 0 0; animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); } to { visibility: visible; translate: 0 -101%; } }
+@keyframes n-plate-down { from, 46% { visibility: visible; translate: 0 0; animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); } to { visibility: visible; translate: 0 101%; } }
+:root[data-look="2077"] .sheet[data-closing]:not(.sheet-side) .sheet-body::before, :root[data-look="2077"] .sheet[data-closing]:not(.sheet-side) .sheet-body::after { visibility: visible; translate: 0 0; animation: n-plate-shut 110ms cubic-bezier(0.3, 0, 0.3, 1) both; }
+:root[data-look="2077"] .sheet[data-closing]:not(.sheet-side) .sheet-body::before { --n-from: -101%; }
+:root[data-look="2077"] .sheet[data-closing]:not(.sheet-side) .sheet-body::after { --n-from: 101%; }
+@keyframes n-plate-shut { from { translate: 0 var(--n-from); } }
+
+:root[data-look="2077"] .sheet-head { position: relative; z-index: 1; min-height: 64px; margin-bottom: 4px; padding: 10px 26px 10px 22px; background: var(--n-frame); box-shadow: var(--n-bevel), 0 3px 0 var(--n-lip), 0 10px 14px -8px var(--n-cast); }
+:root[data-look="2077"] .sheet-title { font-size: 26px; font-weight: 900; line-height: 1.15; letter-spacing: -0.02em; }
+:root[data-look="2077"] .sheet-content { padding-top: 20px; }
+:root[data-look="2077"] .sheet-foot { border: 0; padding-block: 14px 18px; background: var(--n-frame); box-shadow: var(--n-bevel), 0 -1px 0 var(--n-lip), 0 -12px 18px -10px var(--n-cast); }
+:root[data-look="2077"] .sheet-side .sheet-body { border-radius: 0; box-shadow: inset 2px 0 0 var(--accent), -30px 0 60px -10px var(--n-cast); }
+/* On a phone it is a drawer: it runs up on its rails, stops hard, and its line of light is drawn. It goes back the same way */
+@media (max-width: 639px) {
+  :root[data-look="2077"] .sheet:not(.sheet-side) .sheet-body { border-radius: 0 var(--n-cut-l) 0 0; animation: rise-in var(--sheet-in) var(--ease-sheet) both; }
+  :root[data-look="2077"] .sheet[data-closing]:not(.sheet-side) .sheet-body { animation: rise-out var(--sheet-out) var(--ease-leave) both; }
+  :root[data-look="2077"] .sheet:not(.sheet-side) .sheet-body::after { display: none; }
+  :root[data-look="2077"] .sheet:not(.sheet-side) .sheet-body::before { inset: 0 0 auto; height: 2px; visibility: visible; translate: none; background: linear-gradient(90deg, var(--accent), transparent 82%); transform-origin: 0 0; animation: n-draw 420ms 200ms var(--ease-out) both; }
+  :root[data-look="2077"] .sheet[data-closing]:not(.sheet-side) .sheet-body::before { translate: none; animation: none; }
+  :root[data-look="2077"] .sheet-foot { padding-bottom: calc(18px + env(safe-area-inset-bottom)); }
+}
+
+:root[data-look="2077"] .popover { padding: 8px; border-radius: 0 0 var(--n-cut) 0; background: var(--n-sheen), linear-gradient(var(--n-glass), var(--n-glass)), var(--n-pane); box-shadow: var(--n-bevel), 0 5px 0 var(--n-lip), 0 26px 34px -10px var(--n-cast); animation: n-drop 200ms cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+:root[data-look="2077"] .popover[data-closing] { animation: n-drop-back 140ms var(--ease-leave) both; }
+@keyframes n-drop-back { from { clip-path: inset(-10px -40px -60px -40px); } to { clip-path: inset(0 -40px 100% -40px); translate: 0 -8px; } }
+@keyframes n-draw { from { scale: 0 1; } }
+@keyframes n-drop { from { clip-path: inset(0 -40px 100% -40px); translate: 0 -8px; } to { clip-path: inset(-10px -40px -60px -40px); } }
+/* A menu. States are readouts, the value large at the right; what one can do is a line with a contact at its end. */
+:root[data-look="2077"] .menu-item { position: relative; min-height: 52px; border-radius: 0; font: 700 17px/1.35 var(--font-title); }
+:root[data-look="2077"] .popover .menu-item { min-height: 44px; font-size: 15px; }
+:root[data-look="2077"] .menu-item.is-separated { margin-top: 0; }
+:root[data-look="2077"] .menu-item.is-separated::before { display: none; }
+:root[data-look="2077"] .menu-icon { color: var(--accent); }
+:root[data-look="2077"] .menu-text { flex: 1; min-width: 0; }
+:root[data-look="2077"] .menu-text .field-help { font-family: var(--font-ui); }
+:root[data-look="2077"] .menu-item:not(.is-reading, .is-danger, [aria-checked])::after {
+  content: "";
+  position: absolute;
+  inset: auto 14px 0 52px;
+  height: 5px;
+  background: linear-gradient(var(--accent), var(--accent)) 100% 0 / 5px 5px no-repeat, linear-gradient(90deg, var(--accent-soft), var(--accent-border)) 0 2px / calc(100% - 5px) 1px no-repeat;
+}
+:root[data-look="2077"] .menu-item.is-reading { min-height: 62px; background: var(--n-read); box-shadow: inset 3px 0 0 var(--accent-border), inset 0 -1px 0 var(--border); }
+:root[data-look="2077"] .is-reading .menu-text { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; }
+:root[data-look="2077"] .is-reading .menu-text > :first-child { flex: none; font-size: 14px; font-weight: 600; color: var(--text-2); }
+:root[data-look="2077"] .is-reading .menu-text .field-help { min-width: 0; overflow: hidden; font: 700 23px/1.3 var(--font-title); color: var(--accent); text-overflow: ellipsis; white-space: nowrap; }
+:root[data-look="2077"] .popover .is-reading .menu-text .field-help { font-size: 18px; }
+:root[data-look="2077"] .menu-item:active:not(:disabled) { background: var(--n-key-down); }
+:root[data-look="2077"] .menu-item[aria-checked="true"] { background: var(--n-key-down); box-shadow: var(--n-dent), inset 4px 0 0 var(--accent); }
+/* What can't be undone is a plate of its own */
+:root[data-look="2077"] .menu-item.is-danger { margin-top: 18px; border-radius: 0 0 var(--n-cut) 0; background: var(--n-metal); box-shadow: var(--n-bevel), inset 4px 0 0 var(--danger), 0 4px 0 var(--n-lip); }
+/* Its words on metal need more light than its key does */
+:root[data-look="2077"][data-theme="dark"] .menu-item.is-danger { color: #ff8b83; }
+:root[data-look="2077"][data-theme="light"] .menu-item[aria-checked="true"] { color: var(--text); }
+:root[data-look="2077"] .popover .menu-item.is-danger { margin: 12px 0 4px; }
+:root[data-look="2077"] .menu-item.is-danger .menu-icon { color: var(--danger); }
+:root[data-look="2077"] .sheet-menu .sheet-content { padding-inline: 14px; padding-bottom: calc(22px + env(safe-area-inset-bottom)); }
+/* Filters and persona: every group is a readout of its own on the glass */
+:root[data-look="2077"] .sheet-content .section + .section { margin-top: 26px; }
+:root[data-look="2077"] .sheet-content .section-title { font-size: 21px; }
+/* A value one sets by hand is read from afar */
+:root[data-look="2077"] .sheet-fields { gap: 18px; margin-top: 24px; }
+:root[data-look="2077"] .sheet-fields .slider-row { gap: 16px; }
+:root[data-look="2077"] .sheet-fields .slider-value { min-width: 3em; font: 700 30px/1 var(--font-title); }
+:root[data-look="2077"] .toast { padding: 12px 20px 13px 18px; border-radius: 0 0 var(--n-cut) 0; font-weight: 600; }
+:root[data-look="2077"] .drop-zone::before { border-radius: 0 0 var(--n-cut-l) 0; }
+
+/* What a chat has cost: the meter of the settings, in small */
+:root[data-look="2077"] .cost-total, :root[data-look="2077"] .cost-total + .facts { background: var(--n-read); }
+:root[data-look="2077"] .cost-total { gap: 6px; margin: 0; padding: 16px 18px 14px 20px; box-shadow: inset 0 1px 0 var(--accent-border), inset -1px 0 0 var(--accent-border), inset 4px 0 0 var(--accent-border); font-size: 14px; color: var(--text-2); }
+:root[data-look="2077"] .cost-total strong { margin-left: -3px; font: 700 56px/1 var(--font-title); letter-spacing: -0.02em; color: var(--accent); }
+:root[data-look="2077"] .cost-total:not(:has(+ .facts)) { border-radius: 0 0 var(--n-cut-l) 0; box-shadow: inset 0 0 0 1px var(--accent-border), inset 4px 0 0 var(--accent-border); }
+:root[data-look="2077"] .cost-total + .facts { grid-template-columns: 1fr 1fr; gap: 14px 12px; padding: 0 18px 18px 20px; border-radius: 0 0 var(--n-cut-l) 0; box-shadow: inset 0 -1px 0 var(--accent-border), inset -1px 0 0 var(--accent-border), inset 4px 0 0 var(--accent-border); }
+:root[data-look="2077"] .cost-total + .facts > div { display: grid; align-content: start; gap: 1px; padding: 0; border: 0; }
+:root[data-look="2077"] .cost-total + .facts > div:first-child { grid-column: 1 / -1; padding-top: 12px; border-top: 1px solid var(--border-strong); }
+:root[data-look="2077"] .cost-total + .facts dt { font-size: 13px; color: var(--text-2); }
+:root[data-look="2077"] .cost-total + .facts dd { font: 700 22px/1.2 var(--font-title); text-align: left; color: var(--accent); }
+/* Where a picture comes from: keys of one width, side by side */
+:root[data-look="2077"] .picture-pick { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; }
+:root[data-look="2077"] .picture-pick:has(> .btn ~ .btn ~ .btn ~ .btn) { grid-auto-flow: row; grid-template-columns: 1fr 1fr; }
+:root[data-look="2077"] .picture-pick > * { flex-direction: column; gap: 6px; height: auto; min-height: 74px; padding: 10px 6px; font-size: 14px; line-height: 1.25; text-align: center; white-space: normal; }

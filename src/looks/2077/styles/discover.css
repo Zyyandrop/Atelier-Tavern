@@ -1,0 +1,120 @@
+/* The workshop: a front of billboards. The name runs over the picture, and no two in a row have one height. */
+:root[data-look="2077"] .discover-page { --n-bleed: var(--gutter); }
+:root[data-look="2077"] .discover-page > .page-head { margin-bottom: 0; }
+:root[data-look="2077"] .discover-bar { min-height: 66px; padding-top: 10px; padding-bottom: 12px; background: none; }
+/* On a wide window the bar stays at the top, on metal. On a phone it goes away with the page, and needs no ground */
+:root[data-look="2077"] .is-wide .discover-bar::before { content: ""; position: absolute; z-index: -1; inset: 0; background: var(--n-frame); box-shadow: var(--n-bevel), 0 4px 0 var(--n-lip), 0 14px 20px -8px var(--n-cast); }
+:root[data-look="2077"] .discover-search .input { min-height: 46px; padding-top: 0; padding-bottom: 0; background: var(--n-glass); }
+:root[data-look="2077"] .discover-search :is(.discover-search-go, .discover-search-clear) { height: 46px; }
+:root[data-look="2077"] .discover-filter-button { width: 46px; height: 46px; margin: 0 0 4px; background: var(--n-key); box-shadow: var(--n-bevel), 0 4px 0 var(--n-lip); color: var(--text); }
+:root[data-look="2077"] .discover-page .tabs { background: var(--n-glass); padding: 4px calc(var(--gutter) - 8px) 7px; }
+:root[data-look="2077"] .discover-line { gap: 8px; margin-right: 0; }
+:root[data-look="2077"] .is-narrow .discover-line { margin: 0 calc(-1 * var(--gutter)) 16px; padding: 0 calc(var(--gutter) - 8px) 0 var(--gutter); background: var(--n-glass); box-shadow: var(--n-edge); }
+:root[data-look="2077"] .discover-count { font: 500 19px/1.3 var(--font-figure); color: var(--accent); }
+:root[data-look="2077"] .discover-sort { font-weight: 650; color: var(--text); }
+:root[data-look="2077"] .discover-line .icon-btn { color: var(--text); }
+:root[data-look="2077"] .discover-page .note { background: var(--n-glass); }
+:root[data-look="2077"] .discover-chip { border-radius: var(--n-cut-s) 0; background: var(--n-glass); box-shadow: inset 0 0 0 1px var(--accent-border); }
+
+/* Boards. The grid counts in steps of 4px, and each board says how many it takes. */
+:root[data-look="2077"] .discover-shelf { grid-auto-rows: 4px; grid-auto-flow: dense; gap: 0 14px; }
+:root[data-look="2077"] .discover-tile { --n-steps: 62; grid-row: span var(--n-steps); padding-bottom: 20px; display: grid; }
+:root[data-look="2077"] .discover-tile:nth-child(5n + 2) { --n-steps: 74; }
+:root[data-look="2077"] .discover-tile:nth-child(5n + 3) { --n-steps: 70; }
+:root[data-look="2077"] .discover-tile:nth-child(5n + 4) { --n-steps: 58; }
+:root[data-look="2077"] .discover-tile:nth-child(7n + 1) { --n-steps: 86; grid-column: span 2; }
+:root[data-look="2077"] .is-wide .discover-tile { --n-steps: 74; }
+:root[data-look="2077"] .is-wide .discover-tile:nth-child(5n + 2) { --n-steps: 88; }
+:root[data-look="2077"] .is-wide .discover-tile:nth-child(5n + 4) { --n-steps: 64; }
+:root[data-look="2077"] .is-wide .discover-tile:nth-child(11n + 1) { --n-steps: 104; grid-column: span 2; }
+:root[data-look="2077"] .is-wide .discover-tile:nth-child(7n + 1):not(:nth-child(11n + 1)) { grid-column: auto; }
+:root[data-look="2077"] .discover-tile > * { grid-area: 1 / 1; min-width: 0; min-height: 0; }
+:root[data-look="2077"] .discover-shelf .discover-cover { aspect-ratio: auto; }
+:root[data-look="2077"] .discover-shelf .discover-cover-face, :root[data-look="2077"] .discover-shelf .discover-cover.is-stack .discover-cover-face { inset: 0; border-radius: 0 0 var(--n-cut-l) 0; box-shadow: 0 6px 0 var(--n-lip), 0 7px 0 var(--border-strong), 0 20px 22px -8px var(--n-cast); }
+:root[data-look="2077"] .discover-shelf .discover-cover-face::after {
+  box-shadow: var(--n-edge);
+  background: linear-gradient(180deg, transparent 42%, rgba(3, 6, 8, 0.5) 62%, rgba(3, 6, 8, 0.92) 88%);
+}
+:root[data-look="2077"] .discover-shelf .discover-cover.is-stack::before { inset: -7px -7px auto 16px; height: 40px; background: var(--n-key); box-shadow: inset 0 1px 0 var(--n-rim); }
+:root[data-look="2077"] .discover-shelf .discover-cover.is-stack::after { display: none; }
+:root[data-look="2077"] .discover-shelf .discover-tile-text { position: relative; align-self: end; gap: 3px; padding: 0 12px 13px 13px; pointer-events: none; }
+:root[data-look="2077"] .discover-shelf .discover-open { pointer-events: auto; }
+:root[data-look="2077"] .discover-shelf .discover-open::after { inset: -400px 0 0; }
+:root[data-look="2077"] .discover-shelf .discover-name { font-size: 21px; font-weight: 800; line-height: 1.12; color: #ffffff; }
+:root[data-look="2077"] .discover-shelf .discover-author { color: #c9d4d8; }
+:root[data-look="2077"] .discover-shelf .discover-tagline { display: none; }
+:root[data-look="2077"] .discover-shelf .discover-marks { gap: 2px 10px; margin: 0; font-family: var(--font-figure); font-size: 13px; color: #7eeaf2; }
+:root[data-look="2077"] .discover-shelf .discover-owned { color: #6fdcaa; }
+:root[data-look="2077"] .is-narrow .discover-tile:nth-child(7n + 1) .discover-name { font-size: 40px; line-height: 1; letter-spacing: -0.02em; }
+:root[data-look="2077"] .is-wide .discover-tile:nth-child(11n + 1) .discover-name { font-size: 52px; line-height: 0.98; letter-spacing: -0.02em; }
+:root[data-look="2077"] .discover-tile { overflow: clip; overflow-clip-margin: 24px; }
+@media (hover: hover) {
+  :root[data-look="2077"] .discover-tile:hover .discover-cover-face { translate: 0 -5px; box-shadow: 0 11px 0 var(--n-lip), 0 12px 0 var(--accent), 0 26px 26px -8px var(--n-cast); }
+  :root[data-look="2077"] .discover-tile:hover .discover-tile-text { translate: 0 -5px; }
+}
+:root[data-look="2077"] .discover-waiting .discover-tile { padding-bottom: 20px; }
+:root[data-look="2077"] .discover-foot { margin-top: 20px; padding: 20px; background: var(--n-glass); }
+
+/* Breakers beside the front */
+:root[data-look="2077"] .side-pad > :is(.discover-filters, .section, .discover-shelves, .settings-groups) { margin: 0 -14px 14px; padding: 18px 14px; background: var(--n-sheen), var(--n-glass); box-shadow: var(--n-edge), 0 20px 34px -18px var(--n-cast); border: 0; }
+:root[data-look="2077"] .discover-picks { gap: 9px 7px; margin: 0; padding-bottom: 4px; }
+:root[data-look="2077"] .discover-pick { min-height: calc(var(--control) - 4px); padding: 0 12px; border-radius: var(--n-cut-s) 0; background: var(--n-key); box-shadow: var(--n-bevel), 0 3px 0 var(--n-lip); font-weight: 600; color: var(--text); transition: translate var(--fast), box-shadow var(--fast); }
+:root[data-look="2077"] .discover-pick[aria-checked="true"] { translate: 0 2px; background: radial-gradient(80% 80% at 50% 110%, var(--accent-border), transparent), var(--n-key-down); box-shadow: var(--n-dent), inset 0 -2px 0 var(--accent); color: var(--accent); }
+
+/* One card */
+:root[data-look="2077"] .discover-card .discover-cover-face { border-radius: 0 0 var(--n-cut-l) 0; box-shadow: 0 6px 0 var(--n-lip), 0 18px 20px -8px var(--n-cast); }
+:root[data-look="2077"] .discover-facts dt { color: var(--text-2); }
+:root[data-look="2077"] .discover-tags button { border-radius: var(--n-cut-s) 0; }
+/* The cover fills the head of the window, and the name stands on it */
+:root[data-look="2077"] .discover-sheet .sheet-head { position: absolute; z-index: 5; inset: 0 0 auto auto; min-height: 0; margin: 0; padding: 12px; background: none; box-shadow: none; }
+:root[data-look="2077"] .discover-sheet .sheet-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+:root[data-look="2077"] .discover-sheet .sheet-head .icon-btn { width: 44px; height: 44px; border-radius: var(--n-cut) 0; background: var(--n-key); box-shadow: var(--n-bevel), 0 4px 0 var(--n-lip); color: var(--text); }
+:root[data-look="2077"] .discover-sheet .sheet-content { padding-top: 0; }
+:root[data-look="2077"] .discover-card { grid-template: none / minmax(0, 1fr); gap: 0; }
+:root[data-look="2077"] .discover-card > .discover-cover { grid-area: 1 / 1; height: 300px; margin: 0 -22px; aspect-ratio: auto; }
+:root[data-look="2077"] .discover-card > .discover-cover .discover-cover-face { inset: 0; border-radius: 0; box-shadow: 0 5px 0 var(--n-lip); }
+:root[data-look="2077"] .discover-card > .discover-cover :is(.discover-cover-face, img) { height: 100%; width: 100%; }
+:root[data-look="2077"] .discover-card > .discover-cover .discover-cover-face::after { background: linear-gradient(180deg, transparent 40%, rgba(3, 6, 8, 0.5) 62%, rgba(3, 6, 8, 0.94) 94%); }
+:root[data-look="2077"] .discover-card-name { grid-area: 1 / 1; z-index: 2; align-self: end; margin: 0; padding: 0 0 14px; font: 900 42px/1 var(--font-title); letter-spacing: -0.02em; color: #ffffff; overflow-wrap: anywhere; pointer-events: none; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+:root[data-look="2077"] .discover-card-page { grid-area: 2 / 1; display: grid; gap: 26px; padding-top: 16px; }
+:root[data-look="2077"] :is(.discover-card-text, .discover-checks) { grid-area: auto / 1; }
+:root[data-look="2077"] .discover-lead { font-size: 16px; line-height: 1.65; color: var(--text); }
+/* The facts are one readout */
+:root[data-look="2077"] .discover-card-head .discover-facts { display: grid; grid-template-columns: 1.25fr 1fr 1fr; gap: 14px 12px; margin-top: 18px; padding: 15px 14px 14px 18px; border-radius: 0 0 var(--n-cut) 0; background: var(--n-read); box-shadow: inset 0 0 0 1px var(--accent-border), inset 4px 0 0 var(--accent-border); }
+:root[data-look="2077"] .discover-facts > div { display: grid; align-content: start; gap: 1px; }
+:root[data-look="2077"] .discover-facts :is(dt, dd) { padding: 0; border: 0; }
+:root[data-look="2077"] .discover-facts dt { font-size: 12px; }
+:root[data-look="2077"] .discover-facts dd { font: 700 21px/1.25 var(--font-title); color: var(--accent); }
+/* Rating and language are words */
+:root[data-look="2077"] .discover-facts > div:is(:first-child, :nth-child(5)) dd { font-size: 16px; line-height: 26px; }
+:root[data-look="2077"] .discover-facts > div:nth-child(n + 5) { grid-column: span 2; }
+:root[data-look="2077"] .discover-facts small { font-family: var(--font-ui); color: var(--text-2); }
+@media (min-width: 640px) {
+  :root[data-look="2077"] .discover-card > .discover-cover { height: 380px; }
+  :root[data-look="2077"] .discover-card-name { font-size: 64px; }
+  :root[data-look="2077"] .discover-card-head .discover-facts { grid-template-columns: repeat(5, minmax(0, auto)); }
+  :root[data-look="2077"] .discover-facts > div:nth-child(n + 5) { grid-column: auto; }
+}
+/* On a phone the first picture is what one came for: head, search and one row of keys, no more */
+:root[data-look="2077"] .is-narrow[data-section="discover"] { --stage: 116px; }
+:root[data-look="2077"] .is-narrow[data-section="discover"] .stage { top: -52px; }
+:root[data-look="2077"] .is-narrow .discover-page > .page-head { margin-bottom: 0; }
+:root[data-look="2077"] .is-narrow .discover-bar { min-height: 60px; padding: 10px var(--gutter) 6px; }
+:root[data-look="2077"] .is-narrow .discover-results { position: relative; }
+:root[data-look="2077"] .is-narrow .discover-page .tabs { padding-right: 172px; margin-bottom: 10px; }
+:root[data-look="2077"] .is-narrow .discover-line { position: absolute; z-index: 1; top: 0; right: calc(-1 * var(--gutter)); margin: 0; min-height: 51px; padding: 0 10px 0 8px; gap: 0; background: var(--n-metal); box-shadow: inset 1px 0 0 var(--n-rim), -1px 0 0 var(--n-lip), -10px 0 14px -6px var(--n-cast); }
+:root[data-look="2077"][data-theme="light"] .discover-pick[aria-checked="true"] { color: var(--text); }
+:root[data-look="2077"] .is-narrow .discover-count { display: none; }
+:root[data-look="2077"] .is-narrow .discover-sort { max-width: 122px; white-space: nowrap; overflow: hidden; }
+:root[data-look="2077"] .discover-sort span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+:root[data-look="2077"] .discover-sort svg { flex: none; }
+/* The plate stands above the slot of the tabs: they go on below its shadow */
+:root[data-look="2077"] .is-narrow .discover-line::before { content: ""; position: absolute; inset: 0 100% 0 auto; width: 26px; background: linear-gradient(90deg, transparent, var(--n-cast)); opacity: 0.7; pointer-events: none; }
+:root[data-look="2077"] .is-narrow .discover-page .note { min-height: 36px; margin-bottom: 10px; padding: 2px 2px 2px 12px; gap: 8px; font-size: 12.5px; line-height: 16px; }
+:root[data-look="2077"] .is-narrow .discover-page .note .btn { position: relative; min-height: 30px; padding: 0 10px; background: none; box-shadow: none; color: var(--accent); }
+:root[data-look="2077"] .is-narrow .discover-page .note .btn::after { content: ""; position: absolute; inset: -5px 0; }
+@media (max-width: 359px) {
+  :root[data-look="2077"][lang="en"] .is-narrow .discover-sort { max-width: 98px; padding: 0 4px; font-size: 12px; }
+  :root[data-look="2077"][lang="en"] .is-narrow .discover-sort svg { display: none; }
+  :root[data-look="2077"][lang="en"] .is-narrow .discover-page .tabs { padding-right: 140px; }
+}

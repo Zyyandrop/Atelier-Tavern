@@ -7,6 +7,7 @@ import type {
   StorylineItem,
 } from "../types/models";
 import { estimateTokensRough } from "./prompt-assembler";
+import { toStRegexScript, upgradeRegexScript, withLegacyFields } from "./st-regex";
 
 export const ATELIER_SEALED_EXTENSION_KEY = "atelier_sealed_v1";
 
@@ -237,7 +238,10 @@ export async function sealCardPayload(
       ...rest,
       keys: [...(rest.keys || [])],
     })),
-    regexScripts: regexScripts.map(({ cardId: _omit, ...rest }) => ({ ...rest })),
+    regexScripts: regexScripts.map(
+      ({ cardId: _omit, ...rest }) =>
+        withLegacyFields(rest) as unknown as Omit<RegexScript, "cardId">
+    ),
   };
 
   const tokenText = [
@@ -420,11 +424,16 @@ export async function unsealCardPayload(
       id: lb.id || `sealed_lb_${cardId}_${idx}`,
       cardId,
     })),
-    regexScripts: (parsedPayload.regexScripts || []).map((r, idx) => ({
-      ...r,
-      id: r.id || `sealed_rx_${cardId}_${idx}`,
-      cardId,
-    })),
+    regexScripts: (parsedPayload.regexScripts || []).map((r, idx) => {
+      const script = upgradeRegexScript({ ...r, cardId });
+      return {
+        ...toStRegexScript(script),
+        extractAsStatePanel: script.extractAsStatePanel,
+        order: script.order,
+        id: script.id || `sealed_rx_${cardId}_${idx}`,
+        cardId,
+      };
+    }),
   };
 }
 

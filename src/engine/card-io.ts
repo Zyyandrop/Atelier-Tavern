@@ -1,6 +1,7 @@
 import { embedWorkshopAvatar, readWorkshopAvatar } from "./workshop-avatar";
 import { buildWorkshopExportTags } from "./workshop-tags";
 import { db, makeId } from "../db/database";
+import { isDisplayOnly, regexFromString, toStRegexScript } from "./st-regex";
 import type {
   AssetBlobRecord,
   CardAssetRef,
@@ -16,10 +17,13 @@ import {
   extractCharaFromPng,
   isPngBytes,
   renderBlobToPngBytes,
+  stripCharaFromPng,
 } from "./png-codec";
 import {
+  buildCharxBytes,
   extractLorebookEntriesFromCardData,
   extractRisuCustomScripts,
+  normalizeEmbeddedUri,
   parseCharxBytes,
 } from "./charx-codec";
 import {
@@ -369,6 +373,7 @@ export function buildV3CardJson(
     spec_version: "3.0",
     data: {
       name: card.name,
+      tagline: card.tagline || undefined,
       description: card.description,
       personality: card.personality,
       scenario: card.scenario,
@@ -420,22 +425,26 @@ export function buildV3CardJson(
           responseFormat: card.responseFormat,
           freeModeRules: card.freeModeRules,
           storylines: card.storylines,
+          regexFormat: "st",
         },
+        regex_scripts: regexScripts.map(toStRegexScript),
         risuai: {
-          customScripts: regexScripts.map((r) => ({
-            comment: r.name,
-            in: r.pattern,
-            out: r.replacement,
-            type:
-              r.scope === "prompt"
+          customScripts: regexScripts.map((r) => {
+            const regex = regexFromString(r.findRegex);
+            return {
+              comment: r.scriptName,
+              in: regex?.source ?? r.findRegex,
+              out: r.replaceString.replace(/{{match}}/gi, "$$&"),
+              type: isDisplayOnly(r)
+                ? "editdisplay"
+                : r.promptOnly && !r.markdownOnly
                 ? "editprocess"
-                : r.scope === "both"
-                ? "editoutput"
-                : "editdisplay",
-            flag: r.flags,
-            ableFlag: true,
-            enabled: r.enabled,
-          })),
+                : "editoutput",
+              flag: regex?.flags ?? "",
+              ableFlag: true,
+              enabled: !r.disabled,
+            };
+          }),
         },
       },
     },
@@ -567,6 +576,67 @@ export async function exportCardAsPngBlob(
   return {
     filename: isSealedExport ? `${safeName}_保护卡.png` : `${safeName}.png`,
     blob: new Blob([copy], { type: "image/png" }),
+    isSealed: isSealedExport,
+  };
+}
+
+/** The card with every picture that belongs to it, as one archive. */
+export async function exportCardAsCharxBlob(
+  cardId: string,
+  options?: { protection?: CardExportProtectionOptions }
+): Promise<{
+  filename: string;
+  blob: Blob;
+  isSealed: boolean;
+}> {
+  const card = await db.cards.get(cardId);
+  if (!card) throw new Error("角色卡不存在");
+  if (isSealedCard(card)) {
+    throw new Error("该角色卡已开启作者保护锁（Lv.1），禁止导出明文或二次打包。");
+  }
+  const [lorebooks, regexScripts, records] = await Promise.all([
+    db.lorebooks.where("cardId").equals(cardId).toArray(),
+    db.regexScripts.where("cardId").equals(cardId).toArray(),
+    db.assets.where("cardId").equals(cardId).toArray(),
+  ]);
+  const refs = new Map(card.assets.map((ref) => [ref.assetId, ref]));
+  const files: Array<{ path: string; bytes: Uint8Array }> = [];
+  const taken = new Set<string>();
+  const assets: CardAssetRef[] = card.assets.filter((ref) => !records.some((r) => r.id === ref.assetId));
+  // A picture that was replaced is still stored: only what the card uses goes along.
+  const used = records.filter((r) => refs.has(r.id) || r.id === card.avatarAssetId || r.id === card.backgroundAssetId);
+  used.sort((a, b) => Number(b.id === card.avatarAssetId) - Number(a.id === card.avatarAssetId));
+  for (const record of used) {
+    const ref = refs.get(record.id);
+    const type = record.id === card.avatarAssetId ? "icon"
+      : record.id === card.backgroundAssetId ? "background"
+      : ref?.type ?? record.kind;
+    const ext = ref?.ext || record.mimeType.split("/")[1]?.replace("jpeg", "jpg") || "png";
+    let path = (ref && normalizeEmbeddedUri(ref.uri)) || `assets/${type}/${type === "icon" ? "main" : record.id}.${ext}`;
+    if (taken.has(path.toLowerCase())) path = `assets/${type}/${record.id}.${ext}`;
+    taken.add(path.toLowerCase());
+    const bytes = new Uint8Array(await record.blob.arrayBuffer());
+    files.push({ path, bytes: isPngBytes(bytes) ? stripCharaFromPng(bytes) : bytes });
+    assets.push({
+      assetId: record.id,
+      type,
+      name: ref?.name || (type === "icon" ? "main" : record.name),
+      uri: `embeded://${path}`,
+      ext,
+      mimeType: record.mimeType,
+    });
+  }
+  const isSealedExport = options?.protection?.level === "sealed";
+  const v3 = isSealedExport
+    ? await buildSealedV3CardJson({ ...card, assets }, lorebooks, regexScripts, options?.protection)
+    : buildV3CardJson({ ...card, assets }, lorebooks, regexScripts);
+  const packed = buildCharxBytes(v3, files);
+  const copy = new Uint8Array(packed.byteLength);
+  copy.set(packed);
+  const safeName = card.name.replace(/[\\/:*?"<>|]/g, "_") || "character";
+  return {
+    filename: isSealedExport ? `${safeName}_保护卡.charx` : `${safeName}.charx`,
+    blob: new Blob([copy], { type: "application/zip" }),
     isSealed: isSealedExport,
   };
 }

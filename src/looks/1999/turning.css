@@ -1,0 +1,73 @@
+/*
+ * How one page becomes another. Everything lies on the same desk, so the desk
+ * stays; what lay on it is swept off quickly and the new things are put down.
+ */
+:root[data-look="1999"] {
+  & .side .stage-scroll > .page-head:first-child { view-transition-name: heading; }
+  &::view-transition-old(heading), &::view-transition-new(heading) { height: 100%; width: auto; mix-blend-mode: normal; }
+  &::view-transition-group(heading) { animation-duration: 1ms; }
+  &::view-transition-old(heading) { animation: lift-off 110ms var(--leave) both; }
+  &::view-transition-new(heading) { animation: put-down 640ms 90ms var(--lie) both; }
+
+  &::view-transition-old(side), &::view-transition-old(main) { animation: lift-off 120ms var(--leave) both; }
+  &::view-transition-new(side) { animation: put-down 600ms 110ms var(--lie) both; }
+  &::view-transition-new(main) { animation: put-down 640ms 40ms var(--lie) both; }
+  /* One after the other: the tickets of a chat are never printed over its poster, a poster never waits for its picture */
+  &[data-move="open"]::view-transition-new(main) { animation-delay: 100ms; }
+  &[data-move="close"]::view-transition-new(side) { animation: come 170ms 170ms both; }
+
+  /* The photograph on the poster or the stub is the one at the head of the chat: it goes there and comes back */
+  &:is([data-move="open"], [data-move="close"]) .is-narrow .room-face { view-transition-name: print; }
+  &[data-move="open"] .is-narrow :is(.go-on-main:focus .go-on-picture > .avatar, .chat-row > .row-main:focus .row-lead > .avatar) { view-transition-name: print; }
+  &[data-move="close"] .is-narrow .go-on[data-open] .go-on-picture > .avatar { view-transition-name: print; }
+  &::view-transition-group(print) { z-index: 4; animation-duration: 420ms; animation-timing-function: var(--lie); }
+  &[data-move="close"]::view-transition-group(print) { animation-duration: 340ms; }
+  &::view-transition-group(print) { box-shadow: 0 0 0 4px var(--on-paper-lit), var(--fall-2); }
+  &::view-transition-old(print), &::view-transition-new(print) { width: 100%; height: 100%; object-fit: cover; object-position: 50% 24%; mix-blend-mode: normal; }
+  /* The larger of the two prints is on top as long as it can be */
+  &::view-transition-old(print) { animation: lift-off 90ms 150ms both; }
+  &::view-transition-new(print) { animation: come 90ms 150ms both; }
+  &[data-move="close"]::view-transition-old(print) { animation: none; opacity: 0; }
+  &[data-move="close"]::view-transition-new(print) { animation: none; }
+  &::view-transition-old(print):only-child { animation: lift-off 110ms both; }
+  &::view-transition-new(print):only-child { animation: come 200ms 60ms both; }
+  /* What is printed over the photograph stays on the poster: it lies above the print until it has faded */
+  &[data-move="open"] .is-narrow .go-on-main:focus .go-on-title, &[data-move="close"] .is-narrow .go-on[data-open] .go-on-title { view-transition-name: print-words; }
+  &[data-move="open"] .is-narrow .go-on-main:focus .go-on-number { opacity: 0; }
+  &[data-move="open"] .is-narrow .go-on-main:focus .go-on-picture::after { opacity: 0; }
+  &::view-transition-group(print-words) { z-index: 5; }
+  &::view-transition-old(print-words) { animation: lift-off 110ms both; }
+  &::view-transition-new(print-words) { animation: come 200ms 200ms both; }
+  /* The still life and the keys leave with the list, and are back with it */
+  &::view-transition-old(stage):only-child, &::view-transition-old(nav):only-child { display: block; animation: lift-off 170ms both; }
+  &::view-transition-new(stage):only-child, &::view-transition-new(nav):only-child { animation: come 260ms both; }
+
+  /* The drawer runs on its rails and stops with a small shock */
+  &::view-transition-old(bench) { animation: drawer-in 150ms var(--leave) both; }
+  &::view-transition-new(bench) { animation: drawer-out 560ms var(--lie) both; }
+  &[data-move="bench"]::view-transition-old(side), &[data-move="bench"]::view-transition-old(main) { animation: lift-off 90ms both; }
+  &[data-move="bench"]::view-transition-new(side), &[data-move="bench"]::view-transition-new(main) { animation: come 260ms both; }
+  &[data-move="look"] .page-head:first-child { view-transition-name: none !important; }
+
+  /* The copies of a ticket that has been taken: see ticket.ts */
+  & .tickets-taken { position: fixed; z-index: 8; inset: 0; display: block; margin: 0; pointer-events: none; }
+  & .tickets-taken .offer { transition: none; }
+  & .tickets-taken .offer-send:disabled { color: var(--text); }
+  & .tickets-taken .offer-take { visibility: hidden; }
+  & .tickets-taken .is-stub { clip-path: inset(-10px calc(100% - var(--stub)) -10px -10px); transform-origin: var(--stub) 0; }
+  & .tickets-taken .is-stub::after { display: none; }
+  & .tickets-taken .is-ticket { clip-path: inset(-20px 0 -30px var(--stub)); transform-origin: 50% 0; }
+
+  & .unanswered { animation: come 200ms 700ms backwards; }
+
+  /* While a reply is written, its tickets are dealt one by one */
+  & .is-live .offer { animation: deal 520ms var(--lie) backwards; }
+  & .is-live .offer:nth-child(2) { animation-delay: 60ms; }
+  & .is-live .offer:nth-child(n + 3) { animation-delay: 120ms; }
+}
+@keyframes lift-off { to { opacity: 0; } }
+@keyframes come { from { opacity: 0; } }
+@keyframes put-down { from { opacity: 0; transform: translateY(-14px) scale(1.012); } 45% { opacity: 1; } }
+@keyframes drawer-out { from { transform: translateX(100%); } }
+@keyframes drawer-in { to { transform: translateX(100%); } }
+@keyframes deal { from { opacity: 0; transform: translate(26px, -20px) rotate(3.5deg); } 40% { opacity: 1; } }

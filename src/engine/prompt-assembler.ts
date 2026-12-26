@@ -25,7 +25,7 @@ import {
   cardHasCustomHiddenDirector,
   selectActiveWindowMessages,
 } from "./memory-utils";
-import { applyPromptRegexScripts } from "./regex-pipeline";
+import { getRegexedString, REGEX_PLACEMENT } from "./st-regex";
 import { presetSupportsGeminiFlex } from "./provider-catalog";
 
 export interface GroupAssembleContext {
@@ -71,8 +71,10 @@ export interface AssembleInput {
   useCustomRatingDirective?: boolean;
   /** User-authored custom narrative rule text (empty = send no rating block) */
   customRatingDirective?: string;
-  /** Default true: skip prompt-scoped regex rules that rewrite minor terms into adult terms */
-  blockMinorObfuscationRegex?: boolean;
+  /** The last message is an instruction of the app, not part of the story */
+  endsWithInstruction?: boolean;
+  /** That instruction asks to go on with the last reply */
+  isContinue?: boolean;
 }
 
 const HARD_BOUNDARY_RULE = `[NARRATIVE BOUNDARIES & CHARACTER AUTONOMY]
@@ -247,7 +249,8 @@ export function assemblePrompt(input: AssembleInput): AssembledPromptPreview {
     intimacyPacing = "direct",
     useCustomRatingDirective = false,
     customRatingDirective,
-    blockMinorObfuscationRegex = true,
+    endsWithInstruction = false,
+    isContinue = false,
   } = input;
 
   const isRedactingCard = (cardId?: string | null): boolean =>
@@ -300,14 +303,23 @@ export function assemblePrompt(input: AssembleInput): AssembledPromptPreview {
   const memoryBlock = buildMemoryPromptSection(sessionMemory);
 
   // Extract active swipe text from history and apply prompt-scoped regex scripts
-  const historyRecords = activeMessages
-    .filter((m) => !m.excludedFromContext)
-    .map((m) => {
+  const sentMessages = activeMessages.filter((m) => !m.excludedFromContext);
+  // 0 = the last message of the story, -1 = the one being continued.
+  const lastIndex = sentMessages.length - 1 - (endsWithInstruction ? 1 : 0) - (isContinue ? 1 : 0);
+  const historyRecords = sentMessages
+    .map((m, index) => {
       const swipe = m.swipes[m.activeSwipeIndex] || m.swipes[0];
       const raw = swipe?.content || "";
-      const withRegex = applyPromptRegexScripts(raw, regexScripts, {
-        blockMinorObfuscation: blockMinorObfuscationRegex,
-      });
+      const isInstruction = endsWithInstruction && index === sentMessages.length - 1;
+      const withRegex = isInstruction
+        ? raw
+        : getRegexedString(
+            raw,
+            m.role === "user" ? REGEX_PLACEMENT.USER_INPUT : REGEX_PLACEMENT.AI_OUTPUT,
+            regexScripts,
+            runMacro,
+            { isPrompt: true, depth: lastIndex - index }
+          );
       let content = runMacro(withRegex);
       // In Group Chats, prefix speaker name cleanly so the model knows who said each turn
       if (groupContext && m.role === "assistant" && m.speakerName) {
@@ -330,6 +342,18 @@ export function assemblePrompt(input: AssembleInput): AssembledPromptPreview {
     historyTexts: loreScanTexts,
     prevState: lorebookState,
   });
+  // World info goes through the scripts too, once it is known what is sent.
+  for (const hit of loreResult.hits) {
+    const atDepth = hit.entry.position === "at_depth";
+    const content = getRegexedString(
+      hit.entry.content,
+      REGEX_PLACEMENT.WORLD_INFO,
+      regexScripts,
+      atDepth || !preservePrefixCache ? runMacro : runStaticMacro,
+      { isPrompt: true, depth: atDepth ? hit.entry.depth : null }
+    );
+    if (content !== hit.entry.content) hit.entry = { ...hit.entry, content };
+  }
 
   // Prefix Cache Drift Guard:
   // When Prompt Caching is enabled, only CONSTANT (blue-dot) lorebooks sit in the static prefix.

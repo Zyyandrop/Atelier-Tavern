@@ -1,0 +1,36 @@
+/*
+ * The city behind the window (.backdrop) and the thing on its projector (.stage).
+ * The city is one picture that is only moved: a little to the side with each section.
+ */
+:root[data-look="2077"] .backdrop { position: absolute; z-index: 0; inset: 0; overflow: hidden; background: var(--bg); }
+:root[data-look="2077"] .outside { position: absolute; inset: 0; }
+:root[data-look="2077"] .city { position: absolute; top: -28px; left: -28px; width: calc(100% + 56px); height: calc(100% + 56px); translate: var(--pan, 0) 0; transition: translate 520ms var(--ease-out); }
+:root[data-look="2077"] .shell[data-section="chat"] { --pan: 21px; }
+:root[data-look="2077"] .shell[data-section="discover"] { --pan: 7px; }
+:root[data-look="2077"] .shell[data-section="studio"] { --pan: -7px; }
+:root[data-look="2077"] .shell[data-section="settings"] { --pan: -21px; }
+
+:root[data-look="2077"] { --stage: 176px; --thing: 270px; }
+@media (max-width: 1023px) { :root[data-look="2077"] { --stage: 168px; } }
+/* Larger than the room that is kept for it: it stands behind the title and the first pane */
+:root[data-look="2077"] .stage {
+  z-index: 0;
+  height: var(--thing);
+  overflow: visible;
+  transform: translateY(calc(-1 * max(0px, var(--scrolled, 0px))));
+}
+:root[data-look="2077"] .scene { position: absolute; inset: 0; }
+:root[data-look="2077"] .scene-canvas { display: block; width: 100%; height: 100%; }
+
+/* The same city as a still picture: to save energy, and where the device can't draw it */
+:root[data-look="2077"] { --city: url("../media/city-tall-dark.webp"); }
+:root[data-look="2077"][data-theme="light"] { --city: url("../media/city-tall-light.webp"); }
+@media (min-width: 1024px) {
+  :root[data-look="2077"] { --city: url("../media/city-wide-dark.webp"); }
+  :root[data-look="2077"][data-theme="light"] { --city: url("../media/city-wide-light.webp"); }
+}
+:root[data-look="2077"] .outside.is-still, :root[data-look="2077"][data-saving] .backdrop { background: var(--city) 50% 30% / cover no-repeat, var(--bg); }
+/* To save energy there is nothing on the projector either, and the pages stand higher */
+:root[data-look="2077"][data-saving] { --stage: 52px; }
+@media (min-width: 1024px) { :root[data-look="2077"][data-saving] { --stage: 44px; } }
+:root[data-look="2077"][data-saving] .is-narrow[data-section="discover"] { --stage: 24px; }

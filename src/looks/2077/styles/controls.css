@@ -1,0 +1,88 @@
+/* The parts of src/ui, built of the things of matter.css */
+
+/* Keys */
+:where(:root[data-look="2077"]) .btn { position: relative; }
+:root[data-look="2077"] .btn { border-radius: var(--n-cut) 0; font-weight: 650; letter-spacing: 0.01em; }
+:root[data-look="2077"] .btn-large { font-size: 17px; font-weight: 800; }
+:root[data-look="2077"] .btn-primary, :root[data-look="2077"] .btn-primary:active:not(:disabled) { background: var(--n-sign); }
+:root[data-look="2077"] .btn-primary { color: var(--on-primary); font-weight: 800; box-shadow: inset 0 1px 0 var(--n-sign-rim), inset 1px 0 0 rgba(255, 251, 208, 0.7), 0 5px 0 var(--n-sign-lip), 0 14px 18px -6px var(--n-cast); }
+:root[data-look="2077"] .btn-primary:active:not(:disabled) { translate: 0 4px; box-shadow: inset 0 1px 0 var(--n-sign-rim), 0 1px 0 var(--n-sign-lip); }
+:root[data-look="2077"] .btn-danger { background: var(--danger); color: var(--on-danger); }
+:root[data-look="2077"] .btn:disabled { opacity: 1; color: var(--muted); }
+:root[data-look="2077"] .btn-primary:disabled { background: var(--n-key); color: var(--muted); box-shadow: var(--n-bevel), 0 5px 0 var(--n-sign-lip); }
+:root[data-look="2077"] .btn-plain { padding-inline: 10px; }
+:root[data-look="2077"] .btn-plain:active:not(:disabled) { transform: none; background: var(--accent-soft); }
+:root[data-look="2077"] .icon-btn { border-radius: var(--n-cut) 0; }
+:root[data-look="2077"] .icon-btn:active:not(:disabled) { transform: none; color: var(--accent); }
+:root[data-look="2077"] .icon-btn[aria-pressed="true"] { background: var(--n-key-down); box-shadow: var(--n-dent), inset 0 -3px 0 var(--accent); color: var(--accent); }
+@media (hover: hover) {
+  :root[data-look="2077"] .btn-quiet:hover:not(:disabled) { background: var(--n-key); color: var(--accent); }
+  :root[data-look="2077"] .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+  :root[data-look="2077"] .page-actions .icon-btn:hover:not(:disabled) { background: var(--n-key); color: var(--accent); }
+}
+:root[data-look="2077"] .spinner { corner-shape: round; }
+
+/* Slots. Light comes on along the lower edge */
+:root[data-look="2077"] .field-label { font-size: 13px; font-weight: 650; }
+:root[data-look="2077"] .field-error { padding-left: 9px; border-left: 3px solid var(--danger); }
+:root[data-look="2077"] :is(.input, .select select) { border-radius: 0 0 var(--n-cut) 0; transition: box-shadow var(--fast); }
+:root[data-look="2077"] :is(.input, .select select):focus { outline: none; box-shadow: var(--n-dent), inset 0 -3px 0 var(--accent), inset 0 -20px 20px -18px var(--accent-border); }
+:root[data-look="2077"] .input[aria-invalid="true"] { box-shadow: var(--n-dent), inset 0 -3px 0 var(--danger); }
+:root[data-look="2077"] .select::after { border-color: var(--accent); }
+
+/* A breaker: the handle is metal, and there is light where it has left */
+:root[data-look="2077"] .switch { width: 50px; height: 28px; border-radius: 0; transition: none; --n-notch: linear-gradient(90deg, transparent 8px, rgba(0, 0, 0, 0.55) 8px 9px, rgba(255, 255, 255, 0.2) 9px 10px, transparent 10px 12px, rgba(0, 0, 0, 0.55) 12px 13px, rgba(255, 255, 255, 0.2) 13px 14px, transparent 14px); }
+:root[data-look="2077"] .switch::before { inset: 3px auto 6px 3px; width: 22px; border-radius: 5px 0; background: var(--n-notch), var(--n-key); box-shadow: inset 0 1px 0 var(--n-rim), 0 3px 0 var(--n-lip); transition: translate 180ms var(--spring); }
+:root[data-look="2077"] .switch:checked { background: linear-gradient(90deg, var(--accent) 0 16px, var(--accent-border) 22px, transparent 40px) var(--n-slot); }
+:root[data-look="2077"] .switch:checked::before { translate: 22px 0; background: var(--n-notch), var(--n-key); }
+
+:root[data-look="2077"] :is(.checkbox, .radio) { width: 22px; height: 22px; border: 0; background: var(--n-slot); box-shadow: inset 0 0 0 1.5px var(--border-strong), var(--n-dent); }
+:root[data-look="2077"] .checkbox { border-radius: 0 0 var(--n-cut-s) 0; }
+:root[data-look="2077"] .checkbox:checked { background: var(--accent); box-shadow: var(--n-glow); }
+:root[data-look="2077"] .radio { border-radius: var(--n-cut-s) 0; }
+:root[data-look="2077"] .radio::before { width: 12px; height: 12px; border-radius: 3px 0; box-shadow: var(--n-glow); }
+
+/* One of several: a row of slots, and the picked one is a key that has light at its side */
+:root[data-look="2077"] .choices { gap: 9px; }
+:root[data-look="2077"] :is(.choice, .service) { align-items: center; gap: 13px; min-height: 58px; padding: 10px 14px 12px 13px; border: 0; border-radius: 0 0 var(--n-cut) 0; background: var(--n-slot); box-shadow: var(--n-dent); }
+:root[data-look="2077"] .services { display: grid; gap: 9px; }
+:root[data-look="2077"] :is(.choice-label, .service-name) { font: 750 19px/1.3 var(--font-title); }
+:root[data-look="2077"] :is(.choice, .service):has(:checked) { background: linear-gradient(90deg, var(--n-lit), transparent 46%), var(--n-key); box-shadow: var(--n-bevel), inset 4px 0 0 var(--accent), 0 4px 0 var(--n-lip), 0 9px 12px -5px var(--n-cast); }
+:root[data-look="2077"] :is(.choice, .service):has(:checked) .field-help { color: var(--text); }
+
+/* What is off is dimmer, yet it can be read: it says how to get it going */
+:root[data-look="2077"] .is-disabled { opacity: 0.74; }
+
+:root[data-look="2077"] .segmented { padding: 4px; border-radius: 0; }
+:root[data-look="2077"] .segmented-mark { inset: 4px auto 7px 4px; width: calc((100% - 8px) / var(--count)); border-radius: var(--n-cut) 0; background: var(--n-key); box-shadow: var(--n-bevel), inset 0 -3px 0 var(--accent), 0 3px 0 var(--n-lip); transition: translate 220ms var(--spring); }
+:root[data-look="2077"] .segmented-item { padding-bottom: 3px; }
+:root[data-look="2077"] .segmented-item[aria-checked="true"] { color: var(--text); font-weight: 750; }
+
+:root[data-look="2077"] .slider::-webkit-slider-runnable-track { height: 8px; border-radius: 0; background: linear-gradient(to right, var(--accent) calc(var(--share) * 100%), var(--n-slot) 0); box-shadow: var(--n-dent); }
+:root[data-look="2077"] .slider::-webkit-slider-thumb { width: 16px; height: 26px; margin-top: -10px; border-radius: 5px 0; background: linear-gradient(180deg, transparent 11px, var(--accent) 11px 13px, transparent 13px), var(--n-key); box-shadow: inset 0 1px 0 var(--n-rim), 0 3px 0 var(--n-lip); }
+:root[data-look="2077"] .slider::-moz-range-track { height: 8px; border-radius: 0; }
+:root[data-look="2077"] .slider::-moz-range-thumb { width: 16px; height: 26px; border-radius: 0; background: var(--n-key); box-shadow: 0 3px 0 var(--n-lip); }
+:root[data-look="2077"] .slider-value { font-size: 17px; color: var(--accent); }
+
+/* A row of contacts in one slot */
+:root[data-look="2077"] .tabs { gap: 0; padding: 4px 4px 7px; }
+:root[data-look="2077"] .tab { border-radius: var(--n-cut) 0; font-weight: 600; }
+:root[data-look="2077"] .tab[aria-selected="true"] { background: var(--n-key); box-shadow: var(--n-bevel), inset 0 -3px 0 var(--accent), 0 3px 0 var(--n-lip); color: var(--text); font-weight: 750; }
+:root[data-look="2077"] .tab::after { display: none; }
+:root[data-look="2077"] .tab-count { font-size: 14px; color: var(--accent); }
+
+/* Type: titles are large, what is read is calm */
+:root[data-look="2077"] :is(.page-title, .sheet-title, .section-title, .empty-title) { letter-spacing: -0.01em; }
+:root[data-look="2077"] .section-title { font-size: 21px; line-height: 1.25; }
+:root[data-look="2077"] :is(.sheet-title, .empty-title) { font-size: 24px; }
+:root[data-look="2077"] .row.is-current { background: none; }
+:root[data-look="2077"] .row-title { font-weight: 650; }
+:root[data-look="2077"] .row-meta { font-size: 14px; }
+:root[data-look="2077"] .sortable[data-dragged] { background: var(--n-key); box-shadow: 0 18px 24px -8px var(--n-cast), inset 0 1px 0 var(--n-rim); }
+:root[data-look="2077"] .disclosure-arrow { color: var(--accent); }
+:root[data-look="2077"] .disclosure-title { font-weight: 650; }
+:root[data-look="2077"] .tag-remove:focus-visible { outline-offset: -2px; }
+:root[data-look="2077"] .note { border-radius: 0 0 var(--n-cut) 0; background: var(--surface-2); box-shadow: inset 4px 0 0 currentColor; }
+:root[data-look="2077"] .note-info { box-shadow: inset 4px 0 0 var(--accent); }
+:root[data-look="2077"] .avatar { border-radius: 0 0 calc(var(--size, 40px) * 0.24) 0; }
+:root[data-look="2077"] .empty-icon { display: grid; place-content: center; width: 72px; height: 72px; margin-bottom: 10px; border-radius: 16px 0; color: var(--accent); }

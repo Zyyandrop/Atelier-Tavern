@@ -1,0 +1,201 @@
+/*
+ * The colours and measures of the look, by night and by day.
+ *
+ * Matter: metal (--n-metal, --n-key) and smoked glass (--n-glass). It has thickness (--n-lip) and
+ * edges. There is one light: it comes from above at the left. So the upper and the left edge are
+ * lit (--n-bevel), the others lie in the dark, and what stands up throws its shadow down.
+ * Light: cyan, what the machine shows. Yellow is solid, and the thing to do next. Red is danger.
+ */
+@font-face { font-family: "N77Cut"; font-weight: 400 599; font-display: swap; src: url("../fonts/N77Cut-500.ttf") format("truetype"); }
+@font-face { font-family: "N77Cut"; font-weight: 600 900; font-display: swap; src: url("../fonts/N77Cut-700.ttf") format("truetype"); }
+
+:root[data-look="2077"] {
+  --font-title: "N77Cut", "PingFang SC", "Noto Sans SC", "Source Han Sans SC", "Microsoft YaHei UI", "Microsoft YaHei", "Segoe UI", sans-serif;
+  --font-figure: "N77Cut", var(--font-ui);
+  --font-prose: var(--font-ui);
+  --title-weight: 800;
+
+  --radius-s: 0px;
+  --radius: 0px;
+  --radius-l: 0px;
+  --radius-pill: 0px;
+  /* The cuts. Browsers without corner-shape show square corners, never round ones */
+  --n-cut-s: 0px;
+  --n-cut: 0px;
+  --n-cut-l: 0px;
+
+  /* Quick start, hard stop, one small step too far */
+  --fast: 90ms;
+  --move: 200ms;
+  --slow: 300ms;
+  --sheet-in: 440ms;
+  --sheet-out: 240ms;
+  --ease-out: cubic-bezier(0.16, 0.9, 0.24, 1);
+  --ease-in: cubic-bezier(0.6, 0, 0.9, 0.5);
+  --spring: cubic-bezier(0.2, 1.25, 0.35, 1);
+
+  --rail: 84px;
+  --list: 316px;
+  --nav-bar: 66px;
+
+  /* One light for flat things too: a plate is dark at its far end. Empty until the settings ask for it */
+  /* Real light on metal: a narrow band where the lamp lies on the brushed face, neon from below, and the far side in the dark */
+  --n-shade: linear-gradient(101deg, transparent 9%, rgb(214 240 246 / calc(var(--real-light, 0) * 0.17)) 15%, rgb(214 240 246 / calc(var(--real-light, 0) * 0.05)) 19%, transparent 27%),
+    radial-gradient(56% 46% at 34% 112%, rgb(64 214 226 / calc(var(--real-light, 0) * 0.13)), transparent 72%),
+    linear-gradient(104deg, transparent 18%, rgb(0 2 4 / calc(var(--real-light, 0) * 0.56)));
+  --n-shade-sign: linear-gradient(108deg, transparent 7%, rgb(255 255 236 / calc(var(--real-light, 0) * 0.5)) 12%, rgb(255 255 236 / calc(var(--real-light, 0) * 0.12)) 14.5%, transparent 21%),
+    linear-gradient(112deg, transparent 20%, rgb(52 36 0 / calc(var(--real-light, 0) * 0.42)));
+  --n-shade-glass: radial-gradient(120% 90% at 12% 0, transparent 26%, rgb(0 2 4 / calc(var(--real-light, 0) * 0.5)));
+  /* Metal is brushed along its length. One hardly sees it, and misses it when it is gone */
+  --n-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='160'%3E%3Cfilter id='g' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .85' numOctaves='2' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .9 -.2'/%3E%3C/filter%3E%3Crect width='320' height='160' filter='url(%23g)' opacity='.11'/%3E%3C/svg%3E");
+}
+
+/*
+ * Words and light on what is dark. By night that is everything. By day it is the frame that holds the rest,
+ * and what shows something: a screen is dark at noon too, or it is no screen.
+ */
+:root[data-look="2077"][data-theme="dark"],
+:root[data-look="2077"][data-theme="light"] :where(.nav, .composer, .is-wide .discover-line, .room-head, .page-bar, .bench-head, .sheet-head, .sheet-foot, .studio-foot, .welcome-foot, .regex-presets, .turn-player :is(.prose, .turn-more), .settings-group:nth-child(-n + 2) .settings-group-button),
+:root[data-look="2077"][data-theme="light"] :where(.autopilot, .toast, .empty-icon, .menu-item.is-reading, .discover-card-head .discover-facts, .composer-box, .studio-picture, .step-number, .studio-parts .row-meta, .regex-what, .step:last-child:not(.is-open) .step-value, .spent, .mem-state, .lore-now, .regex-fields > .field:is(:nth-child(2), :nth-child(3)) .input, .regex-facts code, .cost-total, .cost-total + .facts),
+:root[data-look="2077"][data-theme="light"] .studio-parts .row-main::before,
+:root[data-look="2077"][data-theme="light"] .fragment::part(box) {
+  --surface-2: #1a2227;
+  --surface-3: #26313a;
+  --border: rgba(170, 206, 216, 0.14);
+  --border-strong: rgba(170, 210, 220, 0.32);
+  --text: #eff4f5;
+  --text-2: #c6d0d4;
+  --muted: #98a6ad;
+  --accent: #56e4ee;
+  --accent-hover: #94f1f7;
+  --accent-soft: rgba(86, 228, 238, 0.13);
+  --accent-border: rgba(86, 228, 238, 0.46);
+  --n-lit: rgba(86, 228, 238, 0.3);
+  --on-accent: #04181b;
+  --success: #6fdcaa;
+  --warn: #ffb25e;
+  --danger: #ff6a62;
+  --on-danger: #1c0504;
+  --n-key-down: linear-gradient(180deg, #0f1417, #1a2227);
+  --n-read: #070e11;
+}
+
+:root[data-look="2077"][data-theme="dark"] {
+  --bg: #080c0f;
+  --surface: #11171b;
+  --primary: #fbe122;
+  --primary-hover: #ffec5c;
+  --on-primary: #12110a;
+  --scrim: rgba(2, 4, 6, 0.62);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.5);
+  --shadow-md: 0 12px 30px -10px rgba(0, 0, 0, 0.85);
+  --shadow-lg: 0 24px 60px -16px rgba(0, 0, 0, 0.95);
+  --bar-top: #080c0f;
+  --bar-bottom: #161c21;
+
+  --n-frame: var(--n-metal);
+  --n-metal: radial-gradient(90% 220% at 0 0, rgba(176, 216, 226, 0.17), transparent 70%), var(--n-shade), var(--n-grain), linear-gradient(180deg, #2b343a, #1d2429 42%, #151b1f);
+  --n-key: radial-gradient(110% 180% at 0 0, rgba(196, 230, 238, 0.2), transparent 64%), var(--n-shade), var(--n-grain), linear-gradient(180deg, #3e4a52, #2e393f 48%, #252e34);
+  --n-glass: rgba(7, 11, 14, 0.9);
+  /* Behind the glass of a sheet, where the city can't be */
+  --n-pane: radial-gradient(70% 46% at 84% 100%, rgba(255, 150, 60, 0.5), transparent), radial-gradient(90% 40% at 10% 0, rgba(86, 228, 238, 0.42), transparent), #1b262c;
+  --n-sheen: var(--n-shade-glass), linear-gradient(118deg, rgba(190, 232, 240, 0.075), rgba(190, 232, 240, 0.02) 26%, transparent 26.1%);
+  --n-fade: rgba(5, 8, 10, 0.96);
+  --n-slot: rgba(1, 4, 6, 0.66);
+  --n-rim: rgba(226, 244, 248, 0.5);
+  --n-bevel: inset 0 1px 0 rgba(226, 244, 248, 0.46), inset 1px 0 0 rgba(226, 244, 248, 0.2), inset -1px 0 0 rgba(0, 0, 0, 0.45), inset 0 -1px 0 rgba(0, 0, 0, 0.6);
+  --n-seam: linear-gradient(90deg, rgba(0, 0, 0, 0.75), rgba(0, 0, 0, 0.75) 1px, rgba(226, 244, 248, 0.16) 1px 2px);
+  --n-lip: #04070a;
+  --n-cast: rgba(0, 0, 0, 0.78);
+  --n-dent: inset 0 1px 0 rgba(0, 0, 0, 0.9), inset 1px 0 0 rgba(0, 0, 0, 0.6), inset 0 7px 12px rgba(0, 0, 0, 0.5), inset -1px 0 0 rgba(226, 244, 248, 0.12), inset 0 -1px 0 rgba(226, 244, 248, 0.26);
+  --n-edge: inset 0 1px 0 rgba(206, 238, 244, 0.38), inset 1px 0 0 rgba(206, 238, 244, 0.16), inset -1px 0 0 rgba(0, 0, 0, 0.5);
+  --n-screw: linear-gradient(135deg, transparent 6px, #05080a 6px 7.2px, transparent 7.2px) 50% / 13px 13px no-repeat, radial-gradient(circle at 36% 30%, #8d9aa1, #46525a 52%, #2a343a 86%, transparent 90%) 50% / 11px 11px no-repeat, radial-gradient(circle, #05080a 92%, transparent) 50% / 13px 13px no-repeat;
+  --n-beam: #d3fcff;
+  --n-glow: 0 0 12px rgba(86, 228, 238, 0.5);
+  --n-sign: var(--n-shade-sign), radial-gradient(90% 200% at 0 0, rgba(255, 252, 214, 0.55), transparent 62%), linear-gradient(180deg, #fbe122, #f1d30f);
+  --n-sign-lip: #8f7c02;
+  --n-sign-rim: #fffbd0;
+}
+
+/* And on what is pale: by day the panes, and the keys on the dark frame */
+:root[data-look="2077"][data-theme="light"],
+:root[data-look="2077"][data-theme="light"] :where(.nav-item, .turn-player .turn-who, :not(.is-empty) > .studio-picture-label, .is-wide .settings-bar),
+:root[data-look="2077"][data-theme="light"] :where(.composer, .room-head, .page-bar, .bench-head, .sheet-head, .sheet-foot, .studio-foot, .regex-presets, .autopilot, .toast, .mem-state) :where(.btn:not(.btn-plain), .regex-buttons),
+:root[data-look="2077"][data-theme="light"] .discover-sheet .sheet-head {
+  --surface-2: #e0e4e3;
+  --surface-3: #c3cac9;
+  --border: rgba(22, 40, 48, 0.18);
+  --border-strong: rgba(22, 40, 48, 0.42);
+  --text: #0c1215;
+  --text-2: #2c3a41;
+  --muted: #3f4c53;
+  --accent: #005c69;
+  --accent-hover: #004550;
+  --accent-soft: rgba(0, 120, 137, 0.13);
+  --accent-border: rgba(0, 92, 105, 0.52);
+  --n-lit: rgba(0, 92, 105, 0.42);
+  --on-accent: #f2fbfc;
+  --success: #1a5c3e;
+  --warn: #754500;
+  --danger: #a81c17;
+  --on-danger: #fff5f4;
+  --n-key-down: linear-gradient(180deg, #a9b4b6, #bfc8ca);
+  --n-slot: #d8ddda;
+  --n-read: #f7f8f5;
+  --n-dent: inset 0 1px 0 rgba(40, 60, 68, 0.6), inset 1px 0 0 rgba(40, 60, 68, 0.36), inset 0 6px 10px rgba(40, 60, 68, 0.13), inset -1px 0 0 rgba(40, 60, 68, 0.14), inset 0 -1px 0 rgba(40, 60, 68, 0.2);
+  --n-bevel: inset 0 1px 0 #ffffff, inset 1px 0 0 rgba(255, 255, 255, 0.8), inset -1px 0 0 rgba(50, 70, 78, 0.24), inset 0 -1px 0 rgba(50, 70, 78, 0.3);
+  --n-lip: #5d6c72;
+}
+
+:root[data-look="2077"][data-theme="light"] {
+  --n-shade: linear-gradient(101deg, transparent 9%, rgb(255 253 246 / calc(var(--real-light, 0) * 0.6)) 15%, transparent 26%),
+    linear-gradient(104deg, transparent 24%, rgb(30 44 52 / calc(var(--real-light, 0) * 0.2)));
+  --n-shade-glass: radial-gradient(120% 90% at 12% 0, transparent 30%, rgb(30 44 52 / calc(var(--real-light, 0) * 0.17)));
+  --bg: #dfe3e2;
+  --surface: #f0f2f1;
+  --primary: #ffdc14;
+  --primary-hover: #ffe64f;
+  --on-primary: #12110a;
+  --scrim: rgba(40, 52, 58, 0.5);
+  --shadow-sm: 0 1px 2px rgba(18, 32, 38, 0.18);
+  --shadow-md: 0 12px 26px -12px rgba(18, 32, 38, 0.42);
+  --shadow-lg: 0 24px 54px -18px rgba(18, 32, 38, 0.5);
+  --bar-top: #dfe3e2;
+  --bar-bottom: #384248;
+
+  /* The frame is dark metal in the sun: it holds the pale panes together */
+  --n-frame: radial-gradient(90% 220% at 0 0, rgba(255, 232, 196, 0.13), transparent 62%), linear-gradient(101deg, transparent 9%, rgb(255 244 222 / calc(var(--real-light, 0) * 0.2)) 15%, transparent 26%), linear-gradient(104deg, transparent 18%, rgb(10 18 22 / calc(var(--real-light, 0) * 0.34))), var(--n-grain), linear-gradient(180deg, #56636b, #48545b 42%, #384248);
+  --n-metal: radial-gradient(90% 220% at 0 0, rgba(255, 255, 255, 0.8), transparent 70%), var(--n-shade), var(--n-grain), linear-gradient(180deg, #e9eceb, #d9dedd 42%, #c9cfcf);
+  --n-key: radial-gradient(110% 180% at 0 0, #ffffff, transparent 64%), var(--n-shade), var(--n-grain), linear-gradient(180deg, #ffffff, #f8f9f9 48%, #eceeee);
+  --n-glass: rgba(236, 238, 234, 0.95);
+  --n-pane: radial-gradient(90% 40% at 10% 0, #fff6e6, transparent), #cfd4d1;
+  --n-sheen: var(--n-shade-glass), linear-gradient(118deg, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0.16) 26%, transparent 26.1%);
+  --n-fade: rgba(232, 235, 231, 0.98);
+  --n-rim: #ffffff;
+  --n-seam: linear-gradient(90deg, rgba(50, 70, 78, 0.45), rgba(50, 70, 78, 0.45) 1px, #ffffff 1px 2px);
+  --n-cast: rgba(28, 46, 54, 0.46);
+  --n-edge: inset 0 1px 0 #ffffff, inset 1px 0 0 rgba(255, 255, 255, 0.8), inset -1px 0 0 rgba(50, 70, 78, 0.2);
+  --n-screw: linear-gradient(135deg, transparent 6px, #56646a 6px 7.2px, transparent 7.2px) 50% / 13px 13px no-repeat, radial-gradient(circle at 36% 30%, #ffffff, #c3cbcc 52%, #98a5a8 86%, transparent 90%) 50% / 11px 11px no-repeat, radial-gradient(circle, #7b888c 92%, transparent) 50% / 13px 13px no-repeat;
+  --n-beam: #00798a;
+  --n-glow: 0 0 0 transparent;
+  --n-sign: var(--n-shade-sign), radial-gradient(90% 200% at 0 0, rgba(255, 252, 220, 0.7), transparent 62%), linear-gradient(180deg, #ffdc14, #f6cd00);
+  --n-sign-lip: #8a7300;
+  --n-sign-rim: #fffbd0;
+}
+
+/* The frame in the sun: brighter words than by night, its own thickness, and hollows that nothing shines through */
+:root[data-look="2077"][data-theme="light"] :where(.nav, .composer, .is-wide .discover-line, .room-head, .page-bar, .bench-head, .sheet-head, .sheet-foot, .studio-foot, .welcome-foot, .regex-presets, .turn-player .prose, .settings-group:nth-child(-n + 2) .settings-group-button, .composer-box, .step-number),
+:root[data-look="2077"][data-theme="light"] .studio-parts .row-main::before {
+  --text-2: #e4eaeb;
+  --muted: #d6dee0;
+  --n-slot: #0d1619;
+  --n-dent: inset 0 1px 0 #000000, inset 0 8px 12px rgba(0, 0, 0, 0.55), inset 0 -1px 0 rgba(255, 255, 255, 0.36);
+  --n-bevel: inset 0 1px 0 rgba(255, 244, 226, 0.66), inset 1px 0 0 rgba(255, 244, 226, 0.24), inset -1px 0 0 rgba(0, 0, 0, 0.35), inset 0 -1px 0 rgba(0, 0, 0, 0.4);
+  --n-lip: #20282c;
+  color: var(--text);
+}
+
+@supports (corner-shape: bevel) {
+  :root[data-look="2077"] { --radius-s: 4px; --radius: 7px; --radius-l: 14px; --n-cut-s: 6px; --n-cut: 10px; --n-cut-l: 22px; }
+  :root[data-look="2077"] *, :root[data-look="2077"] *::before, :root[data-look="2077"] *::after { corner-shape: bevel; }
+}

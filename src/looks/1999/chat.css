@@ -1,0 +1,268 @@
+/* A page under a lamp, notes handed over the desk, tickets to choose from, the blotter. */
+:root[data-look="1999"] {
+  & .room { background: none; }
+  & .room-head { border-bottom: 0; background: linear-gradient(var(--bar-top), transparent); }
+  & .is-wide .room-head { background: radial-gradient(56% 100% at 50% 0, var(--bar-top) 50%, transparent); }
+  & .room-head::after { content: ""; position: absolute; inset: auto 14px 0; height: 1px; background: var(--rule); }
+  & .room-title h1 { font: 600 25px/1.2 var(--font-poster); text-shadow: var(--stem); }
+  & .room-title p { font-size: 13px; letter-spacing: 0.08em; color: var(--text-2); }
+  & .room-face { rotate: -2deg; --size: 40px !important; }
+
+  & .thread { background: radial-gradient(74% 420px at 50% 0, var(--lamp), transparent); }
+  & .thread-inner { padding-top: 34px; }
+  & .prose { line-height: 1.95; }
+  & .turn-reply .prose { color: var(--text); }
+  /* A reply begins with a raised letter */
+  & .turn-reply:not(.is-following) .prose > p:first-child:not([data-begins])::first-letter { font: 600 2.35em/1 var(--font-poster); text-shadow: var(--stem); color: var(--initial); padding-right: 0.05em; }
+  & .prose h4 { font: 600 1.5em/1.35 var(--font-poster); text-shadow: var(--stem); }
+  & .prose blockquote { padding-left: 1.1em; border-left: 1px solid var(--gilt); }
+  & .prose img { padding: 6px 6px 10px; border-radius: 0; background: var(--sheet-of-paper); box-shadow: var(--fall-2), var(--edge); }
+  & .prose code, & .prose pre { background: var(--accent-soft); }
+  & .prose > .scene-break, & .prose > .scene-break + * { margin-top: 1.7em; }
+  & .scene-break { height: 16px; background: linear-gradient(90deg, transparent 4%, var(--border-strong) 14% 40%, transparent 40% 41.5%, var(--border-strong) 41.5% 44%, transparent 44% 56%, var(--border-strong) 56% 58.5%, transparent 58.5% 60%, var(--border-strong) 60% 86%, transparent 96%) 0 50% / 100% 1px no-repeat; }
+  & .scene-break::before { content: ""; display: block; width: 14px; height: 16px; margin: 0 auto; background: var(--gilt); clip-path: var(--star); }
+  & .prose[data-live] > p:last-child::after { background: var(--rust-lit); }
+
+  /* Who speaks: a photograph, and the small sign beside it */
+  & .turn-reply > .turn-name { min-height: 62px; margin-bottom: 14px; }
+  & .turn-reply > .turn-name .turn-who { gap: 0; min-height: 62px; }
+  & .turn-reply .turn-who .avatar { --size: 48px !important; height: 58px; position: static; z-index: 1; font-size: 22px; rotate: -2.2deg; }
+  & .turn-reply .turn-who .avatar img { height: 100%; }
+  & .turn-reply .turn-who > span:last-child { align-self: flex-end; margin: 0 0 4px -4px; padding: 2px 12px 3px 13px; background: var(--grain-ink), var(--paper); box-shadow: 0 0 0 0.5px rgba(104, 72, 34, 0.45); color: var(--ink); font: 600 15px/1.4 var(--font-ui); letter-spacing: 0.1em; }
+  & .turn-mark { color: var(--muted); }
+  & .turn.is-following { margin-top: -6px; }
+  & .turn-reply.is-following > .turn-name { min-height: 0; height: 26px; margin-bottom: 0; }
+
+  /*
+   * What the player says is a note, written by hand, torn off a pad and handed over. It has the width, the letters and
+   * the text position of a ticket without its stub, because a ticket that is taken becomes it: see ticket.ts
+   */
+  & .thread, & .tickets-taken { --stub: 48px; --by-hand: 400 calc(var(--prose-size, 17px) * 1.02)/1.75 var(--font-wenkai); }
+  & .turn-player { padding: 6px 0 0 var(--stub); }
+  /* Its tools come when the answer is there, not under the face of who speaks next */
+  & .turn-player:has(+ .is-live) .turn-dock > * { visibility: hidden; }
+  & .turn-player .turn-name { min-height: 34px; justify-content: flex-end; padding-right: 6px; letter-spacing: 0.08em; color: var(--muted); }
+  & .turn-player .turn-who { min-height: 34px; }
+  & .turn-player .turn-more { margin-left: 0; }
+  & .turn-player .turn-body { position: relative; isolation: isolate; width: 100%; padding: 15px 40px 46px 18px; border-left: 0; }
+  & .turn-player .turn-body:has(.turn-editor) { padding-right: 18px; }
+  & .turn-player .turn-body::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background: var(--sheet-of-note);
+    box-shadow: var(--edge-cut);
+    -webkit-mask: radial-gradient(circle at 0 50%, var(--punch)) 0 0 / 100% 9px repeat-y, radial-gradient(circle at 0 0, transparent 6px, #000 6.6px) 0 0 / 100% calc(100% - 11px) no-repeat, var(--torn) 0 100% / 420px 12px repeat-x;
+    mask: radial-gradient(circle at 0 50%, var(--punch)) 0 0 / 100% 9px repeat-y, radial-gradient(circle at 0 0, transparent 6px, #000 6.6px) 0 0 / 100% calc(100% - 11px) no-repeat, var(--torn) 0 100% / 420px 12px repeat-x;
+    -webkit-mask-composite: source-in, source-over;
+    mask-composite: intersect, add;
+    rotate: -0.8deg;
+  }
+  & .turn-player:nth-child(4n + 1) .turn-body::before { rotate: 0.8deg; }
+  & .turn-player .prose::after { content: ""; position: absolute; right: 13px; bottom: 11px; width: 31px; height: 31px; background: url("./media/wax-mark.svg") 0 0 / contain no-repeat; }
+  & .turn-player .turn-body::after { content: ""; position: absolute; z-index: -2; inset: 8px 8px 16px; box-shadow: var(--fall-2); }
+  & .turn-player .prose { font: var(--by-hand); color: var(--ink); }
+  & .turn-player .prose em { color: inherit; }
+  & .turn-editor-foot { background: linear-gradient(transparent, var(--surface) 34%); }
+
+  & .turn-dock { min-height: 40px; padding-bottom: 8px; }
+  & .tool { border-radius: 0; letter-spacing: 0.04em; }
+  & .turn-tools.is-floating { border-radius: 0; background: var(--sheet-of-stock); box-shadow: var(--shadow-md), 0 0 0 1px var(--border); }
+  & .turn-extra .disclosure-title { color: var(--text-2); }
+
+  /* A telegram: strips of paper with typed words. For plain frames that scripts draw */
+  & .fragment::part(box) {
+    position: relative;
+    padding: 28px 16px 12px !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    opacity: 1 !important;
+    background:
+      linear-gradient(rgba(60, 45, 25, 0.4), rgba(60, 45, 25, 0.4)) 16px 25px / calc(100% - 32px) 1px no-repeat,
+      /* folded once, near its end: the light lies on the side that turns to it */
+      linear-gradient(90deg, transparent calc(80% - 30px), rgba(96, 66, 30, 0.1) calc(80% - 1px), rgba(96, 66, 30, 0.16) 80%, rgba(255, 253, 245, 0.5) calc(80% + 1px), rgba(255, 253, 245, 0.24) calc(80% + 3px), transparent calc(80% + 40px)),
+      /* the yellow stock of the telegraph office */
+      var(--grain-ink), var(--fibres), linear-gradient(168deg, #f0e2bd, #e8d7ab 60%, #dcc795);
+    box-shadow: var(--edge-cut);
+    /* Torn off a roll: the holes are cut, so the shadow comes from the frame around it */
+    -webkit-mask: radial-gradient(circle at 0 50%, var(--punch)) 0 0 / 51% 10px repeat-y, radial-gradient(circle at 100% 50%, var(--punch)) 100% 0 / 51% 10px repeat-y;
+    mask: radial-gradient(circle at 0 50%, var(--punch)) 0 0 / 51% 10px repeat-y, radial-gradient(circle at 100% 50%, var(--punch)) 100% 0 / 51% 10px repeat-y;
+    color: var(--ink);
+    font: 600 14px/1.75 var(--font-typed) !important;
+    letter-spacing: 0.02em;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+  & .fragment::part(box)::before { content: "TELEGRAM"; position: absolute; top: 7px; left: 16px; font: 12px/1.2 var(--font-poster); letter-spacing: 0.4em; color: var(--ink-rust); }
+  & .turn-reply .fragment { padding: 2px 0 6px; filter: drop-shadow(1px 2px 2px var(--cast)); }
+
+  /* Admission tickets */
+  & .offers { gap: 11px; margin: 24px 0 8px; border: 0; }
+  & .offer { position: relative; isolation: isolate; border: 0; transition: transform 150ms var(--lie); }
+  & .offer::before, & .offer-mark {
+    --notch: transparent 6px, #000 6.6px;
+  }
+  & .offer::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0 0 0 var(--stub);
+    background: var(--sheet-of-note);
+    box-shadow: var(--edge-cut);
+    -webkit-mask: radial-gradient(circle at 0 50%, var(--punch)) 0 0 / 100% 9px repeat-y, radial-gradient(circle at 0 0, var(--notch)) 0 0 / 100% 51% no-repeat, radial-gradient(circle at 0 100%, var(--notch)) 0 100% / 100% 51% no-repeat;
+    mask: radial-gradient(circle at 0 50%, var(--punch)) 0 0 / 100% 9px repeat-y, radial-gradient(circle at 0 0, var(--notch)) 0 0 / 100% 51% no-repeat, radial-gradient(circle at 0 100%, var(--notch)) 0 100% / 100% 51% no-repeat;
+    -webkit-mask-composite: source-in, source-over;
+    mask-composite: intersect, add;
+  }
+  /* No two sheets of paper are alike: each ticket is cut from another place of it */
+  & .offer:nth-child(3n + 2)::before { background-position: 0 0, 90px 40px, -170px 210px, 61px 37px, -140px 88px, 0 0, 0 0, 0 0; }
+  & .offer:nth-child(3n)::before { background-position: 0 0, -70px 130px, 60px -330px, -47px 90px, 75px -120px, 0 0, 0 0, 0 0; }
+  & .offer::after { content: ""; position: absolute; z-index: -2; inset: 8px 5px 5px; box-shadow: var(--fall-2); }
+  & .offer-send { align-items: center; gap: 0; min-height: 60px; padding: 0; color: var(--text); font: var(--by-hand); letter-spacing: 0.012em; }
+  /* The holes are cut into both parts: when the stub is torn, each part keeps its half */
+  & .offer-mark {
+    box-shadow: var(--edge-cut);
+    position: relative;
+    display: grid;
+    place-content: center;
+    align-self: stretch;
+    width: var(--stub);
+    background:
+      radial-gradient(circle at 50% 50%, var(--middle, var(--paper)) 14px, transparent 26px),
+      var(--turned, var(--turned-ink)) 0 50% / 48px 48px repeat-y,
+      var(--sheet-of-note);
+    -webkit-mask: radial-gradient(circle at 100% 50%, var(--punch)) 0 0 / 100% 9px repeat-y, radial-gradient(circle at 100% 0, var(--notch)) 0 0 / 100% 51% no-repeat, radial-gradient(circle at 100% 100%, var(--notch)) 0 100% / 100% 51% no-repeat;
+    mask: radial-gradient(circle at 100% 50%, var(--punch)) 0 0 / 100% 9px repeat-y, radial-gradient(circle at 100% 0, var(--notch)) 0 0 / 100% 51% no-repeat, radial-gradient(circle at 100% 100%, var(--notch)) 0 100% / 100% 51% no-repeat;
+    -webkit-mask-composite: source-in, source-over;
+    mask-composite: intersect, add;
+    font: 36px/1 var(--font-poster);
+    color: var(--ink);
+  }
+  & .offer-text { flex: 1; min-width: 0; padding: 15px 0 15px 18px; }
+  & .icon-btn.offer-take { flex: none; width: 40px; margin: 0; color: var(--muted); }
+  & .offer:has(.offer-send:active:not(:disabled)) { transform: translateY(3px); }
+  & .offer:has(.offer-send:active:not(:disabled))::after { opacity: 0.3; }
+  & .offer-send:disabled { color: var(--muted); }
+
+  /* The blotter: a pad with corners of leather, ruled, and the wax beside it */
+  & .composer { border-top: 0; background: linear-gradient(transparent, var(--bar-bottom) 60%); }
+  & .is-wide .composer { background: radial-gradient(58% 100% at 50% 100%, var(--bar-bottom) 46%, transparent); }
+  & .composer-box {
+    position: relative;
+    border: 0;
+    border-radius: 0;
+    background:
+      var(--desk-grain),
+      linear-gradient(var(--pad-lit), var(--pad));
+    box-shadow: 0 2px 0 rgba(0, 0, 0, 0.4), var(--fall-3), inset 0 0 0 1px var(--border);
+  }
+  & .composer-box::before { content: ""; position: absolute; inset: 0; border: 24px solid transparent; border-image: url("./media/corners.svg") 64 / 24px; pointer-events: none; }
+  /* Sewn along its edge */
+  & .composer-box::after { content: ""; position: absolute; inset: 6px 7px; border: 1px dashed var(--gilt); border-radius: 1px; opacity: 0.3; -webkit-mask: linear-gradient(#000, #000) 50% 0 / calc(100% - 46px) 100% no-repeat; mask: linear-gradient(#000, #000) 50% 0 / calc(100% - 46px) 100% no-repeat; pointer-events: none; }
+  & .composer.is-folded .composer-box::after { display: none; }
+  & .composer-box:focus-within { border: 0; box-shadow: 0 2px 0 rgba(0, 0, 0, 0.4), var(--fall-3), inset 0 0 0 1px var(--border-strong); }
+  & .composer .composer-text.input { margin: 6px 22px 0; width: calc(100% - 44px); min-height: 44px; padding: 8px 2px 4px; line-height: 28px; background: repeating-linear-gradient(transparent 0 27px, var(--border-strong) 27px 28px) 0 5px no-repeat local; }
+  /* While it writes by itself the pad is one line high: smaller corners, no ruled line */
+  & .composer.is-folded .composer-text.input { margin-block: 2px; background: none; }
+  & .composer.is-folded .composer-box::before { border-width: 17px; border-image-width: 17px; }
+  & .composer-inner { grid-template-columns: minmax(0, 1fr); }
+  & .composer-row { padding: 4px 20px 10px 22px; }
+  & .composer-draft { color: var(--accent); }
+  & .composer-auto .switch { width: 40px; height: 20px; }
+  & .composer-auto .switch::before { width: 18px; }
+  & .composer-auto .switch:checked::before { translate: 20px 0; }
+  & .composer-steer.is-on::after { border-radius: 0; background: var(--gilt); rotate: 45deg; }
+
+  & .composer-send {
+    position: relative;
+    width: 50px;
+    height: 50px;
+    margin: -4px 0 -2px 4px;
+    border-radius: 47% 53% 51% 49% / 52% 47% 53% 48%;
+    background:
+      radial-gradient(circle at 32% 24%, rgba(255, 214, 180, 0.55), transparent 26%),
+      radial-gradient(circle, transparent 0 17.5px, rgba(60, 18, 0, 0.5) 18px 19px, rgba(255, 190, 150, 0.35) 19.5px 20.5px, transparent 21px),
+      radial-gradient(circle at 44% 40%, #c2623a, var(--rust) 52%, #86381a);
+    box-shadow: 0 2px 0 #5f260e, var(--fall-2);
+    color: var(--on-rust);
+    transition: transform 160ms var(--lie), box-shadow 160ms var(--lie), filter var(--move);
+  }
+  & .composer-send:active:not(:disabled) { transform: translateY(3px) scale(0.96); box-shadow: 0 0 0 #5f260e, var(--fall-1); transition-duration: 40ms; }
+  /* The seal is not there as long as there is nothing to send: only the place for it */
+  & .composer-send:disabled:not(.is-stop) { width: 42px; height: 42px; margin: 0 4px 2px 8px; border-radius: 50%; background: none; box-shadow: inset 0 0 0 1px var(--border-strong); color: var(--muted); }
+  & .composer-send.is-call { background: radial-gradient(circle, transparent 0 17.5px, var(--gilt) 18px 19px, transparent 20px), var(--sheet-of-stock); color: var(--accent); }
+  & .composer-send.is-stop { color: var(--on-rust); }
+  & .speaker { border-radius: 0; }
+  & .speaker[aria-checked="true"] { background: var(--sheet-of-stock); color: var(--accent); box-shadow: inset 0 -2px 0 var(--gilt); }
+  & .thinking-mark i { border-radius: 0; background: var(--rust-lit); rotate: 45deg; }
+
+  & .trouble { border: 0; border-radius: 0; padding: 18px 20px; background: var(--sheet-of-paper); box-shadow: var(--fall-2), var(--edge); }
+  & .trouble-head h3 { font: 600 24px/1.3 var(--font-poster); text-shadow: var(--stem); }
+  & .room .to-end { border-radius: 2px; }
+  & .has-picture .room-head { background: var(--bar-top); }
+  & .has-picture .thread-inner { background: color-mix(in srgb, var(--bg) 88%, transparent); }
+
+  & .room-none h1 { font: 600 clamp(44px, 9cqw, 76px)/1.08 var(--font-poster); text-shadow: var(--stem); }
+  & .room-none h1::first-letter { font-size: 1.3em; text-shadow: var(--stem); }
+  & .none-cards h2 { font: 600 26px/1.3 var(--font-poster); text-shadow: var(--stem); }
+  & .none-cards button { border-radius: 0; }
+
+  /* Before the chat, as before a film */
+  & .title-card { position: fixed; z-index: 90; inset: 0; display: grid; place-content: center; justify-items: center; padding: 0 24px 12vh; background: var(--grain-lit), #0a0b0a; color: #ece4d3; text-align: center; animation: title-off 130ms 1270ms var(--leave) both; }
+  & .title-card-name { font: 600 clamp(54px, 15vw, 128px)/1.12 var(--font-poster); text-shadow: var(--stem); animation: title-lands 1100ms 90ms var(--lie) backwards; }
+  & .title-card-name::first-letter { font-size: 1.3em; text-shadow: var(--stem); }
+  & .title-card-line { width: 92px; height: 1px; margin: 22px 0 18px; background: rgba(236, 228, 211, 0.7); animation: title-line 700ms 330ms var(--lie) backwards; }
+  & .title-card-word { padding: 0 0 0 0.62em; font-size: 15px; color: #bba893; animation: title-word 500ms 420ms var(--lie) backwards; }
+  & .title-card-story { margin-top: 30px; font: 600 18px/1.4 var(--font-ui); letter-spacing: 0.3em; text-indent: 0.3em; animation: title-word 500ms 520ms var(--lie) backwards; }
+}
+:root[data-look="1999"][data-theme="dark"] { --lamp: rgba(236, 206, 150, 0.1); --initial: #f4ecdb; --hole: #17201b; --pad-lit: #22312a; --pad: #18231d; }
+
+/* By day the page is a sheet of paper on the desk. The blotter lies over its foot, and tickets are of pale green */
+:root[data-look="1999"][data-theme="light"] {
+  --lamp: transparent;
+  --initial: #221f1a;
+  --hole: #d9cfb8;
+  --pad-lit: #30493d;
+  --pad: #22352c;
+  & .thread-inner {
+    background:
+      var(--grain-ink),
+      linear-gradient(90deg, var(--paper-far), var(--paper) 9%, var(--paper-lit) 46%, var(--paper) 92%, var(--paper-far));
+    box-shadow: 0 0 0 1px rgba(70, 60, 34, 0.12), var(--fall-3);
+    padding-inline: calc(var(--gutter) + 4px);
+    width: calc(100% - 20px);
+    min-height: 100%;
+  }
+  --sheet-of-note: var(--shade-paper), var(--raked, linear-gradient(transparent, transparent)) 0 0 / 360px 360px, var(--worn-paper, linear-gradient(transparent, transparent)) 50% 0 / 520px 760px, var(--grain-ink), var(--fibres), linear-gradient(168deg, #dfe4d0, #d2dac2 52%, #c4ceb3);
+  --turned: var(--turned-green);
+  & .offer { --middle: #d6ddc7; }
+  & .turn-player .turn-body::after, & .offer::after { box-shadow: 4px 7px 13px -1px rgba(52, 44, 20, 0.62); }
+  & .thread-inner { padding-bottom: 26px; }
+  & .composer { margin-top: -20px; background: none; }
+  & .is-wide .composer { background: none; }
+  /* Ivory ink on the green of the blotter */
+  & .composer-box {
+    --text: #ece4d3; --text-2: #d5ccb8; --muted: #b9b09b; --accent: #dcc79d; --accent-soft: rgba(233, 220, 195, 0.1); --accent-border: rgba(220, 199, 157, 0.42);
+    --border: rgba(233, 220, 195, 0.14); --border-strong: rgba(233, 220, 195, 0.32); --gilt: #d3b478; --surface-2: #1d2923; --surface-3: #2c3a32;
+    --desk-grain: var(--grain-lit);
+    color: var(--text); color-scheme: dark;
+  }
+  & .composer-send.is-call { color: #1f4334; }
+  & .speaker[aria-checked="true"] { background: rgba(233, 220, 195, 0.12); }
+}
+@container main (min-width: 860px) {
+  :root[data-look="1999"] .turn-reply > .turn-name .avatar { position: static; }
+}
+/* On the narrowest phones the switch gives up its word first; it is still read aloud */
+@container main (max-width: 350px) {
+  :root[data-look="1999"] {
+    & .composer-row { padding-inline: 12px; }
+    & .composer-auto:lang(en) { padding-inline: 4px; }
+    & .composer-auto:lang(en) > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  }
+}
+@keyframes title-lands { from { opacity: 0; transform: scale(1.5); } }
+@keyframes title-line { from { transform: scaleX(0); } }
+@keyframes title-word { from { opacity: 0; transform: translateY(12px); } }
+@keyframes title-off { to { opacity: 0; } }

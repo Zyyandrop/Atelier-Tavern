@@ -12,6 +12,7 @@ import type {
   PromptPreset,
   RegexScript,
 } from "../types/models";
+import { upgradeToV4 } from "./upgrade-v4";
 
 export class AtelierTavernDB extends Dexie {
   cards!: Table<CharacterCard, string>;
@@ -41,6 +42,17 @@ export class AtelierTavernDB extends Dexie {
       settings: "id",
     });
     this.version(2).stores({ chatAppearances: "sessionId" });
+    this.version(3)
+      .stores({ regexScripts: "id, cardId, presetId, order" })
+      .upgrade(async (tx) => {
+        const upgraded = upgradeToV4({
+          settings: await tx.table("settings").toArray(),
+          regexScripts: await tx.table("regexScripts").toArray(),
+          cards: await tx.table("cards").toArray(),
+        });
+        await tx.table("regexScripts").bulkPut(upgraded.regexScripts);
+        await tx.table("settings").bulkPut(upgraded.settings);
+      });
   }
 }
 

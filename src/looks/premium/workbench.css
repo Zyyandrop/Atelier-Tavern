@@ -1,0 +1,36 @@
+/* The workbench: the notes at the back of the book, with a thumb index cut into the edge */
+:root[data-look="premium_default"] .bench { background: var(--grain), var(--surface); }
+:root[data-look="premium_default"] .is-wide > .bench { border-left: 0; }
+:root[data-look="premium_default"] .bench-head { min-height: 68px; }
+:root[data-look="premium_default"] .bench-title { font-size: 21px; }
+:root[data-look="premium_default"] .bench-chat { font-family: var(--font-title); }
+:root[data-look="premium_default"] .bench-panel { font-size: 13.5px; }
+:root[data-look="premium_default"] .bench-panel .section-title { font-size: 17px; }
+
+:root[data-look="premium_default"] .bench-tabs { border-bottom: 0; background: linear-gradient(var(--border-strong), var(--border-strong)) 0 100% / 100% 1px no-repeat; }
+:root[data-look="premium_default"] .bench-tabs .tabs { gap: 3px; align-items: flex-end; padding-top: 3px; }
+:root[data-look="premium_default"] .bench-tabs .tab { min-height: calc(var(--control) - 4px); border-radius: 4px 4px 0 0; background: linear-gradient(transparent 40%, rgba(70, 44, 16, 0.06)), var(--surface-2); box-shadow: inset 0 1px 0 var(--border), inset 1px 0 0 var(--border), inset -1px 0 0 var(--border), inset 0 -1px 0 var(--border-strong); font-size: 13px; }
+:root[data-look="premium_default"] .bench-tabs .tab::after { display: none; }
+:root[data-look="premium_default"] .bench-tabs .tab[aria-selected="true"] { min-height: var(--control); background: var(--surface); box-shadow: inset 0 1.5px 0 var(--accent), inset 1px 0 0 var(--border-strong), inset -1px 0 0 var(--border-strong); color: var(--accent); }
+:root[data-look="premium_default"] .bench-tabs .tab { transition: color var(--fast), min-height var(--move) var(--spring); }
+
+:root[data-look="premium_default"] .card-face { gap: 18px; }
+:root[data-look="premium_default"] .card-face .card-portrait { padding: 4px; }
+:root[data-look="premium_default"] .card-name { font-size: 25px; font-weight: 600; line-height: 1.25; }
+:root[data-look="premium_default"] .card-line { font-size: 15px; }
+:root[data-look="premium_default"] .bench-prose, :root[data-look="premium_default"] .mem-prose, :root[data-look="premium_default"] .me-description { font-size: 14.5px; line-height: 1.85; }
+:root[data-look="premium_default"] .mem-point::after { width: 6px; height: 6px; border-radius: 0; rotate: 45deg; }
+:root[data-look="premium_default"] .mem-title { font-size: 16px; }
+:root[data-look="premium_default"] .mem-bond { border-left: 1px solid var(--accent); }
+:root[data-look="premium_default"] .ctx-total strong { font-size: 40px; font-weight: 500; }
+:root[data-look="premium_default"] .ctx-bar { height: 2px; border-radius: 0; }
+:root[data-look="premium_default"] .me-name { font-size: 22px; }
+:root[data-look="premium_default"] .persona-said { border-radius: 2px; background: none; border-right: 1px solid var(--accent); }
+
+/* Windows of the library */
+:root[data-look="premium_default"] .card-intro .avatar.picture { --size: 142px; width: 142px; height: 190px; padding: 5px; }
+:root[data-look="premium_default"] .card-tagline { font-size: 17px; }
+:root[data-look="premium_default"] .group-sheet .card-cover::after { inset: -4px; border-width: 1.5px; border-radius: 5px; }
+:root[data-look="premium_default"] .pick-mark { border-radius: 2px; }
+:root[data-look="premium_default"] .regex-output { border-radius: 3px; }
+@media (max-width: 359px) { :root[data-look="premium_default"] .card-intro .avatar.picture { width: 112px; height: 150px; } }

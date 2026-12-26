@@ -1,0 +1,95 @@
+/*
+ * The things this machine is built of. Everything else only says which one it is.
+ *
+ *   sign      solid yellow with a thickness: what matters most on a page
+ *   frame     metal, dark by day too: what holds the rest
+ *   plate     metal: a thing one can pick
+ *   key       metal that goes down when it is pressed
+ *   glass     smoked, in front of the city: what is read
+ *   slot      cut into the machine: where something is put in
+ *   readout   dark, with light in it: what the machine says
+ *   tag       a word fixed to a thing
+ *
+ * A wire leads from one thing to another. It is drawn where the two are.
+ */
+:root[data-look="2077"] :is(.go-on-main, .chat-row.is-current .row-main, .studio-shelf .page-head, .side-pad .page-head, .discover-page > .page-head) {
+  background: var(--n-sign);
+  color: var(--on-primary);
+  box-shadow: inset 0 1px 0 var(--n-sign-rim), inset 1px 0 0 rgba(255, 251, 208, 0.7), inset -1px 0 0 rgba(120, 100, 0, 0.35), 0 5px 0 var(--n-sign-lip), 0 18px 24px -8px var(--n-cast);
+}
+
+:root[data-look="2077"] :is(.nav, .turn-player .prose, .composer, .room-head, .page-bar, .bench-head) {
+  background: var(--n-frame);
+  box-shadow: var(--n-bevel), 0 4px 0 var(--n-lip), 0 14px 20px -8px var(--n-cast);
+}
+
+:root[data-look="2077"] :where(.btn:not(.btn-plain), .offer, .page-actions .icon-btn, .nav-item, .facet, .to-end) {
+  border: 0;
+  background: var(--n-key);
+  box-shadow: var(--n-bevel), 0 4px 0 var(--n-lip), 0 9px 12px -5px var(--n-cast);
+  transition: translate var(--fast) var(--ease-out), box-shadow var(--fast) var(--ease-out), color var(--fast);
+}
+:root[data-look="2077"] :where(.btn:not(.btn-plain), .page-actions .icon-btn, .facet, .to-end):active:not(:disabled) {
+  transform: none;
+  translate: 0 3px;
+  box-shadow: var(--n-bevel), 0 1px 0 var(--n-lip);
+}
+
+:root[data-look="2077"] :is(.library-panel, .turn-reply, .page-glass) {
+  background: var(--n-sheen), var(--n-glass);
+  box-shadow: var(--n-edge), 0 20px 34px -18px var(--n-cast);
+}
+
+:root[data-look="2077"] :is(.input, .select select, .segmented, .tabs, .switch, .composer-box) {
+  border: 0;
+  background: var(--n-slot);
+  box-shadow: var(--n-dent);
+}
+
+:root[data-look="2077"] :is(.autopilot, .toast, .empty-icon) {
+  background: var(--n-read);
+  box-shadow: inset 0 0 0 1px var(--accent-border);
+  color: var(--text);
+}
+:root[data-look="2077"] :is(.row-meta, .tab-count, .slider-value, .figure, .page-figure) { font-family: var(--font-figure); font-weight: 500; }
+
+:root[data-look="2077"] .tag {
+  border-radius: 0 0 var(--n-cut-s) 0;
+  padding: 2px 11px 2px 9px;
+  background: var(--surface-3);
+  box-shadow: inset 3px 0 0 currentColor;
+}
+
+/* No picture yet: a screen that has only the first letter of the name, each in the colour of one of the lights outside */
+:root[data-look="2077"] :is([data-cover], [data-tint], .discover-waiting) { --n-tint: 86, 228, 238; }
+:root[data-look="2077"] :is([data-cover="1"], [data-tint="1"]) { --n-tint: 255, 178, 82; }
+:root[data-look="2077"] :is([data-cover="2"], [data-tint="2"]) { --n-tint: 124, 236, 176; }
+:root[data-look="2077"] :is([data-cover="3"], [data-tint="3"]) { --n-tint: 166, 176, 255; }
+:root[data-look="2077"] :is([data-cover="4"], [data-tint="4"]) { --n-tint: 255, 134, 104; }
+:root[data-look="2077"] :is(.avatar.is-bare, .discover-cover-plain) { position: relative; border: 0; }
+:root[data-look="2077"] :is(.avatar.is-bare, .discover-cover-plain, [data-state="waiting"] > .discover-cover-face, .discover-waiting .discover-cover-face) {
+  background:
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.34) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, transparent 60%, rgba(var(--n-tint), 0.2)),
+    radial-gradient(90% 70% at 50% 46%, rgba(var(--n-tint), 0.3), transparent 72%),
+    #0a1114;
+  color: rgb(var(--n-tint));
+}
+:root[data-look="2077"] :is(.avatar.is-bare > .picture-letter, .discover-cover-plain) { font-family: var(--font-title); font-weight: 900; letter-spacing: 0; text-shadow: 0 0 0.35em rgba(var(--n-tint), 0.65); }
+:root[data-look="2077"] .discover-cover-plain { font-size: 84px; }
+/* The same screen while the picture is on its way */
+:root[data-look="2077"] [data-state="waiting"] > .discover-cover-face::before { content: attr(data-letter); position: absolute; inset: 0; display: grid; place-content: center; font: 900 84px/1 var(--font-title); opacity: 0.55; text-shadow: 0 0 0.35em rgba(var(--n-tint), 0.65); }
+:root[data-look="2077"] .discover-cover-plain::before { display: none; }
+/* Large enough for the corners of a view finder */
+:root[data-look="2077"] :is(.go-on-picture > .avatar, .card-cover > .avatar, .none-recent > .avatar, .card-intro > .avatar).is-bare::before {
+  content: "";
+  position: absolute;
+  inset: 13% 13% 13%;
+  --n-c: rgba(var(--n-tint), 0.75) 0 0;
+  background:
+    linear-gradient(var(--n-c)) 0 0 / 13px 1.5px, linear-gradient(var(--n-c)) 0 0 / 1.5px 13px,
+    linear-gradient(var(--n-c)) 100% 0 / 13px 1.5px, linear-gradient(var(--n-c)) 100% 0 / 1.5px 13px,
+    linear-gradient(var(--n-c)) 0 100% / 13px 1.5px, linear-gradient(var(--n-c)) 0 100% / 1.5px 13px,
+    linear-gradient(var(--n-c)) 100% 100% / 13px 1.5px, linear-gradient(var(--n-c)) 100% 100% / 1.5px 13px;
+  background-repeat: no-repeat;
+}

@@ -5,6 +5,61 @@ Android `versionCode` maps monotonically via `major * 1000 + minor * 10 + patch`
 
 ---
 
+## v4.x
+
+### `v4.00.0` (`versionCode 4000`) — New Interface, Three Modes, SillyTavern's Regex, Autopilot
+
+**Interface**
+- **Rebuilt from the ground up** for phone, tablet and desktop. Four places — Chats, Workshop, Studio, Settings — each a list and a page: side by side on a wide screen, one after the other on a phone.
+- **Four looks, each light and dark**: Classic; the **Fine edition**, the same book bound in cloth, with larger serif titles, pictures as plates, a ribbon on the last story and foil that follows the light; and behind the switch **Experimental mode** (Settings › Appearance, off at first) **1999**, an inn's night desk of paper, tickets and lamplight, and **2077**, a machine of metal and light in a city at night. On a change of place the parts of one page turn into the parts of the next. Motion stops when the system asks for reduced motion.
+- **Regex rows show what a rule does** in the 2077 look: what it finds and what it puts there, without opening it.
+- **Tablets** have layouts of their own in 1999 and 2077 instead of a stretched phone page.
+- **Energy saver** (Settings › Appearance, with the experimental looks): takes away the 3D scene behind 1999 and 2077 and leaves a still picture. The city of 2077 also falls back to it where a device has no WebGL 2.
+- **Real light and real wear** (Settings › Appearance, with the experimental looks, off at first): a switch with one slider for each. One main lamp, and what it does not reach stays dark. 2077 is lit as in a film, with brushed metal, glass that has thickness, and mist between the towers. In 1999 the paper has its tooth, and things show that they have been used.
+- **What the looks ask of a device**: below the experimental switch a small table names the chip, or the processor and graphics, for each mode, in the version for Android, iOS or a computer. Estimates.
+- **Everything moves**: whatever comes, goes, opens, closes or changes places does so as a movement, in all four looks. It stands still where the system asks for less motion.
+- System bars follow the look on Android and, new, on iOS. The title bar of the Windows app follows it too.
+
+**Simple, Full and Developer mode**
+- One switch decides how much is shown. Simple: play only. Full: everything a regular player uses. Developer: regex editing, prompt order, context preview, raw values.
+- A mode only hides controls. It never changes data or the text sent to the model, and settings that stay active while hidden are listed.
+- Whoever updates from 3.x starts in Full, with everything where it was.
+
+**Regex: SillyTavern's own solution**
+- SillyTavern's engine, ported field for field (AGPL-3.0, credited in the source): global, preset and character scripts; placements; depth; trim strings; macros in the find pattern; run on edit; "alter chat display", "alter outgoing prompt", or, with neither, the message itself.
+- The same tools: groups, drag to reorder, bulk edit, regex presets, editor with test mode, debugger. A script exported again equals the imported file.
+- Cards and presets that bring scripts ask before the first use.
+- Scripts from 3.x are converted at the first start and act as before.
+- The guard against rules that disguise minors as adults is now always on and has no switch.
+
+**Autopilot**
+- **Write for me**: drafts your next line into the composer, to be edited before it is sent.
+- **Autopilot switch**: the story goes on without a choice from you. It writes your lines, picks one of the offered choices, or lets the characters go on alone.
+- A countdown before each round can be cancelled. Typing, Stop, an error, an empty reply, a low balance or leaving the app halts it. Limits for rounds (5 by default) and cost. Off after every restart.
+
+**Pictures painted by AI**
+- With an OpenRouter connection, an image model paints a card's picture or a chat's background, also after the present picture. The list of models is OpenRouter's own; the cost is shown. Nothing is replaced before you take the picture.
+- A card's picture can serve as the chat background.
+- What a picture may show depends on the model. The app adds one fixed line to every request: no lettering, no nudity.
+
+**Cards and chats**
+- The line under a card is readable text and no longer the card's source.
+- Chats can be renamed; cards go out as PNG, JSON or CHARX.
+
+**Fixed**
+- HTML in messages and cards is cleaned with DOMPurify. The old filter could be passed by some spellings, which let a card run script and read stored API keys.
+- A continued or rewritten reply that was stopped half-way landed in a second message; it now stays in its own.
+- On Android the keyboard no longer covers the field one types in.
+- "Add greeting" did nothing in the phone version of the workbench.
+- The switch for tool calls had no effect on some connections.
+- Deleting the last persona or the last connection left the app without one.
+
+**For developers**
+- `App.tsx` (data, generation, navigation and 14 dialogs in one file) is split into `src/state`, `src/features`, `src/ui`, `src/looks` and `src/modes`; see `docs/UI-GUIDE.md`.
+- `npm run test:ui` drives the interface in a browser against a stand-in model that costs nothing.
+
+---
+
 ## v3.x
 
 ### `v3.10.7` (`versionCode 3107`) — Raw Passthrough ST Preset Mode & Smart Regex Unwrapping

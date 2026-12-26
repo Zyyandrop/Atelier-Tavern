@@ -169,18 +169,38 @@ export function extractCharaFromPng(bytes: Uint8Array): {
   return { spec: chosen.spec, json: parsed };
 }
 
-export function embedCharaIntoPng(
-  pngBytes: Uint8Array,
-  v3Json: Record<string, unknown>,
-  v2Json?: Record<string, unknown>
-): Uint8Array {
-  const chunks = readPngChunks(pngBytes).filter((chunk) => {
+const pictureChunks = (pngBytes: Uint8Array): PngChunk[] =>
+  readPngChunks(pngBytes).filter((chunk) => {
     if (chunk.type !== "tEXt" && chunk.type !== "iTXt") return true;
     const nul = chunk.data.indexOf(0);
     if (nul < 0) return true;
     const key = bytesToLatin1(chunk.data.subarray(0, nul)).toLowerCase();
     return key !== "ccv3" && key !== "chara";
   });
+
+function encodePng(chunks: PngChunk[]): Uint8Array {
+  const encodedChunks = chunks.map((c) => encodePngChunk(c.type, c.data));
+  const totalLen =
+    PNG_SIGNATURE.length + encodedChunks.reduce((acc, c) => acc + c.length, 0);
+  const out = new Uint8Array(totalLen);
+  out.set(PNG_SIGNATURE, 0);
+  let cursor = PNG_SIGNATURE.length;
+  for (const chunkBytes of encodedChunks) {
+    out.set(chunkBytes, cursor);
+    cursor += chunkBytes.length;
+  }
+  return out;
+}
+
+/** The picture of an imported card still carries the whole card. This leaves only the picture. */
+export const stripCharaFromPng = (pngBytes: Uint8Array): Uint8Array => encodePng(pictureChunks(pngBytes));
+
+export function embedCharaIntoPng(
+  pngBytes: Uint8Array,
+  v3Json: Record<string, unknown>,
+  v2Json?: Record<string, unknown>
+): Uint8Array {
+  const chunks = pictureChunks(pngBytes);
 
   const makeTextChunk = (keyword: string, payload: Record<string, unknown>): PngChunk => {
     const b64 = utf8ToBase64(JSON.stringify(payload));
@@ -200,23 +220,7 @@ export function embedCharaIntoPng(
     makeTextChunk("chara", v2Json || v3Json),
   ];
 
-  const merged = [
-    ...chunks.slice(0, insertAt),
-    ...newTextChunks,
-    ...chunks.slice(insertAt),
-  ];
-
-  const encodedChunks = merged.map((c) => encodePngChunk(c.type, c.data));
-  const totalLen =
-    PNG_SIGNATURE.length + encodedChunks.reduce((acc, c) => acc + c.length, 0);
-  const out = new Uint8Array(totalLen);
-  out.set(PNG_SIGNATURE, 0);
-  let cursor = PNG_SIGNATURE.length;
-  for (const chunkBytes of encodedChunks) {
-    out.set(chunkBytes, cursor);
-    cursor += chunkBytes.length;
-  }
-  return out;
+  return encodePng([...chunks.slice(0, insertAt), ...newTextChunks, ...chunks.slice(insertAt)]);
 }
 
 /**
@@ -248,8 +252,10 @@ export async function renderBlobToPngBytes(blob?: Blob | null): Promise<Uint8Arr
         el.onerror = () => reject(new Error("Image decode failed"));
         el.src = url;
       });
-      const w = Math.min(1024, img.naturalWidth || 512);
-      const h = Math.min(1024, img.naturalHeight || 512);
+      const [width, height] = [img.naturalWidth || 512, img.naturalHeight || 512];
+      const scale = Math.min(1, 1024 / Math.max(width, height));
+      const w = Math.round(width * scale);
+      const h = Math.round(height * scale);
       const canvas = document.createElement("canvas");
       canvas.width = w;
       canvas.height = h;

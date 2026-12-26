@@ -1,0 +1,102 @@
+/* A drawer of the card catalogue: a brass label on its front, guide tabs, and a card with a rod hole and a number for every entry. */
+:root[data-look="1999"] {
+  & .bench { background: var(--desk-grain), var(--bg); isolation: isolate; }
+  & .is-wide > .bench { box-shadow: -14px 0 30px -10px var(--cast); }
+  & .bench-head { min-height: 74px; padding-bottom: 10px; }
+  /* The label in its frame of brass, held by two screws */
+  & .bench-title {
+    --screw: radial-gradient(circle, var(--stock-far) 0 1px, transparent 1.3px);
+    position: relative;
+    padding: 7px 26px 6px;
+    border: 3px solid var(--gilt);
+    border-color: color-mix(in srgb, var(--gilt) 80%, #fff) var(--gilt) color-mix(in srgb, var(--gilt) 62%, #000);
+    background: var(--screw) 7px 50% / 6px 6px no-repeat, var(--screw) calc(100% - 7px) 50% / 6px 6px no-repeat, var(--sheet-of-paper);
+    box-shadow: var(--fall-2), inset 0 2px 4px rgba(40, 28, 10, 0.35);
+    color: var(--ink);
+    font: 400 20px/1.3 var(--font-poster);
+    text-shadow: var(--stem);
+    letter-spacing: 0.08em;
+  }
+  & .bench-chat { color: var(--text-2); }
+
+  /* Guide tabs stand up out of the drawer; the one that is open is of ivory */
+  & .bench-tabs { border: 0; padding-top: 4px; }
+  & .bench-tabs .tabs { align-items: flex-end; gap: 2px; padding-inline: calc(var(--pad) - 10px); background: linear-gradient(var(--border-strong), var(--border-strong)) 0 100% / 100% 1px no-repeat; }
+  & .bench-tabs .tab { min-height: 40px; border-radius: 5px 5px 0 0; background: var(--grain-ink), linear-gradient(var(--stock-lit), var(--stock-far)); box-shadow: inset 0 1px 0 var(--border-strong), 0 -2px 5px -2px var(--cast); color: var(--text-2); }
+  & .bench-tabs .tab::after { display: none; }
+  & .bench-tabs .tab[aria-selected="true"] { min-height: 45px; border-radius: 5px 5px 0 0; background: var(--sheet-of-paper); box-shadow: inset 0 1px 0 rgba(255, 253, 245, 0.9), 0 -3px 7px -2px var(--cast); color: var(--ink); z-index: 1; }
+  & .bench-page-title { font: 600 28px/1.3 var(--font-poster); text-shadow: var(--stem); }
+
+  /* The card: a red rule, the number before it, the hole for the rod below */
+  & :is(.regex-list, .lore-list, .prompt-blocks, .bench-memory .list, .regex-rules, .studio-folds) { counter-reset: card; }
+  & :is(.regex-row, .lore-row, .prompt-block, .mem-fact, .regex-rule, .studio-fold) {
+    --red: linear-gradient(var(--ink-rust), var(--ink-rust)) 43px 0 / 1px 100% no-repeat;
+    --hole: transparent 5px, #000 5.6px;
+    counter-increment: card;
+    position: relative;
+    isolation: isolate;
+    margin-top: 8px;
+    padding-left: 52px;
+  }
+  & :is(.regex-row, .lore-row, .prompt-block, .mem-fact, .regex-rule, .studio-fold)::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    height: auto;
+    box-shadow: var(--edge-cut);
+    background: radial-gradient(circle at 22.8px calc(100% - 13.2px), rgba(255, 253, 245, 0.95) 5.7px, transparent 6.2px), var(--red), var(--sheet-of-paper);
+    -webkit-mask: radial-gradient(circle at 22px calc(100% - 14px), var(--hole));
+    mask: radial-gradient(circle at 22px calc(100% - 14px), var(--hole));
+  }
+  & :is(.regex-row.is-off, .lore-row:not(:has(.is-sent)), .prompt-block, .regex-rule.is-off, .studio-fold:not(.is-open))::before { background: var(--red), var(--grain-ink), linear-gradient(100deg, var(--stock-lit), var(--stock)); box-shadow: var(--edge-stock); }
+  & :is(.regex-row, .lore-row, .prompt-block, .mem-fact, .regex-rule, .studio-fold)::after { content: counter(card, decimal-leading-zero); position: absolute; left: 0; top: 11px; width: 43px; font: 700 15px/1.3 var(--font-typed); color: var(--ink-rust); text-align: center; pointer-events: none; }
+  & :is(.regex-row.is-off, .lore-row:not(:has(.is-sent)), .prompt-block, .regex-rule.is-off, .studio-fold:not(.is-open))::after { color: var(--gilt); }
+  & .sortable + .sortable .row { margin-top: 8px; }
+  & :is(.regex-row, .prompt-block, .regex-rule) .drag-handle { position: absolute; z-index: 1; left: 0; top: 0; bottom: 0; width: 43px; height: auto; margin: 0; padding: 26px 0 0; }
+  & :is(.regex-row, .prompt-block, .regex-rule) .drag-handle svg { opacity: 0; }
+  & :is(.regex-row, .lore-row, .prompt-block, .regex-rule) .row-main { min-height: 66px; padding: 9px 6px 9px 2px; }
+  & :is(.regex-row, .lore-row, .prompt-block, .mem-fact) .row-title { font-weight: 600; letter-spacing: 0.02em; }
+  & .regex-row .row-end { margin-right: 6px; }
+  & .regex-row.is-picking { padding-right: 14px; }
+  & .regex-bulk { padding: 8px 14px 10px; border-bottom: 0; background: var(--sheet-of-stock); box-shadow: var(--fall-1), var(--edge-stock); }
+  & .prompt-block { padding-right: 10px; }
+  & :is(.lore-row, .prompt-block).is-off .row-text { opacity: 0.82; }
+  & .lore-dot { display: none; }
+  & .lore-row .row-lead { display: none; }
+  & .lore-row .bench-row-switch { padding-right: 12px; }
+
+  /* The tools are coupons of one strip */
+  & .regex-tools { margin: 0; background: var(--sheet-of-paper); box-shadow: var(--fall-2), var(--edge); }
+  & .btn.regex-tool { min-height: 66px; border-radius: 0; background: none; color: var(--ink); font-size: 12px; font-weight: 600; box-shadow: none; }
+  & .btn.regex-tool:lang(en) { letter-spacing: -0.02em; font-weight: 500; }
+  & .regex-tool ~ .btn.regex-tool { background: radial-gradient(circle 1.2px, rgba(30, 20, 8, 0.7) 90%, transparent) -2px 50% / 4px 6px no-repeat space; }
+  & .btn.regex-tool svg { color: var(--ink-rust); }
+  & .btn.regex-tool::after { display: none; }
+  & .regex-sealed, & .lore-sealed { padding: 12px 0; }
+
+  /* Chapters: a stack of cards on the rod */
+  & .mem-line { gap: 10px; }
+  & .mem-point { padding: 14px 16px 16px 52px; background: linear-gradient(var(--ink-rust), var(--ink-rust)) 43px 0 / 1px 100% no-repeat, var(--sheet-of-stock); box-shadow: var(--edge-stock); }
+  & .mem-point:last-child { padding-bottom: 16px; }
+  & .mem-point::before { left: 21px; top: 0; bottom: -10px; background: var(--gilt); width: 2px; opacity: 0.7; }
+  & .mem-point:last-child::before { display: block; bottom: 0; }
+  & .mem-point::after { left: 16px; top: 18px; width: 12px; height: 12px; background: var(--stock-far); box-shadow: 0 0 0 1px var(--gilt); }
+  & .mem-point.is-now::after { background: var(--rust-lit); }
+  & .mem-title { font: 600 18px/1.45 var(--font-ui); letter-spacing: 0.03em; }
+  & .mem-kind-name { font: 700 14px/1.5 var(--font-typed); color: var(--text-2); }
+  & .mem-fact-head { min-height: 58px; padding: 14px 14px 12px 0; font-size: 16px; }
+  & .mem-fact > .bench-form { padding: 0 14px 18px 0; }
+  & .mem-fact + .mem-fact { border-top: 0; }
+  & .mem-facts li::before { width: 6px; height: 6px; top: 0.7em; background: var(--gilt); rotate: 45deg; }
+  & .mem-bond { border-left: 0; padding-left: 0; font-style: italic; }
+  & .mem-bond:lang(zh) { font-style: normal; }
+
+  /* The person: an identity card with a photograph */
+  & :is(.card-face, .me) { position: relative; isolation: isolate; padding: 18px 20px 18px 18px; }
+  & :is(.card-face, .me)::before { content: ""; position: absolute; z-index: -1; inset: 0; background: var(--sheet-of-paper); box-shadow: var(--fall-3), var(--edge); rotate: -0.8deg; }
+  & .card-face .card-portrait, & .me .avatar { border: 4px solid var(--paper-lit); border-bottom-width: 7px; border-radius: 0; box-shadow: var(--fall-2); rotate: -1.6deg; }
+  & :is(.card-name, .me-name) { font: 600 30px/1.25 var(--font-poster); text-shadow: var(--stem); }
+  & .bench-folds .disclosure + .disclosure, & .bench-item + .bench-item, & .bench-settings, & .bench-foot, & .bench-wish { border-top: 0; background: var(--rule) 0 0 / 100% 1px no-repeat; }
+
+}

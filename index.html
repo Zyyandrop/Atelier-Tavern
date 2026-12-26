@@ -7,6 +7,14 @@
     <meta name="theme-color" content="#f4f1ea" />
     <link rel="icon" type="image/png" sizes="48x48" href="/favicon.png" />
     <title>Atelier Tavern · 私有 Furry 长篇叙事酒馆</title>
+    <script>
+      // The colours of the last visit, before the first picture.
+      try {
+        const [theme, look] = (localStorage.getItem("atelier-look") || "").split(" ");
+        if (theme) document.documentElement.dataset.theme = theme;
+        if (look) document.documentElement.dataset.look = look;
+      } catch {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

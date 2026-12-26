@@ -833,7 +833,7 @@ export const PROVIDER_TEMPLATES: ProviderTemplate[] = [
     desc: "直连本机或局域网电脑运行的 Ollama / LM Studio / llama.cpp 开源模型，零 API 费用、完全私密离线。",
     models: LOCAL_OPEN_SOURCE_MODELS.map((m) => ({
       id: m.id,
-      shortLabel: m.id.replace(":", " ").toUpperCase(),
+      shortLabel: m.name.split("（")[0],
       tag: m.sizeHint,
       desc: `${m.desc}（需求：${m.vramHint}）`,
       logic: m.id.includes("12b") || m.id.includes("r1") ? 4 : 3,

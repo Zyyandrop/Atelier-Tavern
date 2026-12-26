@@ -73,6 +73,7 @@ public class AtelierHttpPlugin extends Plugin {
         String method = call.getString("method", "GET");
         JSObject headers = call.getObject("headers");
         String bodyStr = call.getString("body");
+        int timeoutMs = call.getInt("timeoutMs", 30000);
 
         executor.execute(() -> {
             HttpURLConnection conn = null;
@@ -81,7 +82,7 @@ public class AtelierHttpPlugin extends Plugin {
                 conn = (HttpURLConnection) url.openConnection();
                 conn.setRequestMethod(method);
                 conn.setConnectTimeout(15000);
-                conn.setReadTimeout(30000);
+                conn.setReadTimeout(timeoutMs);
                 conn.setInstanceFollowRedirects(true);
                 applyHeaders(conn, headers);
 

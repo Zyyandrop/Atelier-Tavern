@@ -1,0 +1,72 @@
+/* The workshop: plates on a page, with captions as in a catalogue */
+:root[data-look="premium_default"] .is-wide .discover-bar { background: linear-gradient(var(--bg) calc(100% - 8px), transparent); }
+:root[data-look="premium_default"] .discover-search .input { border-radius: var(--radius); }
+:root[data-look="premium_default"] .discover-line { min-height: 48px; }
+:root[data-look="premium_default"] .discover-count { font-family: var(--font-figure); font-size: 14px; }
+:root[data-look="premium_default"] .discover-chip { border-radius: var(--radius-s); background: none; box-shadow: inset 0 0 0 1px var(--accent-border); }
+
+/* Name, author, line and facts of a row stand on the same lines. Where the browser can't, each keeps its own */
+:root[data-look="premium_default"] .discover-shelf { gap: 0 22px; }
+:root[data-look="premium_default"] .discover-tile { padding-bottom: 30px; }
+@container main (max-width: 619px) { :root[data-look="premium_default"] .discover-shelf { gap: 0 18px; } :root[data-look="premium_default"] .discover-tile { padding-bottom: 24px; } }
+@supports (grid-template-rows: subgrid) {
+  :root[data-look="premium_default"] .discover-tile { display: grid; grid-row: span 5; grid-template-rows: subgrid; align-content: start; }
+  :root[data-look="premium_default"] .discover-tile > .discover-cover { grid-row: 1; }
+  :root[data-look="premium_default"] .discover-tile-text { grid-row: 2 / span 4; display: grid; grid-template-rows: subgrid; }
+  :root[data-look="premium_default"] .discover-name { grid-row: 1; }
+  :root[data-look="premium_default"] .discover-author { grid-row: 2; }
+  :root[data-look="premium_default"] .discover-tagline { grid-row: 3; }
+  :root[data-look="premium_default"] .discover-marks { grid-row: 4; }
+  :root[data-look="premium_default"] .discover-waiting .discover-tile { display: block; }
+  :root[data-look="premium_default"] .discover-waiting .discover-tile-text { display: grid; grid-template-rows: none; }
+}
+:root[data-look="premium_default"] .discover-cover-face { padding: 5px; border-radius: 3px; background: var(--mat); box-shadow: 0 0 0 0.5px var(--keyline), var(--plate-fall); }
+:root[data-look="premium_default"] .discover-cover-face::after { display: none; }
+:root[data-look="premium_default"] .discover-cover img { border-radius: 1.5px; }
+:root[data-look="premium_default"] .discover-cover.is-blurred .discover-cover-face { clip-path: inset(-1px -12px -14px -1px round 3px); }
+:root[data-look="premium_default"] .discover-cover-plain { border-radius: 1.5px; padding-left: 9%; font-size: 64px; font-weight: 600; text-shadow: 0 1px 0 rgba(10, 4, 0, 0.45); }
+:root[data-look="premium_default"] .discover-cover.is-stack::before, :root[data-look="premium_default"] .discover-cover.is-stack::after { border-radius: 3px; background: var(--mat); box-shadow: 0 0 0 0.5px var(--keyline), 1px 1px 2px rgba(60, 36, 12, 0.2); }
+:root[data-look="premium_default"] .discover-reveal { border-radius: 3px; }
+:root[data-look="premium_default"] .discover-reveal svg, :root[data-look="premium_default"] .discover-reveal span { border-radius: 2px; }
+:root[data-look="premium_default"] .discover-tile-text { gap: 0; padding-top: 12px; }
+:root[data-look="premium_default"] .discover-name { font-size: 16.5px; line-height: 1.32; }
+:root[data-look="premium_default"] .discover-author { margin-top: 2px; font-size: 13px; }
+:root[data-look="premium_default"] .discover-tagline { margin-top: 5px; line-height: 1.6; }
+:root[data-look="premium_default"] .discover-marks { margin-top: 5px; font-family: var(--font-figure); font-size: 12.5px; }
+@container main (max-width: 619px) { :root[data-look="premium_default"] .discover-shelf:not(.discover-waiting) .discover-tagline { display: none; } }
+:root[data-look="premium_default"] .discover-tile:active .discover-cover-face { translate: 0 1px; transition-duration: var(--down); }
+@media (hover: hover) { :root[data-look="premium_default"] .discover-tile:hover .discover-cover-face { translate: -1px -2px; box-shadow: 0 0 0 0.5px var(--keyline), var(--fall-2); } }
+
+/* Plates that are still at the printer */
+:root[data-look="premium_default"] .discover-waiting .discover-cover-face { background: linear-gradient(var(--surface-2), var(--surface-2)) content-box, var(--mat); box-shadow: 0 0 0 0.5px var(--keyline); }
+:root[data-look="premium_default"] .discover-waiting .discover-tile-text span { height: 7px; border-radius: 0; }
+:root[data-look="premium_default"] .discover-waiting .discover-tile-text span:nth-child(1) { height: 11px; }
+
+/* Filters are words. The one in force is underlined */
+:root[data-look="premium_default"] .discover-pick { padding: 0; margin: 0 8px; border-radius: 0; }
+:root[data-look="premium_default"] .discover-picks { margin: 0 -8px; }
+:root[data-look="premium_default"] .discover-pick[aria-checked="true"] { background: linear-gradient(var(--accent), var(--accent)) 0 calc(100% - 6px) / 100% 1.5px no-repeat; font-weight: 600; }
+@media (hover: hover) { :root[data-look="premium_default"] .discover-pick:hover:not([aria-checked="true"]) { background: none; color: var(--accent); } }
+:root[data-look="premium_default"] .discover-filters .section-title { font-size: 16.5px; }
+:root[data-look="premium_default"] .discover-page .tab { font-size: 15px; }
+
+/* One card */
+:root[data-look="premium_default"] .discover-sheet .sheet-title { font-size: 27px; line-height: 1.25; }
+:root[data-look="premium_default"] .discover-lead { font: 17px/1.75 var(--font-title); }
+:root[data-look="premium_default"] .discover-summary { border-left: 1px solid var(--accent); }
+:root[data-look="premium_default"] .discover-opening { font-size: 16.5px; }
+:root[data-look="premium_default"] .discover-tags button { border-radius: 2px; background: none; box-shadow: inset 0 0 0 1px var(--border-strong); }
+@media (hover: hover) { :root[data-look="premium_default"] .discover-tags button:hover { background: var(--surface-2); } }
+:root[data-look="premium_default"] .discover-facts dt { font-size: 13px; }
+
+/* One card on a phone: its plate larger than in the list, author and first words beside it, the rest below in full width */
+@media (max-width: 639px) {
+  :root[data-look="premium_default"] .discover-card { grid-template: auto auto 1fr / 44% minmax(0, 1fr); gap: 0 18px; }
+  :root[data-look="premium_default"] .discover-card-head { display: contents; }
+  :root[data-look="premium_default"] .discover-card > .discover-cover { grid-area: 1 / 1 / 4 / 2; align-self: start; }
+  :root[data-look="premium_default"] .discover-card :is(.discover-original, .discover-by, .discover-lead) { grid-column: 2; }
+  :root[data-look="premium_default"] .discover-card .discover-by { grid-row: 2; margin-top: -6px; }
+  :root[data-look="premium_default"] .discover-card .discover-lead { grid-row: 3; }
+  :root[data-look="premium_default"] .discover-card .discover-facts { grid-column: 1 / -1; margin-top: 20px; }
+  :root[data-look="premium_default"] .discover-card :is(.discover-card-text, .discover-checks) { margin-top: 28px; }
+}

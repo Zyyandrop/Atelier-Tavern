@@ -1,6 +1,7 @@
 import { unzipSync, zipSync, strFromU8, strToU8 } from "fflate";
 import type { CardAssetRef, LorebookEntry, RegexScript } from "../types/models";
 import { makeId } from "../db/database";
+import { isMinorObfuscationRegex, readStRegexScript, REGEX_PLACEMENT } from "./st-regex";
 
 export interface ParsedCharxResult {
   rawCardJson: Record<string, unknown>;
@@ -62,25 +63,28 @@ export function extractRisuCustomScripts(
   cardData: Record<string, unknown>
 ): Omit<RegexScript, "cardId">[] {
   const ext = cardData.extensions as Record<string, unknown> | undefined;
-  const risu = ext?.risuai as Record<string, unknown> | undefined;
-  const scripts = Array.isArray(risu?.customScripts)
-    ? (risu?.customScripts as Array<Record<string, unknown>>)
-    : [];
-
+  const list = (value: unknown) =>
+    Array.isArray(value) ? (value as Array<Record<string, unknown>>) : [];
   const out: Omit<RegexScript, "cardId">[] = [];
-  scripts.forEach((raw, idx) => {
+  const add = (script: ReturnType<typeof readStRegexScript>, panel?: boolean) => {
+    if (isMinorObfuscationRegex(script)) return;
+    out.push({ ...script, id: makeId("rx"), order: out.length * 10, extractAsStatePanel: panel });
+  };
+
+  list(ext?.regex_scripts).forEach((raw, idx) =>
+    add(readStRegexScript(raw, `扩展正则 #${idx + 1}`), raw.extractAsStatePanel === true || undefined)
+  );
+
+  // Cards of version 4 carry the same scripts a second time, for Risu.
+  const own = ext?.atelier_tavern as Record<string, unknown> | undefined;
+  if (own?.regexFormat === "st") return out;
+
+  const risu = ext?.risuai as Record<string, unknown> | undefined;
+  list(risu?.customScripts).forEach((raw, idx) => {
     const pattern = String(raw.in || raw.pattern || "").trim();
     if (!pattern) return;
-    const rawType = String(raw.type || "").toLowerCase();
-    // Risu types: editdisplay -> display, editinput / editprocess -> prompt, editoutput -> both
-    let scope: RegexScript["scope"] = "display";
-    if (rawType === "editinput" || rawType === "editprocess") {
-      scope = "prompt";
-    } else if (rawType === "editoutput") {
-      scope = "both";
-    } else if (rawType === "editdisplay") {
-      scope = "display";
-    }
+    const type = String(raw.type || "editdisplay").toLowerCase();
+    const forPrompt = type === "editinput" || type === "editprocess";
     const flags =
       typeof raw.flag === "string" && raw.flag.trim()
         ? raw.flag.trim()
@@ -92,48 +96,28 @@ export function extractRisuCustomScripts(
     const looksLikeState =
       /<(div|section|style|table|details)/i.test(replacement) &&
       /(state|status|hud|panel|stat|属性|状态)/i.test(name + pattern + replacement);
-
-    out.push({
-      id: makeId("rx"),
-      name,
-      pattern,
-      flags,
-      replacement,
-      scope,
-      extractAsStatePanel: looksLikeState,
-      enabled: raw.enabled !== false,
-      order: idx * 10,
-    });
-  });
-
-  // Also support SillyTavern regex_scripts extension if present
-  const stRegex = Array.isArray(ext?.regex_scripts)
-    ? (ext?.regex_scripts as Array<Record<string, unknown>>)
-    : [];
-  stRegex.forEach((raw, idx) => {
-    const pattern = String(raw.findRegex || raw.pattern || "").trim();
-    if (!pattern) return;
-    let cleanPattern = pattern;
-    let flags = "g";
-    const slashMatch = pattern.match(/^\/(.+)\/([gimsuy]*)$/);
-    if (slashMatch) {
-      cleanPattern = slashMatch[1];
-      flags = slashMatch[2] || "g";
-    }
-    const mdOnly = Boolean(raw.markdownOnly);
-    const promptOnly = Boolean(raw.promptOnly);
-    const scope: RegexScript["scope"] =
-      mdOnly && !promptOnly ? "display" : promptOnly && !mdOnly ? "prompt" : "both";
-    out.push({
-      id: makeId("rx"),
-      name: String(raw.scriptName || raw.name || `扩展正则 #${idx + 1}`),
-      pattern: cleanPattern,
-      flags,
-      replacement: String(raw.replaceString ?? raw.replacement ?? ""),
-      scope,
-      enabled: !raw.disabled,
-      order: 200 + idx * 10,
-    });
+    add(
+      {
+        scriptName: name,
+        findRegex: `/${pattern}/${flags}`,
+        replaceString: replacement.replaceAll("$&", "{{match}}"),
+        trimStrings: [],
+        placement:
+          type === "editinput"
+            ? [REGEX_PLACEMENT.USER_INPUT]
+            : type === "editprocess"
+            ? [REGEX_PLACEMENT.USER_INPUT, REGEX_PLACEMENT.AI_OUTPUT]
+            : [REGEX_PLACEMENT.AI_OUTPUT],
+        disabled: raw.enabled === false,
+        markdownOnly: !forPrompt,
+        promptOnly: forPrompt || type === "editoutput",
+        runOnEdit: true,
+        substituteRegex: 0,
+        minDepth: null,
+        maxDepth: null,
+      },
+      looksLikeState
+    );
   });
 
   return out;

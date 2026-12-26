@@ -1,0 +1,65 @@
+/* The studio: a card is a book that is being made. Its first page is the title page */
+:root[data-look="premium_default"] .studio-shelf { padding-inline: 20px; }
+:root[data-look="premium_default"] .is-wide .studio-shelf { padding-inline: 16px; }
+:root[data-look="premium_default"] .studio-shelf .page-head { padding-left: 0; }
+:root[data-look="premium_default"] .is-wide .page-head .page-title { font-size: 27px; }
+:root[data-look="premium_default"] .studio-card .row-main { min-height: 76px; gap: 14px; padding-inline: 0; }
+:root[data-look="premium_default"] .studio-card .avatar { --size: 40px !important; }
+:root[data-look="premium_default"] .studio-card .row-title { font: 600 17px/1.4 var(--font-title); }
+:root[data-look="premium_default"] .studio-card.is-current .row-main { margin-inline: -8px; padding-inline: 8px; border-radius: 2px; background: var(--surface); box-shadow: var(--edge), var(--fall-1); }
+:root[data-look="premium_default"] .studio-search { margin-top: 12px; }
+
+:root[data-look="premium_default"] .studio-hero { grid-template-columns: 208px minmax(0, 1fr); gap: 32px; align-items: end; }
+:root[data-look="premium_default"] .studio-picture { padding: 5px; overflow: visible; border: 1px solid transparent; border-radius: 3px; background: linear-gradient(var(--mat), var(--mat)) padding-box, var(--foil) calc(50% + var(--light, 0) * 90%) 0 / 260% 100% border-box; box-shadow: var(--plate-fall); }
+:root[data-look="premium_default"] .studio-picture .btn { position: relative; inset: auto; overflow: hidden; border-radius: 1.5px; box-shadow: none; }
+:root[data-look="premium_default"] .studio-picture-button.is-empty { border-color: var(--border-strong) !important; }
+:root[data-look="premium_default"] .studio-picture-label { right: 7px; bottom: 7px; border-radius: 2px; box-shadow: var(--fall-1); }
+:root[data-look="premium_default"] .input.studio-name, :root[data-look="premium_default"] .input.studio-line { padding-inline: 0; border-bottom-color: transparent; box-shadow: none; background: none; }
+:root[data-look="premium_default"] .input.studio-name { font-size: 46px; font-weight: 500; line-height: 1.14; letter-spacing: 0.01em; }
+:root[data-look="premium_default"] .input.studio-name[data-long] { font-size: 34px; line-height: 1.24; }
+:root[data-look="premium_default"] .input.studio-line { padding-top: 8px; border-top: 1px solid var(--border-strong); font: 17.5px/1.7 var(--font-title); }
+:root[data-look="premium_default"] .input.studio-name:focus, :root[data-look="premium_default"] .input.studio-line:focus { box-shadow: 0 1px 0 var(--accent); }
+@media (hover: hover) { :root[data-look="premium_default"] .input.studio-name:hover:not(:focus), :root[data-look="premium_default"] .input.studio-line:hover:not(:focus) { border-bottom-color: var(--border); } }
+@container main (width < 520px) {
+  :root[data-look="premium_default"] .studio-hero { grid-template-columns: 43% minmax(0, 1fr); gap: 18px; align-items: end; }
+  :root[data-look="premium_default"] .input.studio-name { font-size: 36px; }
+  :root[data-look="premium_default"] .input.studio-name[data-long] { font-size: 23px; line-height: 1.3; }
+  :root[data-look="premium_default"] .input.studio-line { font-size: 15.5px; }
+}
+@container main (width < 330px) { :root[data-look="premium_default"] .input.studio-name { font-size: 29px; } }
+:root[data-look="premium_default"][lang="en"] .input.studio-name { hyphens: auto; }
+
+/* Contents: name, dots, number */
+:root[data-look="premium_default"] .studio-parts { border-block: 0; }
+:root[data-look="premium_default"] .studio-parts .row + .row { border-top: 0; }
+:root[data-look="premium_default"] .studio-parts .row-main { align-items: baseline; gap: 8px; min-height: 58px; padding-block: 8px; }
+:root[data-look="premium_default"] .studio-parts .row-title { display: flex; align-items: baseline; gap: 10px; font: 600 18px/1.4 var(--font-title); }
+:root[data-look="premium_default"] .studio-parts .row-title::after { content: ""; flex: 1; min-width: 12px; height: 3px; color: var(--muted); background: var(--leader); opacity: 0.75; }
+:root[data-look="premium_default"] .studio-parts .row-sub { margin-top: -1px; font-size: 13.5px; }
+:root[data-look="premium_default"] .studio-parts .row-meta { min-width: 1ch; font: 18px/1.4 var(--font-figure); color: var(--text); }
+:root[data-look="premium_default"] .studio-parts .studio-chevron { align-self: flex-start; width: 15px; height: 15px; margin: 9px 0 0 -2px; }
+:root[data-look="premium_default"] .is-narrow .studio-weight { font-family: var(--font-figure); font-size: 13.5px; }
+
+:root[data-look="premium_default"] .studio-contents { gap: 0; }
+:root[data-look="premium_default"] .studio-contents-item { align-items: baseline; gap: 8px; padding: 8px 0; border-radius: 0; font: 500 16px/1.5 var(--font-title); }
+:root[data-look="premium_default"] .studio-contents-item > :first-child { flex: none; }
+:root[data-look="premium_default"] .studio-contents-item::before { content: ""; flex: 1; order: 1; height: 3px; color: var(--muted); background: var(--leader); opacity: 0.6; }
+:root[data-look="premium_default"] .studio-contents-item > :last-child:not(:first-child) { order: 2; }
+:root[data-look="premium_default"] .studio-contents-item[aria-current] { background: none; color: var(--accent); }
+:root[data-look="premium_default"] .studio-contents .studio-weight { padding-inline: 0; }
+@media (hover: hover) { :root[data-look="premium_default"] .studio-contents-item:not([aria-current]):hover { background: none; color: var(--accent); } }
+@container main (width < 760px) { :root[data-look="premium_default"] .studio-contents { gap: 20px !important; margin-inline: 0 !important; } :root[data-look="premium_default"] .studio-contents-item::before { display: none; } }
+
+:root[data-look="premium_default"] .studio-bar-name { font-size: 20px; }
+:root[data-look="premium_default"] .is-wide .studio-bar { min-height: 76px; }
+:root[data-look="premium_default"] .studio-part-title { font-size: 28px; line-height: 1.25; font-weight: 500; }
+:root[data-look="premium_default"] .studio-writing { border-radius: var(--radius); line-height: 1.85; }
+:root[data-look="premium_default"] .studio-page > .section > .section-head .section-title { font-size: 19px; }
+:root[data-look="premium_default"] .studio-word { border-radius: 2px; }
+:root[data-look="premium_default"] .studio-fold > .disclosure-head .row-title { font: 600 16px/1.45 var(--font-title); }
+:root[data-look="premium_default"] .studio-foot { border-top: 0; background: linear-gradient(transparent, var(--bg) 14px); padding-top: 16px; }
+:root[data-look="premium_default"] .studio-reference { border-radius: 3px; }
+:root[data-look="premium_default"] .studio-start-title { font-size: 40px; font-weight: 500; line-height: 1.15; }
+:root[data-look="premium_default"] .studio-recent-card .avatar { padding: 4px; aspect-ratio: 3 / 4; }
+:root[data-look="premium_default"] .studio-recent-card .avatar img { aspect-ratio: auto; height: 100%; }
+:root[data-look="premium_default"] .studio-picture-large { padding: 6px; border-radius: 3px; background: var(--mat); box-shadow: 0 0 0 0.5px var(--keyline), var(--plate-fall); }

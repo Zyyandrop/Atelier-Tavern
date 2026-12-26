@@ -1,0 +1,160 @@
+/* The room is a page of the book: margins, one column, the speaker as its running head */
+:root[data-look="premium_default"] .room { background: var(--grain), var(--air, var(--bg)); transition: background-color var(--slow); }
+:root[data-look="premium_default"] .room-head { z-index: 3; gap: 12px; }
+:root[data-look="premium_default"] .is-wide .room .room-head { min-height: 76px; padding-inline: 26px 18px; border-bottom: 0; background: none; }
+:root[data-look="premium_default"] .is-wide .room-head::after { content: ""; position: absolute; inset: auto 26px 0; border-bottom: 1px solid var(--border); }
+:root[data-look="premium_default"] .room .room-face { --size: 33px; padding: 2px; }
+:root[data-look="premium_default"] .is-wide .room .room-face { --size: 38px; }
+:root[data-look="premium_default"] .room-title h1 { font-size: 18px; line-height: 1.3; letter-spacing: 0.02em; }
+:root[data-look="premium_default"] .is-wide .room-title h1 { font-size: 21px; }
+:root[data-look="premium_default"] .room-title p { font-size: 12.5px; }
+@container main (max-width: 480px) { :root[data-look="premium_default"] .room .room-head { gap: 8px; padding: 6px 6px 8px 2px; } }
+@container main (max-width: 340px) { :root[data-look="premium_default"] .room .room-face { display: inline-grid; } }
+:root[data-look="premium_default"] .room-search { background: var(--surface); }
+
+:root[data-look="premium_default"] .thread-inner { padding-top: 26px; }
+/* On a picture the page is a sheet as wide as the plates in its margin */
+:root[data-look="premium_default"] .has-picture { --veil: rgba(243, 238, 227, 0.88); }
+:root[data-look="premium_default"]:not([data-theme="dark"]) .has-picture .thread-inner { --text-2: #3d342a; --muted: #544a3e; }
+:root[data-look="premium_default"][data-theme="dark"] .has-picture { --veil: rgba(28, 24, 21, 0.9); }
+:root[data-look="premium_default"] .has-picture .thread-inner { background: var(--veil); }
+@container main (min-width: 860px) { :root[data-look="premium_default"] .has-picture .thread-inner { box-shadow: -40px 0 0 var(--veil), 40px 0 0 var(--veil); } }
+/* The page goes on behind the composer, in its own width */
+:root[data-look="premium_default"] .has-picture .composer-inner::before { content: ""; position: absolute; z-index: -1; inset: 0 auto 0 50%; width: min(100%, calc(var(--prose-measure, 38em) + 2 * var(--gutter) + var(--page-out, 0px))); transform: translateX(-50%); background: var(--veil); }
+@container main (min-width: 860px) { :root[data-look="premium_default"] .has-picture .composer-inner { --page-out: 80px; } }
+:root[data-look="premium_default"] .is-wide .has-picture .room-head { background: var(--grain), var(--bg); }
+
+/* The running head */
+:root[data-look="premium_default"] .turn-name { gap: 12px; min-height: 34px; margin-bottom: 9px; color: var(--muted); }
+:root[data-look="premium_default"] .turn-who { gap: 10px; min-height: 34px; font: 600 14.5px/1.4 var(--font-title); letter-spacing: 0.03em; color: var(--text-2); }
+:root[data-look="premium_default"] .turn-who .avatar { --size: 22px !important; padding: 1px; border-radius: 2px; box-shadow: 0 0 0 0.5px var(--keyline), 1px 1px 2px rgba(60, 36, 12, 0.3); }
+:root[data-look="premium_default"] .turn-reply > .turn-name::after { content: ""; flex: 1; order: 1; border-top: 1px solid var(--border); }
+:root[data-look="premium_default"] .turn-more { order: 2; margin-left: 0; }
+:root[data-look="premium_default"] .turn-reply.is-following > .turn-name::after { visibility: hidden; }
+@container main (min-width: 860px) {
+  :root[data-look="premium_default"] .turn-reply > .turn-name .avatar { left: -52px; top: 0; --size: 34px !important; padding: 2px; border-radius: 3px; box-shadow: 0 0 0 0.5px var(--keyline), var(--plate-fall); }
+}
+
+/* The setting */
+:root[data-look="premium_default"] .prose { line-height: 1.9; text-wrap: pretty; hanging-punctuation: none; }
+:root[data-look="premium_default"] .prose strong { font-weight: 600; }
+/* What is done, not said. Chinese has no italics: there the Kai does it, for one word or a whole sentence */
+:root[data-look="premium_default"][data-prose-font="serif"] .prose em { font-family: "Source Serif 4 Variable", var(--font-wenkai); font-synthesis: weight; }
+/* A line that begins with speech hangs its mark in the margin, so that the words keep the edge */
+:root[data-look="premium_default"]:not([data-prose-font="sans"]) .turn .prose > p[data-begins="quote"] { text-indent: -0.46em; }
+:root[data-look="premium_default"] .turn .prose > p[data-begins="bracket"] { text-indent: -0.98em; }
+:root[data-look="premium_default"] .prose blockquote { margin-inline: 1.6em; padding-left: 0; border-left: 0; color: inherit; }
+:root[data-look="premium_default"] .prose h4 { font-size: 1.24em; line-height: 1.4; }
+:root[data-look="premium_default"] .scene-break { height: 1em; color: var(--accent); }
+:root[data-look="premium_default"] .scene-break::before {
+  content: "";
+  display: block;
+  width: 96px;
+  height: 20px;
+  margin: calc(0.5em - 10px) auto 0;
+  background: currentColor;
+  opacity: 0.8;
+  -webkit-mask: var(--fleuron) 50% 50% / contain no-repeat;
+  mask: var(--fleuron) 50% 50% / contain no-repeat;
+}
+/* Two lines high: 1.9 from the first line to the second, and one letter */
+:root[data-look="premium_default"] .is-opening .prose:not([data-live]) > p:first-child::first-letter { float: left; margin: 0.115em 0.1em 0 -0.02em; font-size: 3.06em; line-height: 1; color: var(--accent); }
+:root[data-look="premium_default"] .is-opening.is-latin .prose:not([data-live]) > p:first-child::first-letter { margin: 0.065em 0.08em 0 -0.02em; font-size: 4.06em; line-height: 0.82; }
+
+/* The player: speech in the book, set in, in the second ink, with a rule at its side */
+:root[data-look="premium_default"] .turn-player { padding-left: 1.9em; }
+:root[data-look="premium_default"] .turn-player .turn-body { padding-left: 1.05em; border-left: 1px solid var(--accent); }
+:root[data-look="premium_default"] .turn-player .turn-name { min-height: 28px; margin-bottom: 1px; }
+:root[data-look="premium_default"] .turn-player .turn-who { min-height: 28px; padding-left: 1.2em; font-size: 13px; font-weight: 400; color: var(--muted); }
+:root[data-look="premium_default"] .turn-player .prose { font-size: calc(var(--prose-size, 17px) * 0.96); line-height: 1.82; }
+
+/* The status box of a script: a slip laid between the pages */
+:root[data-look="premium_default"] .fragment::part(box) {
+  padding: 9px 16px 10px !important;
+  border: 0 !important;
+  border-radius: 1px !important;
+  opacity: 1 !important;
+  background: linear-gradient(var(--accent-border), var(--accent-border)) 0 0 / 100% 1px no-repeat, var(--sheet);
+  box-shadow: var(--fall-slip);
+  color: var(--text-2);
+  font: 14px/1.75 var(--font-title) !important;
+}
+:root[data-look="premium_default"] .turn-reply .fragment { padding: 2px 0 6px; }
+
+/* The choices: three lines of one sheet */
+:root[data-look="premium_default"] .offers { margin: 20px 0 10px; border-top: 0; border-radius: 2px; background: var(--sheet); box-shadow: var(--edge), var(--fall-1); }
+:root[data-look="premium_default"] .offer { position: relative; border: 0; transition: background-color var(--fast), transform var(--move) var(--spring); }
+:root[data-look="premium_default"] .offer + .offer::before { content: ""; position: absolute; inset: 0 14px auto; border-top: 1px solid var(--border); }
+:root[data-look="premium_default"] .offer-send { gap: 0; min-height: 50px; padding: 12px 4px 12px 0; font-size: 15.5px; line-height: 26px; }
+:root[data-look="premium_default"] .offer-mark { width: 46px; text-align: center; font: 500 21px/26px var(--font-title); font-variant-numeric: lining-nums; color: var(--accent); }
+:root[data-look="premium_default"] .offer-take { width: 44px; margin-right: 3px; }
+:root[data-look="premium_default"] .offer-take svg.lucide { stroke-width: 1.4; }
+:root[data-look="premium_default"] .offer:active { background: var(--surface-3); transition-duration: var(--down); }
+@media (hover: hover) { :root[data-look="premium_default"] .offer:hover { background: var(--accent-soft); } }
+
+/* Small print and tools */
+:root[data-look="premium_default"] .turn-extra .disclosure-title { font-size: 13px; }
+:root[data-look="premium_default"] .turn-print { margin-top: 6px; }
+:root[data-look="premium_default"] .turn-print, :root[data-look="premium_default"] .turn-cost { font-variant-numeric: lining-nums tabular-nums; }
+:root[data-look="premium_default"] .tool { border-radius: var(--radius-s); transition: background-color var(--fast), transform var(--move) var(--spring); }
+:root[data-look="premium_default"] .tool svg.lucide { stroke-width: 1.5; }
+:root[data-look="premium_default"] .tool:active:not(:disabled) { transform: translateY(1px); background: var(--surface-2); transition-duration: var(--down); }
+:root[data-look="premium_default"] .turn-tools.is-floating { border-radius: var(--radius); box-shadow: var(--edge), var(--fall-2); }
+:root[data-look="premium_default"] .turn-editor-foot { background: linear-gradient(transparent, var(--bg) 34%); }
+:root[data-look="premium_default"] .thinking { font: 14.5px/1.5 var(--font-title); }
+:root[data-look="premium_default"] .thinking-mark i { width: 4px; height: 4px; border-radius: 0; rotate: 45deg; }
+:root[data-look="premium_default"] .room .to-end { border-radius: var(--radius-pill); box-shadow: inset 0 0 0 1px var(--border-strong), var(--fall-2); }
+
+/* The composer: a sheet with an edge, and a stamped button */
+:root[data-look="premium_default"] .composer { border-top: 0; background: none; padding-top: 6px; }
+:root[data-look="premium_default"] .composer-box { border: 0; border-radius: var(--radius); background: var(--sheet); box-shadow: var(--edge), 0 -1px 0 0.5px var(--border), var(--fall-short); }
+:root[data-look="premium_default"] .composer-box:focus-within { box-shadow: var(--edge), 0 0 0 1px var(--accent), var(--fall-short); }
+:root[data-look="premium_default"] .composer-box.is-drafting { box-shadow: var(--edge), 0 0 0 1px var(--accent-border), var(--fall-short); }
+:root[data-look="premium_default"] .composer .composer-text.input { padding-top: 13px; background: none; }
+:root[data-look="premium_default"] .composer-row { padding: 2px 7px 7px 6px; }
+:root[data-look="premium_default"] .composer-send { width: 42px; height: 42px; }
+:root[data-look="premium_default"] .composer-send::before { content: ""; position: absolute; inset: 4px; border: 1px solid var(--groove); border-radius: 50%; box-shadow: 0 1px 0 var(--groove-lit); pointer-events: none; }
+:root[data-look="premium_default"] .composer-send svg.lucide { stroke-width: 1.8; }
+:root[data-look="premium_default"] .composer-send:active:not(:disabled) { transform: translateY(1px); transition-duration: var(--down); }
+:root[data-look="premium_default"] .composer-send:disabled { background: none; box-shadow: inset 0 0 0 1px var(--border-strong); color: var(--muted); }
+:root[data-look="premium_default"] .composer-send:disabled::before { display: none; }
+:root[data-look="premium_default"] .composer-send.is-stop { background: var(--cloth-flat); color: var(--on-cloth); }
+:root[data-look="premium_default"] .composer-send.is-call { background: var(--surface); box-shadow: inset 0 0 0 1px var(--accent); color: var(--accent); }
+:root[data-look="premium_default"] .composer-send.is-call::before { border-color: var(--accent-border); box-shadow: none; }
+:root[data-look="premium_default"] .has-news::after, :root[data-look="premium_default"] .composer-steer.is-on::after { width: 6px; height: 6px; }
+@container main (max-width: 480px) { :root[data-look="premium_default"] .composer { padding: 4px 12px calc(12px + env(safe-area-inset-bottom)); } }
+
+/* Who speaks next, as small plates */
+:root[data-look="premium_default"] .speaker { border-radius: var(--radius-s); }
+:root[data-look="premium_default"] .speaker .avatar { --size: 21px !important; padding: 1px; border-radius: 2px; box-shadow: 0 0 0 0.5px var(--keyline); }
+:root[data-look="premium_default"] .speaker[aria-checked="true"] { background: none; box-shadow: inset 0 -1.5px 0 var(--accent); }
+
+/* An erratum: what went wrong, on a slip */
+:root[data-look="premium_default"] .trouble { padding: 15px 18px 17px; border: 0; border-radius: 2px; background: linear-gradient(var(--danger), var(--danger)) 0 0 / 100% 2px no-repeat, var(--surface); box-shadow: var(--fall-2); }
+:root[data-look="premium_default"] .trouble-head h3 { font-size: 19px; }
+:root[data-look="premium_default"] .trouble-text { margin-top: 4px; font-size: 14.5px; line-height: 1.7; }
+
+/* No chat open: the book lies closed, with its ribbon */
+:root[data-look="premium_default"] .none-recent { gap: 30px; }
+:root[data-look="premium_default"] .none-recent > .avatar { --size: 168px !important; padding: 5px; }
+:root[data-look="premium_default"] .room-none h1 { font-size: 40px; line-height: 1.15; font-weight: 500; }
+:root[data-look="premium_default"] .none-recent blockquote { font-size: 17px; line-height: 1.85; }
+:root[data-look="premium_default"] .none-cards h2 { margin-bottom: 12px; font-size: 19px; }
+:root[data-look="premium_default"] .none-cards button { padding: 9px 6px; border-radius: 2px; }
+:root[data-look="premium_default"] .none-cards .avatar { --size: 36px !important; }
+:root[data-look="premium_default"] .none-cards strong { font: 600 16px/1.4 var(--font-title); }
+@container main (max-width: 520px) { :root[data-look="premium_default"] .none-recent > .avatar { --size: 116px !important; } :root[data-look="premium_default"] .room-none h1 { font-size: 30px; } :root[data-look="premium_default"] .none-recent { gap: 18px; } }
+
+/* Windows of the room */
+:root[data-look="premium_default"] .cost-total strong { font-size: 40px; font-weight: 500; }
+:root[data-look="premium_default"] .turn-face { width: auto; max-width: 100%; max-height: 330px; margin: 4px 0 20px; padding: 6px; border-radius: 3px; background: var(--mat); box-shadow: 0 0 0 0.5px var(--keyline), var(--plate-fall); }
+:root[data-look="premium_default"] .picture-view { border-radius: 3px; }
+:root[data-look="premium_default"] .facts > div { padding: 9px 0; }
+
+/* On a phone the sheets stand closer, so that a chat which opens at its end shows who speaks */
+@container main (max-width: 480px) {
+  :root[data-look="premium_default"] .offers { margin: 16px 0 8px; }
+  :root[data-look="premium_default"] .offer-send { min-height: 46px; padding-block: 10px; }
+  :root[data-look="premium_default"] .fragment::part(box) { padding: 5px 16px 6px !important; }
+}
+@container main (min-width: 360px) and (max-width: 480px) { :root[data-look="premium_default"] .composer { padding-inline: 20px; } }

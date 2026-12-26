@@ -1,0 +1,118 @@
+@layer base {
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font: 14px/1.6 var(--font-ui);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+    color: inherit;
+    letter-spacing: inherit;
+  }
+
+  button {
+    cursor: pointer;
+    background: none;
+    border: 0;
+    padding: 0;
+    text-align: inherit;
+  }
+
+  button:disabled {
+    cursor: default;
+  }
+
+  h1, h2, h3, h4, p, ul, ol, figure {
+    margin: 0;
+    padding: 0;
+  }
+
+  ul, ol {
+    list-style: none;
+  }
+
+  img, svg {
+    display: block;
+  }
+
+  svg.lucide {
+    width: 20px;
+    height: 20px;
+    stroke-width: 1.75;
+    flex: none;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: var(--accent-soft);
+  }
+
+  @media (pointer: fine) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: var(--border-strong) transparent;
+    }
+  }
+}
+
+/* Printed matter that only the 1999 look shows: words behind headings, numbers, stamps. Always aria-hidden */
+:root:not([data-look="1999"]) .only-1999 { display: none !important; }
+:root[data-look="1999"] .not-1999 { display: none !important; }
+
+.mono {
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+.figure {
+  font-family: var(--font-figure);
+  font-variant-numeric: tabular-nums;
+}
+
+.scroll {
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+/* The first time the app is seen (ui/flow.ts): the scenery comes up out of the dark */
+:root[data-fresh] :is(.stage, .backdrop) > * { animation: scenery-in 620ms ease-out backwards; }
+@keyframes scenery-in { from { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Parts that only one look shows */
+:root:not([data-look="2077"]) .only-2077 { display: none !important; }
+:root:is([data-look="standard"], [data-look="1999"]) .flown-rest { display: none; }

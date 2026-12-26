@@ -1,5 +1,12 @@
 import { db } from "./database";
-import type { AssetBlobRecord, ChatAppearance } from "../types/models";
+import { upgradeToV4 } from "./upgrade-v4";
+import type {
+  AppSettings,
+  AssetBlobRecord,
+  CharacterCard,
+  ChatAppearance,
+  RegexScript,
+} from "../types/models";
 
 interface SerializedAsset extends Omit<AssetBlobRecord, "blob"> {
   base64: string;
@@ -136,6 +143,12 @@ export async function importFullBackup(payload: FullBackupPayload): Promise<{
     image: image && base64ToBlob(image.base64, image.mimeType),
   }));
 
+  const upgraded = upgradeToV4({
+    settings: (payload.settings ?? []) as AppSettings[],
+    regexScripts: (payload.regexScripts ?? []) as RegexScript[],
+    cards: (payload.cards ?? []) as CharacterCard[],
+  });
+
   await db.transaction(
     "rw",
     [
@@ -172,11 +185,11 @@ export async function importFullBackup(payload: FullBackupPayload): Promise<{
       if (chatAppearances.length) await db.chatAppearances.bulkPut(chatAppearances);
       if (payload.messages?.length) await db.messages.bulkPut(payload.messages as never[]);
       if (payload.lorebooks?.length) await db.lorebooks.bulkPut(payload.lorebooks as never[]);
-      if (payload.regexScripts?.length) await db.regexScripts.bulkPut(payload.regexScripts as never[]);
+      if (upgraded.regexScripts.length) await db.regexScripts.bulkPut(upgraded.regexScripts);
       if (payload.personas?.length) await db.personas.bulkPut(payload.personas as never[]);
       if (payload.promptPresets?.length) await db.promptPresets.bulkPut(payload.promptPresets as never[]);
       if (payload.apiPresets?.length) await db.apiPresets.bulkPut(payload.apiPresets as never[]);
-      if (payload.settings?.length) await db.settings.bulkPut(payload.settings as never[]);
+      if (upgraded.settings.length) await db.settings.bulkPut(upgraded.settings);
     }
   );
 

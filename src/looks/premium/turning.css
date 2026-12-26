@@ -1,0 +1,66 @@
+/*
+ * Page changes. The plate of the story travels to the head of its chat and back, the name with it; pages come 8px
+ * from the side they lie on. Everything is over after 320ms, and nothing moves while one reads.
+ */
+:root[data-look="premium_default"]::view-transition-group(*) { animation-duration: 260ms; animation-timing-function: var(--ease-out); }
+:root[data-look="premium_default"]::view-transition-old(side), :root[data-look="premium_default"]::view-transition-old(main), :root[data-look="premium_default"]::view-transition-old(bench) { animation-duration: 90ms; }
+:root[data-look="premium_default"]::view-transition-new(side), :root[data-look="premium_default"]::view-transition-new(main), :root[data-look="premium_default"]::view-transition-new(bench) { animation-duration: 210ms; animation-delay: 60ms; }
+:root[data-look="premium_default"][data-way="back"] { --vt-from: -9px; }
+:root[data-look="premium_default"][data-way="on"] { --vt-from: 9px; }
+
+:root[data-look="premium_default"]:is([data-move="open"], [data-move="close"]) .is-narrow .room-face { view-transition-name: p-plate; }
+:root[data-look="premium_default"][data-move="open"] .is-narrow :is(.go-on-main:focus .go-on-picture > .avatar, .chat-row > .row-main:focus .row-lead > .avatar) { view-transition-name: p-plate; }
+:root[data-look="premium_default"][data-move="close"] .is-narrow .go-on[data-open] .go-on-picture > .avatar { view-transition-name: p-plate; }
+:root[data-look="premium_default"]:is([data-move="open"], [data-move="close"]) .is-narrow .room-head { view-transition-name: p-board; }
+:root[data-look="premium_default"]:is([data-move="open"], [data-move="close"])::view-transition-group(nav) { z-index: 2; }
+:root[data-look="premium_default"]::view-transition-group(p-board) { z-index: 3; }
+:root[data-look="premium_default"]::view-transition-group(p-plate) { z-index: 4; animation-duration: 320ms; animation-timing-function: var(--spring); }
+:root[data-look="premium_default"]::view-transition-old(p-plate), :root[data-look="premium_default"]::view-transition-new(p-plate) { width: 100%; height: 100%; mix-blend-mode: normal; }
+/* The larger of the two prints is on top as long as it can be: the smaller one is not sharp at that size */
+:root[data-look="premium_default"]::view-transition-old(p-plate) { animation: p-off 80ms 170ms both; }
+:root[data-look="premium_default"]::view-transition-new(p-plate) { animation: p-on 80ms 170ms both; }
+:root[data-look="premium_default"][data-move="close"]::view-transition-old(p-plate) { animation: none; opacity: 0; }
+:root[data-look="premium_default"][data-move="close"]::view-transition-new(p-plate) { animation: none; }
+:root[data-look="premium_default"]::view-transition-old(p-plate):only-child { animation: p-off 90ms both; }
+:root[data-look="premium_default"]::view-transition-new(p-plate):only-child { animation: p-on 160ms 60ms both; }
+:root[data-look="premium_default"]::view-transition-old(p-board):only-child { animation: p-lift 130ms var(--ease-in) both; }
+:root[data-look="premium_default"]::view-transition-new(p-board):only-child { animation: p-drop 240ms var(--ease-out) both; }
+@keyframes p-off { to { opacity: 0; } }
+@keyframes p-on { from { opacity: 0; } }
+@keyframes p-lift { to { translate: 0 -100%; } }
+@keyframes p-drop { from { translate: 0 -100%; } }
+@media (max-width: 1023px) {
+  :root[data-look="premium_default"]::view-transition-old(nav):only-child { display: block; animation: p-sink 130ms var(--ease-in) both; }
+  :root[data-look="premium_default"]::view-transition-new(nav):only-child { animation: p-rise 240ms var(--ease-out) both; }
+}
+@keyframes p-sink { to { translate: 0 100%; } }
+@keyframes p-rise { from { translate: 0 100%; } }
+
+/* The line that was chosen goes ahead and becomes the player's turn; the sheet it stood on stays behind and fades */
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-look="premium_default"] .turn-player[data-flown] .prose { animation: p-land 300ms var(--spring) both; }
+  :root[data-look="premium_default"] .turn-player[data-flown] .prose { position: relative; }
+  :root[data-look="premium_default"] .turn-player[data-flown] .prose::before { content: var(--from-mark); position: absolute; right: calc(100% + 17px); font: 500 21px/1.4 var(--font-title); color: var(--accent); animation: p-off 110ms both; }
+  :root[data-look="premium_default"] .turn-player[data-flown] .turn-body { animation: p-rule 220ms 120ms var(--ease-out) both; }
+  :root[data-look="premium_default"] .turn-player[data-flown] .turn-name { animation: p-on 160ms 160ms both; }
+  :root[data-look="premium_default"] .turn-player[data-flown] ~ .turn .turn-name { animation: p-on 140ms 140ms both; }
+  :root[data-look="premium_default"] .flown-rest { animation: p-off 160ms var(--ease-out) both; }
+  /* The sheet, open where the chosen line stood */
+  :root[data-look="premium_default"] .flown-rest::before {
+    content: "";
+    position: fixed;
+    left: var(--sheet-left);
+    top: var(--sheet-top);
+    width: var(--sheet-width);
+    height: var(--sheet-height);
+    border-radius: 2px;
+    background:
+      linear-gradient(var(--sheet), var(--sheet)) 0 0 / 100% var(--gap-from) no-repeat,
+      linear-gradient(var(--sheet), var(--sheet)) 0 100% / 100% calc(100% - var(--gap-to)) no-repeat;
+    box-shadow: var(--edge), var(--fall-1);
+  }
+  :root[data-look="premium_default"] .flown-rest .offer { list-style: none; background: none; animation: p-off 70ms both; }
+}
+@media (prefers-reduced-motion: reduce) { :root[data-look="premium_default"] .flown-rest { display: none; } }
+@keyframes p-land { from { transform: translate(var(--from-x), var(--from-y)); color: var(--text); } }
+@keyframes p-rule { from { border-left-color: transparent; } }

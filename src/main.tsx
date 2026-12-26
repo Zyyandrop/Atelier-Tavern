@@ -9,9 +9,9 @@ import "lxgw-wenkai-webfont/lxgwwenkai-regular.css";
 import sourceSerifLicense from "@fontsource-variable/source-serif-4/LICENSE?url";
 import notoSerifLicense from "@fontsource/noto-serif-sc/LICENSE?url";
 import wenkaiLicense from "lxgw-wenkai-webfont/OFL.txt?url";
+// Before the app: what a feature says about a shared part counts more than the part's own style.
+import "./styles/index.css";
 import App from "./App";
-import { UiLanguageProvider } from "./components/UiLanguage";
-import "./index.css";
 
 // Target browsers support WOFF2. Keep Fontsource's Unicode ranges without also bundling its WOFF fallbacks.
 const serifFiles = import.meta.glob<string>([
@@ -38,8 +38,6 @@ for (const href of [sourceSerifLicense, notoSerifLicense, wenkaiLicense]) {
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
-    <UiLanguageProvider>
-      <App />
-    </UiLanguageProvider>
+    <App />
   </React.StrictMode>
 );

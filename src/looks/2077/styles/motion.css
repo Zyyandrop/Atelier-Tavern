@@ -1,0 +1,176 @@
+/*
+ * Page changes. Things turn into things: the one yellow plate of a page becomes the one of the next,
+ * the portrait of a chat travels into the head of the room, the strip of keys grows into the console.
+ * What has no counterpart goes behind an edge, and what is new is put in piece by piece.
+ * Quick start, hard stop. Everything is over after 420ms.
+ */
+:root[data-look="2077"] { --n-go: 110ms; --n-come: 300ms; --n-side: 1; }
+:root[data-look="2077"][data-way="back"] { --n-side: -1; }
+/* The change lasts until its last piece is in place */
+:root[data-look="2077"][data-move]::view-transition-group(root) { animation-duration: 420ms; }
+:root[data-look="2077"]::view-transition-group(*) { animation-duration: var(--n-come); animation-timing-function: var(--spring); }
+
+/* Names: which thing turns into which */
+:root[data-look="2077"]:is([data-move="section"], [data-move="open"], [data-move="close"]) {
+  .is-narrow .go-on-main, .is-wide .chat-row.is-current .row-main, .discover-page > .page-head,
+  .is-narrow :is(.studio-shelf, .side-pad) .page-head,
+  .is-narrow .room .composer-send, .is-narrow .studio-foot .btn-primary { view-transition-name: n-sign; }
+  .is-narrow :is(.room .composer, .studio-foot) { view-transition-name: nav; }
+  .room-head, .page-bar { view-transition-name: n-beam; }
+}
+:root[data-look="2077"][data-move="section"] :is(.studio-shelf, .side-pad) .page-head { view-transition-name: n-sign; }
+:root[data-look="2077"]:is([data-move="open"], [data-move="close"]) {
+  .room-face, .studio-picture { view-transition-name: n-who; }
+  /* No wider than its words, so that the edge that crosses the name is at the same letter in both pictures */
+  .is-narrow .room-title { flex: 0 1 auto; margin-right: auto; view-transition-name: n-name; }
+}
+/* The name on the sign takes a strip of the yellow along: dark letters are never seen on a dark ground */
+:root[data-look="2077"][data-move="open"] .is-narrow .go-on-main:focus .go-on-title, :root[data-look="2077"][data-move="close"] .is-narrow .go-on[data-open] .go-on-title { background: var(--primary); }
+/* The row that was tapped has the focus */
+:root[data-look="2077"][data-move="open"] .is-narrow {
+  .go-on:has(.go-on-main:focus) .go-on-picture, .row:has(> .row-main:focus) :is(.row-lead > .avatar, .avatar.picture-group) { view-transition-name: n-who; }
+  .go-on-main:focus .go-on-title, .chat-row > .row-main:focus .row-title { view-transition-name: n-name; }
+}
+:root[data-look="2077"][data-move="close"] .is-narrow .go-on[data-open] {
+  .go-on-picture { view-transition-name: n-who; }
+  .go-on-title { view-transition-name: n-name; }
+}
+
+/* The sign. Its old words go up, the new ones come from below, like a board at a station. */
+:root[data-look="2077"] {
+  &::view-transition-group(n-sign) { z-index: 6; overflow: clip; overflow-clip-margin: 6px; }
+  &::view-transition-old(n-sign), &::view-transition-new(n-sign) { width: 100%; height: 100%; object-fit: none; object-position: 0 0; mix-blend-mode: normal; }
+  &::view-transition-old(n-sign) { background: var(--n-sign); animation: n-words-off var(--n-go) var(--ease-in) both; }
+  &::view-transition-new(n-sign) { animation: n-words-on 170ms 100ms var(--ease-out) both; }
+  &::view-transition-old(n-sign):only-child { background: none; animation: n-to-left 150ms var(--ease-in) both; }
+  &::view-transition-new(n-sign):only-child { animation: n-from-left 240ms 60ms var(--ease-out) both; }
+}
+@keyframes n-words-off { to { object-position: 0 -190px; } }
+@keyframes n-words-on { from { clip-path: inset(100% 0 0); translate: 0 40px; } to { clip-path: inset(0 0 -8px); } }
+@keyframes n-to-left { to { translate: -105% 0; } }
+@keyframes n-from-left { from { translate: -105% 0; } }
+
+/* The portrait: on the way the larger of its two pictures is shown */
+:root[data-look="2077"] {
+  /* These two stop where they belong: one step too far would throw them out of the window */
+  &::view-transition-group(n-who), &::view-transition-group(n-name) { animation-timing-function: cubic-bezier(0.2, 1, 0.35, 1); }
+  &::view-transition-group(n-who) { z-index: 8; }
+  &::view-transition-old(n-who), &::view-transition-new(n-who) { width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; mix-blend-mode: normal; }
+  &::view-transition-old(n-who) { animation: n-off 1ms 170ms both; }
+  &::view-transition-new(n-who) { animation: n-on 1ms 170ms both; }
+  &[data-way="back"]::view-transition-old(n-who) { display: none; }
+  &[data-way="back"]::view-transition-new(n-who) { animation: none; }
+  &::view-transition-old(n-who):only-child { display: block; animation: n-shut var(--n-go) var(--ease-in) both; }
+  &::view-transition-new(n-who):only-child { animation: n-open-up 200ms 100ms var(--ease-out) both; }
+  &::view-transition-group(n-name) { z-index: 9; }
+  &::view-transition-old(n-name), &::view-transition-new(n-name) { width: auto; height: 100%; mix-blend-mode: normal; }
+  /* One edge crosses the name: before it the new letters, behind it the old */
+  &::view-transition-old(n-name) { animation: n-wipe-off 110ms 30ms linear both; }
+  &::view-transition-new(n-name) { animation: n-wipe-on 110ms 30ms linear both; }
+}
+@keyframes n-wipe-off { from { clip-path: inset(0); } to { clip-path: inset(0 0 0 100%); } }
+@keyframes n-wipe-on { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+@keyframes n-off { to { opacity: 0; } }
+@keyframes n-on { from { opacity: 0; } }
+
+/* Metal comes from the edge it belongs to */
+:root[data-look="2077"] {
+  &::view-transition-group(nav) { z-index: 5; }
+  &::view-transition-group(n-beam) { z-index: 4; }
+  &::view-transition-old(n-beam) { display: none; mix-blend-mode: normal; }
+  &::view-transition-new(n-beam) { animation: none; mix-blend-mode: normal; }
+  &::view-transition-old(n-beam):only-child { display: block; animation: n-to-top 140ms var(--ease-in) both; }
+  &::view-transition-new(n-beam):only-child { animation: n-from-top 240ms var(--ease-out) both; }
+}
+@media (max-width: 1023px) {
+  :root[data-look="2077"]::view-transition-old(nav):only-child { display: block; animation: n-to-foot 140ms var(--ease-in) both; }
+  :root[data-look="2077"]::view-transition-new(nav):only-child { animation: n-from-foot 220ms var(--ease-out) both; }
+}
+@keyframes n-to-top { to { translate: 0 -120%; } }
+@keyframes n-from-top { from { translate: 0 -120%; } }
+@keyframes n-to-foot { to { translate: 0 110%; } }
+@keyframes n-from-foot { from { translate: 0 110%; } }
+
+/* The projector goes off with the list, and on again when it is back */
+:root[data-look="2077"]::view-transition-old(stage):only-child { display: block; transform-origin: 50% 100%; animation: n-beam-off 130ms var(--ease-in) both; }
+:root[data-look="2077"]::view-transition-new(stage):only-child { transform-origin: 50% 100%; animation: n-beam-on 220ms 120ms var(--ease-out) both; }
+@keyframes n-beam-off { to { scale: 0.7 0.01; } }
+@keyframes n-beam-on { from { scale: 0.7 0.01; } }
+
+/* Panes: the old one is pulled up, the ground of the new one is let down, and its things slide in */
+:root[data-look="2077"]:is([data-move="section"], [data-move="open"], [data-move="close"]) {
+  &::view-transition-old(side), &::view-transition-old(main) { animation: n-shut var(--n-go) var(--ease-in) both; }
+  &::view-transition-new(side), &::view-transition-new(main) { animation: n-on 1ms 60ms both; }
+  /* The title of the list waits until the old words are gone from its place */
+  &[data-move="close"]::view-transition-new(side) { animation-delay: 100ms; }
+}
+:root[data-look="2077"][data-came]:is([data-move="section"], [data-move="open"], [data-move="close"]) {
+  :is(.library-panel, .studio-cards, .settings-groups, .side-pad > :is(.discover-filters, .section), .studio-page, .studio-contents, .settings-page > div, .studio-start, .page-glass) { animation: n-let-down 260ms 60ms var(--ease-out) both; }
+  :is(.go-on-last, .chat-row, .chat-others, .library-tile, .studio-card, .studio-parts .row, .settings-group, .discover-tile, .turn.is-last .offer, .settings-page .section) { animation: n-slide 220ms 70ms var(--ease-out) both; }
+  :is(.chat-row, .library-tile, .studio-card, .studio-parts .row, .settings-group, .discover-tile, .offer):nth-child(2) { animation-delay: 100ms; }
+  :is(.chat-row, .library-tile, .studio-card, .studio-parts .row, .settings-group, .discover-tile, .offer):nth-child(3) { animation-delay: 130ms; }
+  :is(.chat-row, .library-tile, .studio-card, .studio-parts .row, .settings-group, .discover-tile, .offer):nth-child(4) { animation-delay: 160ms; }
+  :is(.chat-row, .library-tile, .studio-card, .studio-parts .row, .settings-group, .discover-tile, .offer):nth-child(n + 5) { animation-delay: 190ms; }
+}
+/* On a wide window the list stays where it is while its page changes */
+@media (min-width: 1024px) {
+  :root[data-look="2077"]:is([data-move="open"], [data-move="close"]) {
+    &::view-transition-old(side) { display: none; }
+    &::view-transition-new(side) { animation: none; }
+    &[data-came] .side * { animation: none; }
+  }
+}
+@keyframes n-shut { from { clip-path: inset(0); } to { clip-path: inset(0 0 100%); } }
+@keyframes n-open-up { from { clip-path: inset(100% 0 0); } }
+@keyframes n-let-down { from { clip-path: inset(-30px -30px 100%); } to { clip-path: inset(-30px -30px -40px); } }
+@keyframes n-slide { from { translate: calc(var(--n-side) * 64px) 0; opacity: 0; } 50% { opacity: 1; } }
+
+/* The rack of the workbench runs on its rails, over a page that has made room at once */
+:root[data-look="2077"][data-move="bench"] {
+  &::view-transition-group(main), &::view-transition-group(bench) { animation: none; }
+  &::view-transition-group(bench) { z-index: 5; }
+  &::view-transition-old(main), &::view-transition-old(side) { display: none; }
+  &::view-transition-old(main):only-child { display: block; animation: n-off 1ms 260ms both; }
+  &::view-transition-new(main), &::view-transition-new(side) { animation: none; }
+  &::view-transition-new(bench) { animation: n-from-right 260ms var(--ease-out) both; }
+  &::view-transition-old(bench) { animation: n-to-right 170ms var(--ease-in) both; }
+}
+@keyframes n-from-right { from { translate: 104% 0; } }
+@keyframes n-to-right { to { translate: 104% 0; } }
+
+/* Another light or look: an edge of light crosses the window at 45° */
+@property --n-p { syntax: "<length>"; inherits: false; initial-value: 0; }
+@keyframes n-cross { from { --n-p: -40px; } to { --n-p: calc(100vw + 100vh + 40px); } }
+:root[data-look="2077"][data-move="look"] {
+  &::view-transition-group(root) { background: var(--n-beam); }
+  &::view-transition-old(root), &::view-transition-new(root) { display: block; animation: n-cross 420ms cubic-bezier(0.3, 0.5, 0.4, 1) both; }
+  &::view-transition-new(root) { clip-path: polygon(-1px -1px, var(--n-p) -1px, -1px var(--n-p)); }
+  /* Between the two pictures is a gap of 4px, with light in it */
+  &::view-transition-old(root) { clip-path: polygon(calc(var(--n-p) + 4px) -1px, 400vmax -1px, 400vmax 400vmax, -1px 400vmax, -1px calc(var(--n-p) + 4px)); }
+}
+
+/* A tapped offer is yellow under the finger, flies to the right, and lands as the plate of the player */
+:root[data-look="2077"] .offers:has(.offer:active) .offer:not(:active) .offer-mark { background: none; box-shadow: none; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { :root[data-look="2077"] .flown-rest { display: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  /* The offers that close lie below the plate that sets out: see flight.ts */
+  :root[data-look="2077"] .turn-player { --flown-rest: under; }
+  :root[data-look="2077"] .turn-player[data-flown] { isolation: isolate; }
+  :root[data-look="2077"] .turn-player > .flown-rest { position: absolute; z-index: -1; top: 0; left: 0; }
+  /* The words keep their place in the first moment, and the plate goes with them */
+  :root[data-look="2077"] .turn-player[data-flown] .prose { position: relative; isolation: isolate; border-radius: 0; animation: n-land 180ms var(--ease-out) both, n-words 160ms 140ms linear both; }
+  /* The yellow runs off to the right, until only the edge at the hand is left */
+  :root[data-look="2077"] .turn-player[data-flown] .prose::after { content: ""; position: absolute; z-index: -1; inset: 0; border-radius: inherit; background: var(--n-sign); transform-origin: 100% 0; animation: n-drain 160ms 140ms var(--ease-in) both; }
+  /* The number travels in front, and goes out last */
+  :root[data-look="2077"] .turn-player[data-flown] .prose::before { content: var(--from-mark); position: absolute; z-index: -1; top: 0; bottom: 0; right: calc(100% - 1px); width: 40px; display: grid; place-content: center; background: var(--n-sign); color: var(--on-primary); font: 700 44px/1 var(--font-figure); animation: n-number 120ms 220ms var(--ease-in) both; }
+  :root[data-look="2077"] .turn-player[data-flown] .turn-name { animation: n-on 1ms 300ms both; }
+  :root[data-look="2077"] .flown-rest .offer { z-index: 1; animation: n-close 120ms calc(var(--n-far, 0) * 40ms) var(--ease-in) both; }
+  :root[data-look="2077"] .library:has(.library-panel.is-turned) .view-tab[aria-selected="true"] { animation: n-rise 220ms var(--spring) both; }
+  :root[data-look="2077"] .library-panel.is-turned { animation: n-let-down 240ms var(--ease-out) both; }
+}
+@keyframes n-land { from { transform: translate(var(--from-x), var(--from-y)); } }
+@keyframes n-words { from, 45% { color: var(--on-primary); } }
+@keyframes n-drain { to { transform: scaleX(0); } }
+@keyframes n-number { from { clip-path: inset(0); } to { clip-path: inset(0 0 0 100%); } }
+@keyframes n-close { from { clip-path: inset(0 0 -8px); } to { clip-path: inset(0 0 -8px 100%); } }
+@keyframes n-rise { from { translate: 0 64px; } }

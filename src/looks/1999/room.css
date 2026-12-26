@@ -1,0 +1,69 @@
+/* The desk behind everything, the navigation and the headings. */
+.scene-1999 { display: block; width: 100%; height: 100%; }
+
+:root[data-look="1999"] {
+  /* One picture for the whole window: light through the bars of a window, a lamp in the corner. It never scrolls */
+  & .shell::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--shade), var(--worn-desk, linear-gradient(transparent, transparent)) 50% 50% / cover no-repeat, var(--desk) 50% 50% / cover no-repeat;
+    pointer-events: none;
+  }
+  & .is-narrow::before { background: var(--shade), var(--worn-desk-tall, linear-gradient(transparent, transparent)) 50% 0 / cover no-repeat, var(--desk-tall) 50% 0 / cover no-repeat; }
+  & .side, & .main { z-index: 2; background: none; }
+  & .stage { z-index: 1; }
+  & .is-wide > .side { border-right: 0; }
+  /* The list lies in the shade of the wall beside it */
+  & .is-wide > .side::before { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(90deg, var(--side-shade, rgba(8, 12, 10, 0.5)), transparent 96%); pointer-events: none; }
+  /* Its wall fades into the wall of the desk: one room, no edge */
+  & .is-wide > .stage { width: calc(var(--list) + 60px); -webkit-mask: linear-gradient(90deg, #000 62%, transparent 98%); mask: linear-gradient(90deg, #000 62%, transparent 98%); }
+
+  /* Room keys: a diamond with the sign of the room, the one in the hand is rust */
+  & .nav { background: none; border: 0; }
+  & .is-wide .nav { z-index: 3; padding-top: 18px; }
+  & .is-wide .nav::before { content: ""; position: absolute; z-index: -1; inset: 0; background: var(--rail-shade, rgba(8, 12, 10, 0.62)); box-shadow: 1px 0 0 var(--border); }
+  & .is-narrow .nav { background: linear-gradient(transparent, var(--bar-bottom) 34%); margin-top: -18px; padding-top: 18px; }
+  & .is-narrow .nav::before { content: ""; position: absolute; inset: 17px 16px auto; height: 1px; background: var(--rule); }
+  & .nav-brand { width: 34px; height: 34px; border-radius: 0; box-shadow: 0 0 0 3px var(--paper), var(--fall-1); rotate: -2deg; }
+  & .nav-item { --key: 30px; gap: 1px; justify-content: flex-start; padding-top: 6px; color: var(--text-2); font-size: 14px; font-weight: 600; letter-spacing: 0.08em; text-indent: 0.08em; }
+  & .nav-item svg.lucide { position: relative; box-sizing: content-box; width: 15px; height: 15px; margin-bottom: 4px; padding: calc((var(--key) - 15px) / 2 + 2px); stroke-width: 1.5; overflow: visible; }
+  & .nav-item::before { content: ""; position: absolute; top: 9px; left: calc(50% - var(--key) / 2 + 2px); width: calc(var(--key) - 4px); height: calc(var(--key) - 4px); border: 1px solid var(--border-strong); rotate: 45deg; transition: rotate var(--slow) var(--lie), border-color var(--fast); }
+  & .nav-item:active svg { transform: translateY(1px); }
+  & .nav-item[aria-current] { color: var(--text); font-weight: 600; }
+  & .nav-item[aria-current] svg.lucide { color: var(--on-rust); }
+  & .nav-item[aria-current]::before { rotate: 54deg; border-color: var(--rust-lit); }
+  & .nav-word { font: 12px/1.15 var(--font-poster); letter-spacing: 0.06em; text-indent: 0.06em; color: var(--muted); }
+  & .nav-word:lang(en) { font: 12px/1.2 "Noto Serif SC", serif; letter-spacing: 0.2em; text-indent: 0.2em; }
+  & .nav-item[aria-current] .nav-word { color: var(--picked); }
+  & .nav-mark { width: 24px; height: 24px; border-radius: 0; background: var(--rust); box-shadow: 0 0 0 1px var(--rust-deep) inset; rotate: calc(45deg + var(--at) * 90deg); transition: translate 520ms var(--lie), rotate 520ms var(--lie); }
+  & .is-narrow .nav-mark { top: 10px; left: calc(12.5% - 12px); width: 24px; height: 24px; }
+  & .is-wide .nav-item { height: 86px; font-size: 14px; }
+  & .is-wide .nav-mark { left: calc(50% - 12px); right: auto; top: 10px; height: 24px; border-radius: 0; translate: 0 calc(var(--at) * 86px); }
+  & .is-wide > .bench { border-left: 0; }
+
+  /* The masthead of a printed programme */
+  & .page-head { position: relative; align-items: flex-end; margin: -56px 0 20px; }
+  & .is-narrow .side-pad { padding-inline: 20px; }
+  & .page-title { font: 600 58px/1.02 var(--font-poster); letter-spacing: -0.01em; text-shadow: var(--stem); text-wrap: balance; }
+  & .page-title:lang(zh) { letter-spacing: 0; }
+  & .page-title::first-letter { font-size: 1.34em; text-shadow: var(--stem); }
+  & .printed-word { display: block; margin-top: 7px; padding-left: 3px; font: 400 14px/1.1 var(--font-poster); letter-spacing: 0.62em; color: var(--muted); white-space: nowrap; }
+  & .printed-word i { display: inline-block; font-style: normal; transform: scaleX(-1); margin: 0 0.62em 0 -0.62em; }
+  & .side .stage-scroll > .page-head:first-child, & .main .stage-scroll > .page-head:first-child { view-transition-name: heading; }
+  & .page-bar { background: linear-gradient(var(--bar-top) 62%, transparent); }
+  & .is-wide .page-bar { background: radial-gradient(56% 100% at 50% 0, var(--bar-top) 55%, transparent); }
+}
+/* By day one thing in the room is dark: the front of the counter, bottle green with a line of brass. The keys hang on it */
+:root[data-look="1999"][data-theme="light"] {
+  & .shell.is-narrow.is-top { --bar-bottom: #21332a; }
+  & .nav { --text: #f0e9da; --text-2: #d3cab6; --muted: #b3aa95; --border-strong: rgba(233, 220, 195, 0.34); --picked: #f0935f; --gilt: #c9a96a; }
+  & .is-narrow .nav { margin-top: 0; padding-top: 5px; background: var(--grain-lit), linear-gradient(#2c4539, #21332a); box-shadow: inset 0 1px 0 #d3b478, inset 0 3px 0 #1b2b23, inset 0 4px 0 rgba(201, 169, 106, 0.45), 0 -7px 14px -6px var(--cast); }
+  & .is-narrow .nav::before { display: none; }
+  & .is-wide .nav::before { background: var(--grain-lit), linear-gradient(90deg, #21332a, #2c4539 82%, #22352b); box-shadow: 1px 0 0 #d3b478, 3px 0 0 #1b2b23, 4px 0 0 rgba(201, 169, 106, 0.5), 9px 0 16px -5px var(--cast); }
+  & .nav .icon-btn:hover:not(:disabled) { color: #fff; }
+}
+:root[data-look="1999"][data-theme="light"] { --side-shade: rgba(120, 122, 98, 0.34); --rail-shade: rgba(110, 112, 90, 0.36); }
+:root[data-look="1999"][lang="en"] .printed-word { letter-spacing: 0.5em; }
+/* To save energy nothing stands on the desk: the headings begin where the lamp was */
+:root[data-look="1999"][data-saving] { --stage: 76px; }

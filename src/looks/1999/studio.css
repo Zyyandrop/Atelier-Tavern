@@ -1,0 +1,125 @@
+/* A personnel file: tabs of card, a form on ivory with the portrait under a clip, ruled lines, typed captions. */
+:root[data-look="1999"] {
+  & .studio-shelf .page-head { padding-left: 0; }
+  & .is-narrow .studio-shelf { padding-inline: 20px; }
+  & .studio-new { gap: 12px; margin-bottom: 14px; }
+  & .studio-search .input { padding-left: 34px; }
+  & .studio-search svg { left: 6px; color: var(--gilt); }
+  & .studio-cards { margin-top: 12px; }
+  & .studio-card { margin-top: 8px; }
+  & .studio-card .row-main, & .studio-card.is-current .row-main { position: relative; gap: 14px; min-height: 78px; padding: 8px 16px 8px 14px; background: none; }
+  & .studio-card .avatar { --size: 46px !important; height: 56px; rotate: -2deg; }
+  & .studio-card:nth-child(even) .avatar { rotate: 1.8deg; }
+  & .studio-card .avatar img { height: 100%; }
+  & .studio-card .row-title { font-size: 16px; font-weight: 600; }
+  & .studio-card .row-sub { color: var(--text-2); }
+  & .studio-state { padding: 1px 6px; border: 1px solid currentColor; color: var(--picked); rotate: -4deg; }
+
+  /* The form on top of the file */
+  & .studio-hero { --in: 28px; --line: 48px; position: relative; isolation: isolate; grid-template-columns: 172px minmax(0, 1fr); gap: 18px 28px; align-items: start; margin-top: 14px; padding: 20px 28px 30px; }
+  & .studio-hero::before { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(rgba(60, 45, 25, 0.42), rgba(60, 45, 25, 0.42)) var(--in) var(--line) / calc(100% - 2 * var(--in)) 1px no-repeat, var(--sheet-of-paper); box-shadow: var(--fall-3), var(--edge); rotate: -0.35deg; }
+  & .studio-file { grid-column: 1 / -1; display: flex; justify-content: space-between; min-height: 26px; padding-left: 200px; font: 13px/1.5 var(--font-poster); letter-spacing: 0.3em; color: var(--ink-2); white-space: nowrap; }
+  & .studio-file span:last-child { font: italic 600 16px/1.3 var(--font-ui); letter-spacing: 0; }
+  & .studio-stamp { position: absolute; right: 26px; bottom: 22px; }
+  & .studio-picture { overflow: visible; margin-top: -34px; padding: 6px 6px 9px; border-radius: 0; background: var(--paper-lit); box-shadow: var(--fall-2); rotate: -2.2deg; }
+  & .studio-picture::after { content: ""; position: absolute; top: -24px; left: 20px; width: 23px; height: 67px; background: var(--clip) 0 0 / contain no-repeat; rotate: 6deg; pointer-events: none; }
+  & .studio-picture img { height: 100%; }
+  & .btn.studio-picture-button { inset: 6px 6px 9px; width: auto; height: auto; box-shadow: none; background: none; }
+  & .btn.studio-picture-button.is-empty { border: 1px dashed var(--border-strong); }
+  & .studio-picture-label { right: 6px; bottom: 6px; border-radius: 0; background: var(--paper); color: var(--ink); }
+  & .is-empty .studio-picture-label { background: none; }
+  & .studio-picture-large { padding: 7px 7px 11px; border-radius: 0; background: var(--sheet-of-paper); box-shadow: var(--fall-3), var(--edge); rotate: -1deg; }
+  & .studio-hero-text { padding-top: 6px; }
+  & .input.studio-name { font: 600 50px/1.2 var(--font-poster); text-shadow: var(--stem); letter-spacing: 0.01em; }
+  /* One line to write a name on, at its foot */
+  & .input.studio-name { --none: linear-gradient(transparent, transparent); background-image: linear-gradient(var(--gilt), var(--gilt)), linear-gradient(var(--border-strong), var(--border-strong)), var(--none); }
+  & .input.studio-name[data-long] { font-size: 36px; line-height: 1.24; }
+  & .input.studio-name[data-long="very"] { font-size: 28px; line-height: 1.3; }
+  & .input.studio-line { padding-right: 110px; font-size: 16px; }
+
+  /* The folder, and the tabs that stand out of it */
+  & .is-wide .studio.is-full { --studio-width: 960px; --studio-page: 740px; }
+  & .is-wide .studio.is-full .studio-body { grid-template-columns: 152px minmax(0, 1fr); gap: 0; }
+  & .is-wide .studio-page { padding: 14px 30px 36px; background: var(--sheet-of-stock); box-shadow: 0 0 0 1px var(--border), var(--fall-3); }
+  & .is-wide .studio-page .studio-hero { margin-inline: -8px; }
+  & .is-wide .studio-contents { top: 84px; gap: 6px; padding-top: 26px; }
+  & .is-wide .studio-contents-item { position: relative; min-height: 44px; padding: 0 12px 0 16px; margin-left: 12px; border-radius: 4px 0 0 4px; background: var(--grain-ink), linear-gradient(90deg, var(--stock-lit), var(--stock-far)); box-shadow: inset 0 1px 0 var(--border), -2px 3px 6px -2px var(--cast); color: var(--text-2); font-weight: 600; letter-spacing: 0.05em; transition: margin 260ms var(--lie); }
+  & .is-wide .studio-contents-item[aria-current] { margin-left: 0; margin-right: -6px; z-index: 1; background: var(--sheet-of-paper); color: var(--ink); }
+  & .studio-contents-item[aria-current] .row-meta { color: var(--ink-2); }
+  & .studio-weight { padding: 18px 16px; font: italic 14px/1.6 var(--font-ui); color: var(--text-2); }
+  & .studio-weight:lang(zh) { font-style: normal; font-size: 13px; }
+  & .studio-bar-name { font: 600 26px/1.3 var(--font-poster); text-shadow: var(--stem); }
+  & .studio-part-title { font: 600 46px/1.15 var(--font-poster); text-shadow: var(--stem); }
+  & .studio-part-head { padding-top: 14px; }
+
+  /* Ruled fields with typed captions */
+  & .studio .field-label, & .studio-group-name { font: 700 14px/1.5 var(--font-typed); letter-spacing: 0.06em; color: var(--text); }
+  & .studio .field-label::before { content: ""; display: inline-block; width: 6px; height: 6px; margin: 0 9px 2px 1px; background: var(--gilt); rotate: 45deg; }
+  & .studio-size { font: 13px var(--font-typed); }
+  & .studio-writing, & .studio-prose { line-height: 28px; }
+  & .studio-words { border: 0; border-radius: 0; background: linear-gradient(var(--border-strong), var(--border-strong)) 0 100% / 100% 1px no-repeat; }
+  & .studio-word { border-radius: 1px; background: var(--sheet-of-paper); color: var(--ink); box-shadow: var(--fall-1), var(--edge); rotate: -0.8deg; }
+  & .studio-word:nth-child(even) { rotate: 0.7deg; }
+  & .studio-word svg { color: var(--ink-2); }
+  & .studio-reference { border-radius: 0; background: var(--accent-soft); }
+
+  /* A phone shows the file as dividers one behind the other, each with a number */
+  & .studio-parts { counter-reset: part; border: 0; margin-top: 6px; }
+  & .studio-parts .row { counter-increment: part; margin-top: -1px; }
+  & .studio-parts .row::before { content: ""; position: absolute; inset: 0 0 -6px; height: auto; border-radius: 6px 6px 0 0; background: var(--sheet-of-stock); box-shadow: inset 0 1px 0 var(--border-strong), 0 -5px 10px -5px var(--cast); }
+  & .studio-parts .row-main { position: relative; min-height: 76px; padding: 10px 14px 12px 66px; background: none; }
+  & .studio-parts .row-main::before { content: counter(part); position: absolute; left: 0; top: 50%; width: 60px; translate: 0 -54%; font: 40px/1 var(--font-poster); color: var(--gilt); text-align: center; }
+  & .studio-parts .row-title { font-size: 17px; font-weight: 600; letter-spacing: 0.04em; }
+  & .studio-parts .row-sub { color: var(--text-2); }
+  & .studio-chevron { display: none; }
+  & .studio-parts .row-meta { font: italic 600 15px var(--font-ui); }
+  & .studio-parts .row-meta::before { content: "× "; }
+  & .studio-foot { border-top: 0; background: linear-gradient(transparent, var(--bar-bottom) 40%); padding-top: 18px; }
+  & .studio-foot .btn { min-height: 50px; font-size: 17px; }
+  /* Two buttons side by side: the ornament goes, the name of the main one is never cut */
+  & .studio-foot .studio-step { flex: 0 1 auto; padding-inline: 14px; font-size: 15px; }
+  & .studio-foot .studio-step ~ .btn { flex: 1 0 auto; padding-inline: 18px 34px; }
+  & .studio-foot .studio-step ~ .btn .btn-word { display: none; }
+
+  & .studio-fold { margin-top: 0; padding-right: 14px; }
+  & .studio-fold > .disclosure-head { min-height: 66px; }
+  & .studio-fold > .disclosure-body { padding-left: 0; }
+  /* On a phone an opened section is one sheet of the file, with its word on the ivory strip at the top */
+  & .is-narrow .studio-part { position: relative; margin: 6px -8px 0; padding: 0 16px 26px; background: var(--sheet-of-stock); box-shadow: var(--fall-3), var(--edge-stock); }
+  & .is-narrow .studio-part::before { content: attr(data-part); display: block; margin: 0 -16px -8px; padding: 9px 16px 8px; background: var(--sheet-of-paper); box-shadow: 0 3px 7px -2px var(--cast), var(--edge); color: var(--ink); font: 14px/1.3 var(--font-poster); letter-spacing: 0.5em; text-transform: uppercase; }
+  & .studio-folds { border-block: 0; gap: 8px; }
+  & .studio-folds > * + * { border-top: 0; }
+
+  & .studio-start-title { font: 600 54px/1.12 var(--font-poster); text-shadow: var(--stem); }
+  & .studio-start-title::first-letter { font-size: 1.3em; text-shadow: var(--stem); }
+  & .studio-recent { border-top: 0; background: var(--rule) 0 0 / 100% 1px no-repeat; }
+}
+@container main (width < 760px) {
+  :root[data-look="1999"] {
+    & .is-wide .studio-contents-item { margin-left: 0; border-radius: 4px 4px 0 0; }
+    & .is-wide .studio.is-full .studio-contents { margin: 0; padding-top: 0; gap: 3px; }
+    & .is-wide .studio-contents-item[aria-current] { margin-right: 0; background: var(--sheet-of-paper); }
+  }
+}
+@container main (width < 520px) {
+  :root[data-look="1999"] {
+    & .studio-hero { --in: 16px; --line: 42px; grid-template-columns: 118px minmax(0, 1fr); gap: 14px 18px; padding: 16px 16px 26px; }
+    & .studio-file { padding-left: 136px; font-size: 12px; letter-spacing: 0.2em; }
+    & .studio-picture { margin-top: -26px; }
+    & .input.studio-name { font-size: 34px; }
+    & .input.studio-name[data-long] { font-size: 25px; }
+    & .input.studio-name[data-long="very"] { font-size: 19px; line-height: 1.36; text-shadow: none; }
+    & .input.studio-line { padding-right: 0; min-height: 84px; font-size: 15.5px; }
+    & .studio-stamp { right: 18px; bottom: 16px; font-size: 16px; }
+  }
+}
+@container main (width < 350px) {
+  :root[data-look="1999"] {
+    & .studio-hero { grid-template-columns: 94px minmax(0, 1fr); gap: 12px 14px; }
+    & .studio-file { padding-left: 108px; letter-spacing: 0.08em; }
+    & .input.studio-name { font-size: 27px; }
+    /* The stamp has a line of its own */
+    & .input.studio-line { min-height: 104px; }
+    & .studio-stamp { right: 14px; bottom: 12px; font-size: 14px; }
+  }
+}

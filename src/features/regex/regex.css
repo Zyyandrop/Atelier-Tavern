@@ -1,0 +1,182 @@
+/*
+ * .regex            the tab: tools, presets, groups. Whoever shows it gives the padding and scrolls
+ *   .regex-tools      the row of tools, an icon over a word
+ *   .regex-group      one group of scripts
+ *   .regex-row        one script
+ * .regex-editor     the window for one script
+ * .regex-debugger   the window that runs all of them
+ */
+/* Its own grid: the groups keep their distance in the workbench and in the settings alike */
+.regex { container: regex / inline-size; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--section-gap); min-width: 0; }
+.regex > .section + .section { margin-top: 0; }
+.regex > .regex-group.is-further { margin-top: -14px; }
+
+/* Tools */
+.regex-tools { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); margin: 0 -6px; }
+.regex-tool {
+  flex-direction: column;
+  gap: 5px;
+  min-height: 58px;
+  padding: 6px 2px;
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 400;
+}
+.regex-tool svg { width: 20px; height: 20px; }
+@container regex (max-width: 335px) {
+  .regex-tools { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+.regex-bulk { position: sticky; z-index: 3; top: 0; background: var(--surface); border-bottom: 1px solid var(--border); }
+.regex-bulk-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.regex-bulk-count { font-weight: 600; }
+.regex-bulk-head .btn { margin-right: -12px; }
+
+.regex-intro { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+.regex-intro .btn { flex: none; }
+
+/* Presets */
+.regex-preset-line { display: flex; align-items: center; gap: 6px; }
+.regex-preset-line .select { flex: 1; min-width: 0; }
+.regex-buttons { display: flex; flex: none; margin-right: -6px; }
+.regex-unsaved { color: var(--warn); margin-top: -4px; }
+
+/* Groups */
+.regex-group { gap: 8px; }
+.regex-group .section-head { align-items: flex-start; }
+.regex-toggle { display: inline-flex; align-items: center; flex: none; min-height: var(--control); padding: 0 6px; cursor: pointer; }
+.section-head .regex-toggle { margin: -8px -6px -8px 0; }
+/* Many under each other: lighter than the one of their group */
+.regex-row .switch { scale: 0.84; }
+.regex-stopped { color: var(--warn); }
+.regex-none { padding: 8px 0; color: var(--muted); }
+.regex-sealed { display: flex; gap: 10px; padding: 8px 0; color: var(--text-2); font-size: 13px; }
+.regex-sealed svg { width: 16px; height: 16px; margin-top: 3px; color: var(--muted); }
+
+.regex-row { gap: 2px; }
+.regex-row + .regex-row { border-top: 1px solid var(--border); }
+.regex-row .drag-handle { width: 24px; margin-left: -5px; }
+.regex-row .drag-handle svg { width: 18px; height: 18px; }
+.regex-row .drag-handle + .row-main { padding-left: 2px; }
+.regex-row:not(:has(.drag-handle)) .row-main { padding-left: 0; }
+.regex-row .row-end { margin-right: -6px; }
+.regex-row .icon-btn-small { width: 30px; }
+.regex-row.is-off .row-title, .is-stopped .row-title { color: var(--muted); font-weight: 400; }
+.regex-row.is-picking { gap: 8px; cursor: pointer; }
+.regex-row.is-picking .row-main { min-height: 52px; }
+.regex-problem { color: var(--warn); }
+@media (pointer: coarse) { .regex-row .icon-btn-small { width: 34px; } }
+/* Too narrow for all controls: a tap on the name edits as well */
+@container regex (max-width: 335px) { .regex-edit { display: none; } }
+
+.regex-files { overflow-wrap: anywhere; }
+
+/* Editor */
+.regex-editor-title { display: inline-flex; align-items: center; gap: 4px; }
+.regex-docs { display: grid; place-content: center; width: 32px; height: 32px; color: var(--muted); }
+.regex-docs svg { width: 17px; height: 17px; }
+.regex-editor-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.regex-test-toggle[aria-pressed="true"] { border-color: var(--accent-border); background: var(--accent-soft); color: var(--accent); }
+.regex-test {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 20px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--border);
+}
+.regex-test .textarea { min-height: 108px; }
+.regex-test .textarea[readonly] { background: var(--surface-2); border-color: transparent; }
+.regex-fields { display: grid; gap: 16px; }
+.regex-options { display: grid; grid-template-columns: 1fr 1fr; gap: 0 36px; margin-top: 24px; }
+.regex-set { display: grid; align-content: start; min-width: 0; margin: 0; padding: 0; border: 0; }
+.regex-set legend { padding: 0 0 4px; }
+.regex-set .check-row { align-items: flex-start; min-height: 0; padding: 7px 0; }
+.regex-set .check-row > span { display: grid; gap: 1px; }
+.regex-set .checkbox { margin-top: 1px; }
+.regex-set > .field { margin-top: 10px; }
+.regex-depths { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 10px 0 6px; }
+.regex-only { display: grid; margin-top: 18px; }
+.regex-only .field-label { padding-bottom: 4px; }
+.regex-rewrites { color: var(--warn); }
+.regex-own { margin-top: 24px; padding-top: 14px; border-top: 1px solid var(--border); }
+@media (max-width: 639px) {
+  .regex-test, .regex-options { grid-template-columns: 1fr; }
+  .regex-test { gap: 12px; }
+  .regex-options { gap: 24px; }
+  .regex-set .check-row { padding: 10px 0; }
+}
+
+/* What a script does, in words */
+.regex-about-effect { margin-bottom: 16px; color: var(--text-2); }
+.regex-facts { display: grid; margin: 0; }
+.regex-facts dt { padding-top: 12px; border-top: 1px solid var(--border); font-size: 13px; color: var(--muted); }
+.regex-facts dd { margin: 2px 0 12px; }
+.regex-facts code { display: block; max-height: 160px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.regex-permission-text { margin-bottom: 10px; }
+
+/* Debugger */
+/* Side by side, each scrolls for itself */
+.regex-debugger .sheet-content:has(> .regex-debug-columns) { padding: 0; overflow: hidden; }
+.regex-debug-columns { display: grid; grid-template: minmax(0, 1fr) / minmax(300px, 380px) minmax(0, 1fr); height: 100%; }
+.regex-debug-columns > * { padding: 4px 22px 22px; overflow: auto; overscroll-behavior: contain; }
+.regex-debug-columns .regex-debug-rules { border-right: 1px solid var(--border); }
+.regex-debugger .segmented { margin-bottom: 0; }
+.regex-debugger .sheet-content > .segmented { margin-bottom: 18px; }
+/* The choice goes below the heading where both do not fit */
+.regex-debug-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; min-height: var(--control); }
+.regex-debug-head .segmented { width: 168px; }
+.regex-debug-head .select { width: 168px; }
+:lang(en) .regex-debug-head .segmented, :lang(en) .regex-debug-head .select { width: 208px; }
+.regex-debug-name { display: flex; justify-content: space-between; gap: 12px; margin: 14px 0 2px; font-size: 13px; font-weight: 500; color: var(--text-2); }
+.regex-rule .drag-handle { width: 24px; margin-left: -5px; }
+.regex-rule .drag-handle svg { width: 18px; height: 18px; }
+.regex-rule.is-off .row-title { color: var(--muted); font-weight: 400; }
+.regex-rule .row-sub { font-size: 12px; }
+.regex-tick { display: grid; place-content: center; flex: none; width: 32px; min-height: var(--control); cursor: pointer; }
+
+.regex-debug-test { min-width: 0; }
+.regex-link { color: var(--accent); font-size: 13px; }
+.regex-debug-run { display: flex; gap: 10px; margin-top: 12px; }
+.regex-debug-run .select { flex: 1; max-width: 260px; }
+.regex-debug-run .btn { margin-left: auto; }
+.regex-debug-part { margin-top: 26px; }
+.regex-steps { display: grid; }
+.regex-step { padding: 12px 0; outline: none; }
+.regex-step.is-idle { padding: 6px 0; }
+.regex-step + .regex-step { border-top: 1px solid var(--border); }
+.regex-step:focus { animation: regex-found 1.6s var(--ease-out); }
+@keyframes regex-found { from { background: var(--accent-soft); } }
+.regex-step-head { display: flex; align-items: baseline; gap: 10px; }
+.regex-step-text { display: flex; flex: 1; flex-wrap: wrap; align-items: baseline; gap: 1px 10px; min-width: 0; }
+.regex-step-at { min-width: 1.4em; font: 12px var(--font-figure); font-variant-numeric: tabular-nums; color: var(--muted); }
+.regex-step-name { min-width: 0; overflow-wrap: anywhere; font-weight: 500; }
+.regex-step.is-idle .regex-step-name { color: var(--text-2); font-weight: 400; }
+.regex-step-why { font-size: 12.5px; color: var(--muted); }
+.regex-metrics { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 12.5px; font-variant-numeric: tabular-nums; color: var(--muted); }
+.regex-step .regex-metrics { margin-left: auto; }
+.regex-output {
+  max-height: 260px;
+  margin: 8px 0 0;
+  padding: 10px 12px;
+  overflow: auto;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  font: 13px/1.65 var(--font-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.regex-final { max-height: none; }
+.regex-void { color: var(--muted); }
+.regex-gone { color: var(--danger); text-decoration: line-through; }
+.regex-new { color: var(--success); text-decoration: none; font-weight: 600; }
+.regex-kept { background: var(--accent-soft); color: inherit; }
+.regex-message { margin-top: 10px; font-family: var(--font-prose); font-size: var(--prose-size, 16px); line-height: 1.8; overflow-wrap: anywhere; }
+.regex-message > * + * { margin-top: 0.8em; }
+.regex-message p, .regex-message blockquote { white-space: pre-line; }
+.regex-message blockquote { margin-inline: 0; padding-left: 14px; border-left: 2px solid var(--border-strong); color: var(--text-2); }
+.regex-message hr { width: 64px; margin-inline: auto; border: 0; border-top: 1px solid var(--border-strong); }
+@media (max-width: 859px) {
+  .regex-step .regex-metrics { margin-left: 0; width: 100%; }
+}

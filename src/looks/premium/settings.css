@@ -1,0 +1,74 @@
+/* The settings: contents again, but with what is set at the right instead of a number */
+:root[data-look="premium_default"] .is-narrow .side-pad { padding-inline: 20px; }
+:root[data-look="premium_default"] .is-wide .side-pad { padding-inline: 16px; }
+:root[data-look="premium_default"] .settings-group + .settings-group { border-top: 1px solid var(--border); }
+:root[data-look="premium_default"] .settings-group-button { gap: 0; min-height: 62px; padding: 10px 0; border-radius: 0; }
+:root[data-look="premium_default"] .settings-group-icon { display: none; }
+:root[data-look="premium_default"] .settings-group-text { display: flex; align-items: baseline; justify-content: space-between; gap: 18px; }
+:root[data-look="premium_default"] .settings-group-name { flex: none; font: 600 18px/1.45 var(--font-title); }
+:root[data-look="premium_default"] .settings-group-value { min-width: 0; font: 14px/1.45 var(--font-ui); color: var(--text-2); text-align: right; }
+:root[data-look="premium_default"] .settings-group-arrow.lucide { margin-left: 8px; width: 15px; height: 15px; }
+:root[data-look="premium_default"] .settings-group.is-current .settings-group-button { background: none; }
+:root[data-look="premium_default"] .settings-group.is-current .settings-group-name { color: var(--accent); }
+:root[data-look="premium_default"] .is-wide .settings-group-text { display: grid; gap: 0; }
+:root[data-look="premium_default"] .is-wide .settings-group-value { text-align: left; font-size: 12.5px; color: var(--muted); }
+:root[data-look="premium_default"] .is-wide .settings-group-name { font-size: 17px; }
+:root[data-look="premium_default"] .is-wide .settings-group.is-current { position: relative; border-color: transparent; }
+:root[data-look="premium_default"] .is-wide .settings-group.is-current + .settings-group { border-color: transparent; }
+:root[data-look="premium_default"] .is-wide .settings-group.is-current .settings-group-button { margin-inline: -10px; padding-inline: 10px; width: calc(100% + 20px); border-radius: 2px; background: var(--surface); box-shadow: var(--edge), var(--fall-1); }
+:root[data-look="premium_default"] .settings-group-button { transition: transform var(--move) var(--spring); }
+:root[data-look="premium_default"] .settings-group-button:active { transform: translateY(1px); transition-duration: var(--down); }
+@media (hover: hover) { :root[data-look="premium_default"] .settings-group:not(.is-current) .settings-group-button:hover { background: none; } :root[data-look="premium_default"] .settings-group:not(.is-current) .settings-group-button:hover .settings-group-name { color: var(--accent); } }
+
+:root[data-look="premium_default"] .settings-groups { padding-top: 4px; }
+
+/* A page of them */
+:root[data-look="premium_default"] .settings-bar { background: linear-gradient(var(--bg) calc(100% - 10px), transparent); }
+:root[data-look="premium_default"] .is-narrow .settings-bar .page-title { font-size: 26px; }
+:root[data-look="premium_default"] .is-narrow .settings-bar + div { padding-top: 14px; }
+:root[data-look="premium_default"] .is-wide .settings-bar .page-title { font-size: 34px; }
+:root[data-look="premium_default"] .is-wide .settings-bar { min-height: 104px; padding-top: 24px; }
+:root[data-look="premium_default"] .settings-page { --section-gap: 42px; }
+:root[data-look="premium_default"] .settings-page .section-title { font-size: 20px; }
+:root[data-look="premium_default"] .settings-page .row-title { font-weight: 500; }
+:root[data-look="premium_default"] .settings-lead { font: 17px/1.8 var(--font-title); }
+:root[data-look="premium_default"] .switch-label { font-weight: 500; }
+:root[data-look="premium_default"] .link-value { color: var(--text-2); }
+
+/* Three ways to show the app, each with a page of it in small */
+:root[data-look="premium_default"] .mode-tickets .choice { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 13px 0; }
+:root[data-look="premium_default"] .mode-tickets .choice::before { content: ""; width: 34px; height: 44px; border-radius: 1.5px; background: var(--mode-page) 50% 50% / 24px 32px no-repeat, var(--sample); box-shadow: 0 0 0 0.5px var(--keyline), 1px 1px 2px rgba(60, 36, 12, 0.2); }
+:root[data-look="premium_default"] .mode-tickets .radio { order: 2; margin: 0 2px 0 0; }
+:root[data-look="premium_default"] .mode-tickets .choice:nth-of-type(1) { --mode-page: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 32' fill='none' stroke='%23967a66'%3E%3Cpath d='M3 6.5h18M3 10.5h18M3 14.5h12'/%3E%3Cpath stroke='%23a5452c' stroke-width='3' d='M3 26.5h18'/%3E%3C/svg%3E"); }
+:root[data-look="premium_default"][data-theme="dark"] .mode-tickets .choice:nth-of-type(1) { --mode-page: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 32' fill='none' stroke='%23b9a68e'%3E%3Cpath d='M3 6.5h18M3 10.5h18M3 14.5h12'/%3E%3Cpath stroke='%23c9674b' stroke-width='3' d='M3 26.5h18'/%3E%3C/svg%3E"); }
+:root[data-look="premium_default"] .mode-tickets .choice:nth-of-type(2) { --mode-page: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 32' fill='none' stroke='%23967a66'%3E%3Cpath d='M9 4.5h12M9 8.5h12M9 12.5h8M9 18.5h12M9 22.5h12M1 4.5h4M1 8.5h4M1 12.5h4M1 16.5h4'/%3E%3Cpath stroke='%23a5452c' stroke-width='3' d='M9 28.5h12'/%3E%3C/svg%3E"); }
+:root[data-look="premium_default"][data-theme="dark"] .mode-tickets .choice:nth-of-type(2) { --mode-page: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 32' fill='none' stroke='%23b9a68e'%3E%3Cpath d='M9 4.5h12M9 8.5h12M9 12.5h8M9 18.5h12M9 22.5h12M1 4.5h4M1 8.5h4M1 12.5h4M1 16.5h4'/%3E%3Cpath stroke='%23c9674b' stroke-width='3' d='M9 28.5h12'/%3E%3C/svg%3E"); }
+:root[data-look="premium_default"] .mode-tickets .choice:nth-of-type(3) { --mode-page: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 32' fill='none' stroke='%23967a66'%3E%3Cpath d='M5 3.5h8M9 7.5h11M9 11.5h7M5 15.5h5M5 21.5h12M9 25.5h9'/%3E%3Cpath stroke='%23a5452c' d='M1 3.5h2M1 7.5h2M1 11.5h2M1 15.5h2M1 21.5h2M1 25.5h2'/%3E%3C/svg%3E"); }
+:root[data-look="premium_default"][data-theme="dark"] .mode-tickets .choice:nth-of-type(3) { --mode-page: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 32' fill='none' stroke='%23b9a68e'%3E%3Cpath d='M5 3.5h8M9 7.5h11M9 11.5h7M5 15.5h5M5 21.5h12M9 25.5h9'/%3E%3Cpath stroke='%23c9674b' d='M1 3.5h2M1 7.5h2M1 11.5h2M1 15.5h2M1 21.5h2M1 25.5h2'/%3E%3C/svg%3E"); }
+
+/* The looks: small sheets */
+:root[data-look="premium_default"] .look-samples { gap: 16px; }
+:root[data-look="premium_default"] .look-frame { padding: 0; border-radius: 3px; box-shadow: 0 0 0 0.5px var(--keyline), var(--plate-fall); }
+:root[data-look="premium_default"] .look-option.is-current .look-frame { box-shadow: 0 0 0 3px var(--bg), 0 0 0 4px var(--accent); }
+:root[data-look="premium_default"] .look-sample { border-radius: 3px; }
+:root[data-look="premium_default"] .look-name { margin-top: 3px; font: 14.5px/1.4 var(--font-title); white-space: nowrap; }
+:root[data-look="premium_default"][lang="en"] .look-samples:has(> :nth-child(4)) .look-name { font-size: 13px; letter-spacing: -0.01em; margin-inline: -8px; }
+
+:root[data-look="premium_default"] .spent dd { font-size: 34px; }
+:root[data-look="premium_default"] .about-head img { border-radius: 5px; box-shadow: var(--plate-fall); }
+:root[data-look="premium_default"] .about-name { font-size: 24px; }
+:root[data-look="premium_default"] .word { border-radius: 2px; }
+:root[data-look="premium_default"] .step-title { font-size: 18px; }
+:root[data-look="premium_default"] .step-number { font: 500 16px var(--font-title); }
+
+/* The first start */
+:root[data-look="premium_default"] .welcome { background: var(--grain), var(--bg); }
+:root[data-look="premium_default"] .welcome-title { font-size: 42px; font-weight: 500; line-height: 1.15; }
+:root[data-look="premium_default"] .welcome-lead { font: 17px/1.8 var(--font-title); }
+:root[data-look="premium_default"] .welcome-head img { border-radius: 5px; box-shadow: var(--plate-fall); }
+:root[data-look="premium_default"] .welcome-foot { border-top: 0; background: linear-gradient(transparent, var(--bg) 14px); padding-top: 18px; }
+/* Where a line is too short for both, what is set stands below */
+@container side (max-width: 359px) {
+  :root[data-look="premium_default"] .is-narrow .settings-group-text { display: grid; gap: 0; }
+  :root[data-look="premium_default"] .is-narrow .settings-group-value { text-align: left; }
+}

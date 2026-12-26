@@ -1,0 +1,173 @@
+/* Chats: the last guest on a yellow sign, the others on a line. Characters: pictures cut at 45°. */
+:root[data-look="2077"] .library { --n-size: 62px; }
+:root[data-look="2077"] .library > .page-head {
+  top: calc(-1 * var(--stage) - 34px);
+  align-items: flex-end;
+  height: 92px;
+  margin-bottom: -1px;
+  background: none;
+  overflow: clip;
+}
+/* When the head stands still, a pane comes down behind it */
+:root[data-look="2077"] .library > .page-head::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--n-metal);
+  box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.6);
+  transform: translateY(clamp(-100%, calc(var(--scrolled, 0px) - var(--stage) - 92px), 0px));
+}
+:root[data-look="2077"] .library > .page-head { padding-right: 16px; }
+:root[data-look="2077"] .library > .page-head .page-actions { gap: 9px; margin-right: 0; padding-bottom: 14px; }
+:root[data-look="2077"] .page-actions .icon-btn { width: 44px; height: 42px; color: var(--text); }
+:root[data-look="2077"] .library .page-title { font-size: var(--n-size); font-weight: 900; line-height: 1; letter-spacing: -0.05em; }
+:root[data-look="2077"] .library .page-head-text { display: flex; align-items: flex-end; }
+:root[data-look="2077"] .views { align-items: flex-end; gap: 12px; height: 92px; }
+:root[data-look="2077"] .view-tab { align-self: flex-end; display: flex; align-items: flex-end; min-height: 56px; padding-bottom: 12px; font-size: 23px; letter-spacing: 0; line-height: 1; color: var(--text); }
+:root[data-look="2077"] .view-tab[aria-selected="true"] { margin: 0 2px -5px -3px; padding: 0; font-size: var(--n-size); -webkit-text-stroke: 1.3px currentColor; }
+:root[data-look="2077"] .view-tab::after { display: none; }
+:root[data-look="2077"][lang="en"] .library { --n-size: 46px; }
+:root[data-look="2077"][lang="en"] .library .view-tab { font-size: 19px; }
+:root[data-look="2077"][lang="en"] .library .view-tab[aria-selected="true"] { font-size: var(--n-size); margin-bottom: 6px; -webkit-text-stroke: 0; }
+:root[data-look="2077"] .library .page-figure { display: none; }
+
+:root[data-look="2077"] .library-panel { position: relative; margin-inline: calc(-1 * var(--pad)); padding: 14px var(--pad) 18px; border-radius: 0 0 var(--n-cut-l) 0; }
+
+/* The last guest */
+:root[data-look="2077"] .go-on { margin: 14px 0 22px calc(-8px - var(--pad) + 8px); }
+:root[data-look="2077"] .go-on-main {
+  display: grid;
+  grid-template: 1fr auto auto / minmax(0, 1fr) 138px;
+  gap: 0 14px;
+  min-height: 158px;
+  padding: 0 0 0 calc(var(--pad) + 4px);
+  border-radius: 0 0 var(--n-cut-l) 0;
+  transition: translate var(--fast) var(--ease-out), box-shadow var(--fast) var(--ease-out);
+}
+:root[data-look="2077"] .go-on-main:active { transform: none; translate: 0 4px; box-shadow: inset 0 1px 0 var(--n-sign-rim), 0 1px 0 var(--n-sign-lip); }
+:root[data-look="2077"] .go-on-picture { grid-area: 1 / 2 / 4 / 3; position: relative; margin: -14px 14px -12px 0; }
+:root[data-look="2077"] .go-on-picture .avatar { width: 100%; height: 100%; border-radius: 26px 0 0 0; box-shadow: 0 16px 20px -8px var(--n-cast); font-size: 60px; }
+:root[data-look="2077"] .go-on-picture .picture-group .avatar { border-radius: 0; box-shadow: none; }
+:root[data-look="2077"] :is(.go-on-text, .go-on-foot) { display: contents; }
+:root[data-look="2077"] .go-on-title { grid-area: 1 / 1; align-self: start; padding: 12px 0 0; font-size: 42px; font-weight: 900; line-height: 1.12; letter-spacing: -0.03em; white-space: nowrap; -webkit-text-stroke: 0.5px currentColor; }
+:root[data-look="2077"] .go-on-title[data-long] { font-size: 35px; }
+:root[data-look="2077"] .go-on-title[data-long="very"] { font-size: 26px; line-height: 1.2; white-space: normal; -webkit-text-stroke: 0; }
+:root[data-look="2077"] .go-on-title[data-long="very"] .go-on-name { display: -webkit-box; overflow: hidden; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+:root[data-look="2077"] .go-on-part { display: block; margin-top: 3px; overflow: hidden; font-size: 15px; font-weight: 700; line-height: 1.4; letter-spacing: 0; text-overflow: ellipsis; -webkit-text-stroke: 0; }
+/* " • " joins two halves on one line. Here they stand on two. */
+:root[data-look="2077"] .go-on-dot { display: none; }
+:root[data-look="2077"] .go-on-label {
+  grid-area: 2 / 1;
+  justify-self: start;
+  gap: 8px;
+  margin: 14px 0 17px;
+  padding: 0 14px 0 16px;
+  min-height: 46px;
+  border-radius: var(--n-cut) 0;
+  background: var(--n-metal);
+  box-shadow: var(--n-bevel), 0 4px 0 var(--n-lip);
+  color: var(--primary);
+  font-size: 19px;
+  font-weight: 850;
+}
+:root[data-look="2077"][data-theme="light"] .go-on-label { background: #1c2226; box-shadow: 0 4px 0 #000; }
+:root[data-look="2077"] .go-on-label svg.lucide { width: 20px; height: 20px; stroke-width: 2.6; }
+:root[data-look="2077"] .go-on-line { display: none; }
+:root[data-look="2077"] .go-on .row-meta { display: none; }
+/* Below the time of the last words, and above their box: a tap in its middle must reach it */
+:root[data-look="2077"] .go-on .chat-more { z-index: 1; top: auto; bottom: -14px; right: -6px; width: 40px; height: 40px; }
+/* What was said last, on the glass below the sign: a wire leads there from the portrait */
+:root[data-look="2077"] .go-on-last { position: relative; display: flex; gap: 14px; min-height: 53px; margin: 20px 0 0 calc(var(--pad) + 4px); padding: 0 4px 0 0; }
+:root[data-look="2077"] .go-on-last p { flex: 1; min-width: 0; display: -webkit-box; overflow: hidden; font: 16px/1.65 var(--font-prose); color: var(--text); -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+:root[data-look="2077"] .go-on-last .figure { flex: none; align-self: flex-start; font-size: 15px; line-height: 26px; color: var(--accent); }
+
+/* The others: the line starts at the cut of the portrait and ends below the time */
+/* Pictures stand below the name on the sign, times and wires end below its portrait */
+:root[data-look="2077"] .chats { margin-inline: -8px 10px; }
+:root[data-look="2077"] .chat-row { --n-line: 12px; content-visibility: visible; }
+:root[data-look="2077"] .chat-row .row-main { min-height: 80px; padding: 8px 4px 14px; gap: 18px; align-items: flex-start; }
+:root[data-look="2077"] .chat-row :is(.avatar.picture, .avatar.picture-group) { --size: 56px; border-radius: 0 0 14px 0; }
+:root[data-look="2077"] .chat-row .picture-group .avatar.picture { border-radius: 0; }
+:root[data-look="2077"] .chat-row .row-title { font: 800 18px/1.35 var(--font-title); }
+:root[data-look="2077"] .chat-row .row-meta { font-size: 16px; color: var(--accent); }
+:root[data-look="2077"] .chat-row .row-sub { font-size: 14px; color: var(--text-2); padding-right: 40px; }
+:root[data-look="2077"] .chat-row:not(.is-current):not(.is-plain) .row-main::after {
+  content: "";
+  position: absolute;
+  left: 52px;
+  right: 4px;
+  top: 56px;
+  height: 16px;
+  pointer-events: none;
+  /* 45° out of the cut, then along to the time, and a contact at its end */
+  background:
+    linear-gradient(45deg, transparent calc(50% - 0.8px), var(--accent) calc(50% - 0.7px) calc(50% + 0.7px), transparent calc(50% + 0.8px)) 0 0 / 14px 14px no-repeat,
+    linear-gradient(90deg, var(--accent), var(--accent-border) 50%, var(--accent-soft)) 14px 13px / calc(100% - 18px) 1px no-repeat,
+    linear-gradient(var(--accent), var(--accent)) 100% 11px / 5px 5px no-repeat;
+}
+:root[data-look="2077"] .chat-others { padding-left: 74px; }
+:root[data-look="2077"] .chat-unfold { padding: 0 4px; font-size: 13.5px; font-weight: 600; }
+:root[data-look="2077"] .chat-others .list { margin-left: 4px; border-left: 2px solid var(--accent-border); }
+:root[data-look="2077"] .chat-others .chat-row .row-main { min-height: 60px; padding: 6px 8px 6px 14px; }
+:root[data-look="2077"] .chat-others .chat-row .row-title { font-size: 16px; font-weight: 700; }
+:root[data-look="2077"] .chat-others .avatar.picture { --size: 38px; border-radius: 0 0 9px 0; }
+:root[data-look="2077"] .chat-row:not(.is-current) .row-main:active { background: var(--accent-soft); }
+
+/* On a wide window the open chat is the sign */
+:root[data-look="2077"] .chat-row.is-current .row-main { margin: 4px -10px 14px calc(-1 * var(--pad) + 8px); min-height: 92px; padding: 10px 10px 10px var(--pad); border-radius: 0 0 var(--n-cut-l) 0; }
+:root[data-look="2077"] .chat-row.is-current .avatar.picture { --size: 72px; }
+:root[data-look="2077"] .chat-row.is-current .picture-group .avatar.picture { --size: 100%; }
+:root[data-look="2077"] .chat-row.is-current .row-line { flex-wrap: wrap; }
+:root[data-look="2077"] .chat-row.is-current .row-title { flex-basis: 100%; display: -webkit-box; font-size: 21px; font-weight: 900; line-height: 1.22; color: var(--on-primary); white-space: normal; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+/* Its last line stands in the room beside it */
+:root[data-look="2077"] .chat-row.is-current .row-sub { display: none; }
+:root[data-look="2077"] .chat-row.is-current :is(.row-meta, .row-sub, .chat-mark, .chat-writing) { color: #2f2c10; }
+:root[data-look="2077"] .chat-row.is-current .chat-more { color: var(--on-primary); translate: -4px -22px; }
+@media (hover: hover) { :root[data-look="2077"] .chat-row:not(.is-current) button.row-main:hover { background: linear-gradient(90deg, var(--accent-soft), transparent); } }
+
+/* Characters */
+:root[data-look="2077"] .card-cover, :root[data-look="2077"] .card-cover .avatar.picture { border-radius: 0 0 var(--n-cut-l) 0; }
+:root[data-look="2077"] .card-cover .avatar.picture { box-shadow: 0 10px 16px -6px var(--n-cast); }
+:root[data-look="2077"] .tile-name { font: 800 17px/1.3 var(--font-title); }
+:root[data-look="2077"] .library-heading { font-size: 21px; }
+:root[data-look="2077"] .library-heading .figure { font-size: 21px; color: var(--accent); }
+:root[data-look="2077"] .facet { border-radius: var(--n-cut) 0; padding: 0 14px; color: var(--text); }
+:root[data-look="2077"] .facet[aria-pressed="true"] { background: radial-gradient(80% 70% at 50% 110%, var(--accent-border), transparent), var(--n-key-down); box-shadow: var(--n-dent); translate: 0 3px; }
+:root[data-look="2077"] .facets.is-strip { padding-bottom: 10px; }
+:root[data-look="2077"] .library > .search-head { padding-bottom: 14px; }
+:root[data-look="2077"] .search-head .search-field { min-height: 48px; }
+:root[data-look="2077"] .search-head .search-glass { bottom: 29px; }
+:root[data-look="2077"] .offer-way { border-radius: var(--n-cut) 0; }
+@media (max-width: 359px) {
+  :root[data-look="2077"] .library { --n-size: 54px; }
+  :root[data-look="2077"] .go-on-main { grid-template-columns: minmax(0, 1fr) 112px; gap: 0 8px; }
+  :root[data-look="2077"] .go-on-title { font-size: 34px; line-height: 1.2; }
+}
+/* A tablet is no wide phone: the sign is as high as a hand, and its name fills it */
+@media (min-width: 600px) and (max-width: 1023px) {
+  :root[data-look="2077"] .library { --n-size: 92px; }
+  :root[data-look="2077"][lang="en"] .library { --n-size: 72px; }
+  :root[data-look="2077"] .go-on-main { grid-template-columns: minmax(0, 1fr) 210px; min-height: 236px; }
+  :root[data-look="2077"] .go-on-title { padding-top: 20px; font-size: 84px; line-height: 1.06; }
+  :root[data-look="2077"] .go-on-title[data-long] { font-size: 62px; }
+  :root[data-look="2077"] .go-on-title[data-long="very"] { font-size: 44px; }
+  :root[data-look="2077"] .go-on-part { margin-top: 6px; font-size: 21px; }
+  :root[data-look="2077"] .go-on-label { min-height: 56px; padding: 0 20px 0 22px; font-size: 23px; }
+  :root[data-look="2077"] .go-on-last p { font-size: 18px; }
+  :root[data-look="2077"] .chat-row .row-title { font-size: 21px; }
+  :root[data-look="2077"] .chat-row .row-sub { font-size: 15.5px; }
+}
+/* The list of a wide window is narrower than a phone */
+:root[data-look="2077"] .is-wide .library { --n-size: 54px; }
+:root[data-look="2077"] .is-wide .library .view-tab:not([aria-selected="true"]) { font-size: 20px; }
+:root[data-look="2077"] .is-wide .library > .page-head .page-actions { gap: 7px; }
+:root[data-look="2077"] .is-wide .library > .page-head .icon-btn { width: 40px; }
+:root[data-look="2077"][lang="en"] .is-wide .library { --n-size: 36px; }
+:root[data-look="2077"][lang="en"] .is-wide .library .view-tab:not([aria-selected="true"]) { font-size: 15px; }
+@media (max-width: 360px) {
+  /* Two English words need the whole line: the keys go up, beside the clock */
+  :root[data-look="2077"][lang="en"] .library > .page-head { overflow: visible; }
+  :root[data-look="2077"][lang="en"] .library > .page-head::before { bottom: auto; height: clamp(0px, calc(var(--scrolled, 0px) - var(--stage)), 100%); transform: none; }
+  :root[data-look="2077"][lang="en"] .library > .page-head .page-actions { position: absolute; top: calc(18px - var(--stage)); right: 16px; padding: 0; }
+}

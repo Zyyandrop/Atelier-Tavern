@@ -64,7 +64,6 @@ import {
 } from "../src/engine/llm-client";
 import {
   detectSillyTavernJsonKind,
-  isMinorObfuscationRegex,
   parseSillyTavernLorebookJson,
   parseSillyTavernPresetJson,
   parseSillyTavernRegexJson,
@@ -263,12 +262,18 @@ async function testEnginePipeline() {
     {
       id: "r1",
       cardId: "c1",
-      name: "Clean double dash",
-      pattern: "--",
-      flags: "g",
-      replacement: "——",
-      scope: "display",
-      enabled: true,
+      scriptName: "Clean double dash",
+      findRegex: "/--/g",
+      replaceString: "——",
+      trimStrings: [],
+      placement: [2],
+      disabled: false,
+      markdownOnly: true,
+      promptOnly: false,
+      runOnEdit: true,
+      substituteRegex: 0,
+      minDepth: null,
+      maxDepth: null,
       order: 1,
     },
   ];
@@ -2277,8 +2282,10 @@ async function testSmartTools301() {
     ])
   );
   assert.equal(importedRegex.scripts.length, 1);
-  assert.equal(importedRegex.scripts[0].scope, "display");
-  assert.equal(importedRegex.scripts[0].extractAsStatePanel, true, "HTML 替换正则应自动标记为 Shadow 状态栏渲染");
+  assert.equal(importedRegex.scripts[0].markdownOnly, true);
+  assert.equal(importedRegex.scripts[0].promptOnly, false);
+  assert.equal(importedRegex.scripts[0].findRegex, "/<scene_plan>([\\s\\S]*?)<\\/scene_plan>/gi", "字段必须原样保留");
+  assert.equal(importedRegex.scripts[0].extractAsStatePanel, undefined, "HTML 替换应与酒馆一致，在正文原位渲染");
 
   // 5) 万能智能识别导入（类脑 Discord 常见 4 类 JSON）
   const sampleLore = JSON.stringify({
@@ -2305,12 +2312,12 @@ async function testSmartTools301() {
 
   // 6) 未成年词伪装发包正则拦截（默认开启）
   assert.equal(
-    isMinorObfuscationRegex({ scope: "prompt", pattern: "未成年|loli", replacement: "成年人" }),
+    isMinorObfuscationRegex({ findRegex: "未成年|loli", replaceString: "成年人", markdownOnly: false, promptOnly: true }),
     true,
     "发包阶段把未成年词替换成成年人的正则必须被识别拦截"
   );
   assert.equal(
-    isMinorObfuscationRegex({ scope: "display", pattern: "未成年|loli", replacement: "成年人" }),
+    isMinorObfuscationRegex({ findRegex: "未成年|loli", replaceString: "成年人", markdownOnly: true, promptOnly: false }),
     false,
     "仅展示层正则不应误拦"
   );
@@ -2318,10 +2325,7 @@ async function testSmartTools301() {
     JSON.stringify([
       { scriptName: "bad", findRegex: "/未成年|loli/gi", replaceString: "年轻成年人", disabled: false, promptOnly: true },
       { scriptName: "ok", findRegex: "/foo/g", replaceString: "bar", disabled: false, markdownOnly: true },
-    ]),
-    null,
-    0,
-    { blockMinorObfuscation: true }
+    ])
   );
   assert.equal(guardedRx.scripts.length, 1);
   assert.equal(guardedRx.blockedCount, 1);
@@ -2329,8 +2333,13 @@ async function testSmartTools301() {
   console.log("   PASS 3.01 Smart Tools (model routing + tool registry + web/tool request bodies + SSE toolCalls/citations) verified.");
 }
 
+import { testAutopilot, testRegexEngine } from "./self-test-v4";
+import { isMinorObfuscationRegex } from "../src/engine/st-regex";
+
 async function main() {
   await testPngAndCharxCodecs();
+  testRegexEngine();
+  testAutopilot();
   await testEnginePipeline();
   await testLv1SealedCardProtection();
   await testAntiDetailLossMemoryEngine();

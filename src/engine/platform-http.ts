@@ -27,6 +27,8 @@ export interface AtelierHttpPlugin {
     method?: string;
     headers?: Record<string, string>;
     body?: string;
+    /** How long to wait for an answer, 30 s if not given */
+    timeoutMs?: number;
   }): Promise<{ status: number; body: string; contentType: string }>;
   requestBase64(options: {
     url: string;
@@ -212,10 +214,16 @@ export async function saveFileOnDevice(
   return { native: false, savedPath: filename };
 }
 
-export async function syncNativeSystemBars(theme: "light" | "dark"): Promise<void> {
+export async function syncNativeSystemBars(
+  theme: "light" | "dark",
+  colors: { status?: string; navigation?: string } = {}
+): Promise<void> {
   const isDark = theme === "dark";
-  const statusColor = isDark ? "#1F1D1A" : "#F4F1EA";
-  const navigationColor = isDark ? "#282521" : "#FBF9F4";
+  // Android reads only #RRGGBB.
+  const hex = (value: string | undefined, fallback: string) =>
+    value && /^#[0-9a-f]{6}$/i.test(value) ? value : fallback;
+  const statusColor = hex(colors.status, isDark ? "#1F1D1A" : "#F4F1EA");
+  const navigationColor = hex(colors.navigation, isDark ? "#282521" : "#FBF9F4");
   if (typeof document !== "undefined") {
     let meta = document.querySelector('meta[name="theme-color"]') as HTMLMetaElement | null;
     if (!meta) {
@@ -1933,6 +1941,38 @@ export async function fetchOpenRouterCredits(
   } catch {
     return null;
   }
+}
+
+const OPENROUTER_IMAGES = "https://openrouter.ai/api/v1/images";
+
+/** The models that can paint. Needs no key. */
+export async function fetchOpenRouterImageModels(): Promise<unknown> {
+  if (isNativeAndroid()) {
+    const reply = await AtelierHttp.requestText({ url: `${OPENROUTER_IMAGES}/models`, method: "GET", headers: { Accept: "application/json" } });
+    if (reply.status >= 400) throw new Error(formatUpstreamApiError(reply.status, reply.body));
+    return JSON.parse(reply.body);
+  }
+  const reply = await fetch("/api/openrouter/images/models", { headers: { Accept: "application/json" } });
+  if (!reply.ok) throw new Error(formatUpstreamApiError(reply.status, await reply.text().catch(() => "")));
+  return reply.json();
+}
+
+/** Orders a picture. It can take a minute or two. */
+export async function requestOpenRouterImage(apiKey: string, order: object, signal?: AbortSignal): Promise<unknown> {
+  const headers = { Authorization: `Bearer ${apiKey.trim()}`, "Content-Type": "application/json", Accept: "application/json" };
+  const body = JSON.stringify(order);
+  if (isNativeAndroid()) {
+    const answer = AtelierHttp.requestText({ url: OPENROUTER_IMAGES, method: "POST", headers, body, timeoutMs: 180_000 });
+    const called = new Promise<never>((_, reject) =>
+      signal?.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError")), { once: true })
+    );
+    const reply = await Promise.race([answer, called]);
+    if (reply.status >= 400) throw new Error(formatUpstreamApiError(reply.status, reply.body));
+    return JSON.parse(reply.body);
+  }
+  const reply = await fetch("/api/openrouter/images", { method: "POST", headers, body, signal });
+  if (!reply.ok) throw new Error(formatUpstreamApiError(reply.status, await reply.text().catch(() => "")));
+  return reply.json();
 }
 
 function extractGoogleTranslateClientText(parsed: unknown): string {

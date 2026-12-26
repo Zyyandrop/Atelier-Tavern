@@ -1,7 +1,51 @@
+import Combine
 import Foundation
 import SwiftUI
 import UIKit
 import Capacitor
+
+/// The colours around the web view. The page sets them with every change of look
+/// or light; they are kept, so that the next start begins with them.
+final class AtelierSystemBars: ObservableObject {
+    static let shared = AtelierSystemBars()
+
+    @Published private(set) var isDark: Bool
+    @Published private(set) var status: UIColor
+    @Published private(set) var navigation: UIColor
+
+    private init() {
+        let kept = UserDefaults.standard
+        isDark = kept.bool(forKey: "atelier_is_dark")
+        status = Self.color(kept.string(forKey: "atelier_status_color")) ?? Self.color("#F4F1EA")!
+        navigation = Self.color(kept.string(forKey: "atelier_nav_color")) ?? Self.color("#FBF9F4")!
+    }
+
+    /// Call on the main thread. False when a colour is not #RRGGBB.
+    func update(isDark: Bool, status: String, navigation: String) -> Bool {
+        guard let statusColor = Self.color(status), let navigationColor = Self.color(navigation) else {
+            return false
+        }
+        self.isDark = isDark
+        self.status = statusColor
+        self.navigation = navigationColor
+        let kept = UserDefaults.standard
+        kept.set(isDark, forKey: "atelier_is_dark")
+        kept.set(status, forKey: "atelier_status_color")
+        kept.set(navigation, forKey: "atelier_nav_color")
+        return true
+    }
+
+    private static func color(_ hex: String?) -> UIColor? {
+        guard let hex = hex, hex.count == 7, hex.hasPrefix("#"),
+              let value = UInt32(hex.dropFirst(), radix: 16) else { return nil }
+        return UIColor(
+            red: CGFloat((value >> 16) & 0xFF) / 255.0,
+            green: CGFloat((value >> 8) & 0xFF) / 255.0,
+            blue: CGFloat(value & 0xFF) / 255.0,
+            alpha: 1.0
+        )
+    }
+}
 
 public struct CapacitorView: UIViewControllerRepresentable {
     public func makeUIViewController(context: Context) -> CAPBridgeViewController {
@@ -12,6 +56,8 @@ public struct CapacitorView: UIViewControllerRepresentable {
 }
 
 final class AtelierBridgeViewController: CAPBridgeViewController {
+    private var watching: AnyCancellable?
+
     override func capacitorDidLoad() {
         super.capacitorDidLoad()
         bridge?.registerPluginInstance(AtelierHttpPlugin())
@@ -19,11 +65,12 @@ final class AtelierBridgeViewController: CAPBridgeViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        let surface = UIColor(red: 244.0 / 255.0, green: 241.0 / 255.0, blue: 234.0 / 255.0, alpha: 1.0)
-        view.backgroundColor = surface
         webView?.isOpaque = false
-        webView?.backgroundColor = surface
-        webView?.scrollView.backgroundColor = surface
+        watching = AtelierSystemBars.shared.$status.sink { [weak self] surface in
+            self?.view.backgroundColor = surface
+            self?.webView?.backgroundColor = surface
+            self?.webView?.scrollView.backgroundColor = surface
+        }
     }
 }
 
@@ -233,6 +280,7 @@ public class AtelierHttpPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "startStream", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "abortStream", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "saveFile", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "setSystemBars", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "exitApp", returnType: CAPPluginReturnPromise)
     ]
 
@@ -264,8 +312,9 @@ public class AtelierHttpPlugin: CAPPlugin, CAPBridgedPlugin {
         let method = call.getString("method") ?? "GET"
         let headers = call.getObject("headers")
         let bodyStr = call.getString("body")
+        let timeout = Double(call.getInt("timeoutMs") ?? 30_000) / 1000.0
 
-        var req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 30)
+        var req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: timeout)
         req.httpMethod = method
         applyHeaders(headers, to: &req)
         if let body = bodyStr, ["POST", "PUT", "PATCH"].contains(method.uppercased()) {
@@ -398,6 +447,19 @@ public class AtelierHttpPlugin: CAPPlugin, CAPBridgedPlugin {
             ])
         } catch {
             call.reject("保存文件失败: \(error.localizedDescription)")
+        }
+    }
+
+    @objc func setSystemBars(_ call: CAPPluginCall) {
+        let isDark = call.getBool("isDark") ?? false
+        let status = call.getString("statusColor") ?? ""
+        let navigation = call.getString("navigationColor") ?? ""
+        DispatchQueue.main.async {
+            if AtelierSystemBars.shared.update(isDark: isDark, status: status, navigation: navigation) {
+                call.resolve()
+            } else {
+                call.reject("Expected colours as #RRGGBB")
+            }
         }
     }
 

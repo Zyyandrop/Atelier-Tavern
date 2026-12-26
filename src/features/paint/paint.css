@@ -1,0 +1,23 @@
+/* PaintSheet: the paper, what was painted before, and the order below or beside it */
+.paint { display: grid; gap: 16px; }
+.paint-paper { position: relative; display: grid; place-items: center; justify-self: center; width: min(100%, 220px); overflow: hidden; border-radius: var(--radius); background: var(--surface-2); color: var(--muted); }
+.paint.is-wide .paint-paper { width: 100%; }
+.paint-paper > svg { width: 28px; height: 28px; opacity: 0.6; }
+.paint-paper img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; animation: paint-dry 700ms var(--ease-out); }
+.paint-paper.is-painting img { filter: saturate(0.4) brightness(0.7); transition: filter var(--slow); }
+/* A wash of light runs over the paper while the model works */
+.paint-paper.is-painting::after { content: ""; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 32%, color-mix(in srgb, var(--accent) 26%, transparent) 50%, transparent 68%) 0 0 / 300% 100%; animation: paint-wash 2.6s linear infinite; }
+.paint-clock { position: relative; z-index: 1; display: grid; gap: 2px; padding: 8px 14px; border-radius: var(--radius-s); background: var(--surface); color: var(--text-2); font-size: 12.5px; text-align: center; }
+.paint-clock .figure { font-size: 20px; color: var(--text); }
+.paint-sketches { display: flex; gap: 8px; justify-content: safe center; overflow-x: auto; padding: 3px; }
+.paint-sketches button { flex: none; width: 48px; height: 60px; padding: 0; overflow: hidden; border-radius: var(--radius-s); opacity: 0.65; transition: opacity var(--fast); }
+.paint-sketches button[aria-pressed="true"] { opacity: 1; box-shadow: 0 0 0 2px var(--accent); }
+.paint-sketches img { width: 100%; height: 100%; object-fit: cover; }
+.paint-order { display: grid; gap: 16px; align-content: start; }
+@keyframes paint-dry { from { opacity: 0; filter: blur(14px) saturate(0.3); transform: scale(1.04); } }
+@keyframes paint-wash { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@media (min-width: 720px) {
+  .paint:not(.is-wide) { grid-template-columns: 220px minmax(0, 1fr); column-gap: 24px; }
+  .paint:not(.is-wide) .paint-order { grid-column: 2; grid-row: 1 / span 3; }
+}
+@media (prefers-reduced-motion: reduce) { .paint-paper img, .paint-paper.is-painting::after { animation: none; } }

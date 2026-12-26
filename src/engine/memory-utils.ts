@@ -90,7 +90,8 @@ export function getArchiveCandidateMessages(
   if (sorted.length <= memory.keepRecentCount) return [];
   const cutoffIdx = sorted.length - memory.keepRecentCount;
   const older = sorted.slice(0, cutoffIdx);
-  return older.filter((m) => m.seq > memory.archivedUpToSeq);
+  // What the player keeps from the model must not come back as a summary.
+  return older.filter((m) => m.seq > memory.archivedUpToSeq && !m.excludedFromContext);
 }
 
 export function selectActiveWindowMessages(

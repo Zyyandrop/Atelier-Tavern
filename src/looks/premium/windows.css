@@ -1,0 +1,36 @@
+/* What is laid on top: a sheet of paper in 220ms, gone in 110 */
+:root[data-look="premium_default"] .sheet::backdrop { animation-duration: 180ms; }
+:root[data-look="premium_default"] .sheet[data-closing]::backdrop { animation-duration: var(--sheet-out); }
+:root[data-look="premium_default"] .sheet-body { border-radius: var(--radius-l); background: var(--grain), var(--surface); box-shadow: var(--edge), var(--fall-3); animation: p-laid var(--sheet-in) var(--ease-sheet) both; }
+:root[data-look="premium_default"] .sheet[data-closing] .sheet-body { animation: p-taken var(--sheet-out) var(--ease-leave) both; }
+:root[data-look="premium_default"] .sheet-side .sheet-body { border-radius: 0; animation-name: side-in; }
+:root[data-look="premium_default"] .sheet-side[data-closing] .sheet-body { animation-name: side-out; }
+@keyframes p-laid { from { opacity: 0; translate: -3px -12px; scale: 1.012; } }
+@keyframes p-taken { to { opacity: 0; translate: -2px -8px; } }
+@media (max-width: 639px) {
+  :root[data-look="premium_default"] .sheet:not(.sheet-side) .sheet-body { border-radius: var(--radius-l) var(--radius-l) 0 0; animation-name: rise-in; }
+  :root[data-look="premium_default"] .sheet[data-closing]:not(.sheet-side) .sheet-body { animation-name: rise-out; }
+}
+:root[data-look="premium_default"] .sheet-head { padding: 18px 10px 12px 22px; }
+:root[data-look="premium_default"] .sheet-title { font-size: 22px; line-height: 1.3; font-weight: 600; }
+:root[data-look="premium_default"] .sheet-foot { position: relative; border-top-color: var(--border); }
+:root[data-look="premium_default"] .sheet-small .sheet-title { font-size: 20px; }
+
+/* Menus: a slip with ruled lines */
+:root[data-look="premium_default"] .popover { padding: 5px; border-radius: var(--radius); background: var(--grain), var(--surface); box-shadow: var(--edge), 0 0 0 0.5px var(--border-strong), var(--fall-3); animation-duration: 130ms; }
+:root[data-look="premium_default"] .menu-item { border-radius: 2px; transition: background-color var(--fast); }
+:root[data-look="premium_default"] .menu-item:active:not(:disabled) { background: var(--surface-2); transition-duration: var(--down); }
+:root[data-look="premium_default"] .menu-item[aria-checked="true"] { font-weight: 600; }
+:root[data-look="premium_default"] .menu-icon svg.lucide { stroke-width: 1.5; }
+:root[data-look="premium_default"] .menu-text .field-help, :root[data-look="premium_default"] .menu-text small { color: var(--muted); }
+
+/* A notice: a slip laid over the head of the page */
+:root[data-look="premium_default"] .toast {
+  padding: 11px 18px 11px 20px;
+  border-radius: 2px;
+  background: linear-gradient(var(--accent), var(--accent)) 0 0 / 2px 100% no-repeat, var(--surface);
+  color: var(--text);
+  font: 14.5px/1.5 var(--font-title);
+  box-shadow: var(--edge), 0 0 0 0.5px var(--border-strong), var(--fall-3);
+}
+:root[data-look="premium_default"][lang="en"] .sheet-title { text-wrap: balance; }

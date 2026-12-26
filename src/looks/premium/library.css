@@ -1,0 +1,130 @@
+/* Chats and characters */
+:root[data-look="premium_default"] .library { --pad: 20px; scroll-padding-top: 88px; }
+@container side (min-width: 800px) { :root[data-look="premium_default"] .library { --pad: calc((100cqw - 760px) / 2); } }
+:root[data-look="premium_default"] .is-wide .library { --pad: 16px; }
+:root[data-look="premium_default"] .library > .page-head { padding-right: calc(var(--pad) + 6px - var(--control) / 2); }
+:root[data-look="premium_default"] .views { align-items: baseline; gap: 16px; }
+:root[data-look="premium_default"] .view-tab { font-size: 19px; line-height: 1.2; color: var(--muted); letter-spacing: 0.01em; }
+:root[data-look="premium_default"] .library .view-tab[aria-selected="true"] { font-size: 32px; color: var(--text); }
+:root[data-look="premium_default"] .library .page-title { font-size: 32px; }
+:root[data-look="premium_default"] .view-tab::after { display: none; }
+:root[data-look="premium_default"] .is-wide .library :is(.page-title, .view-tab[aria-selected="true"]) { font-size: 27px; }
+:root[data-look="premium_default"] .is-wide .library .view-tab { font-size: 17px; }
+:root[data-look="premium_default"][lang="en"] .library .view-tab { font-size: 17px; }
+:root[data-look="premium_default"][lang="en"] .library .view-tab[aria-selected="true"] { font-size: 30px; }
+:root[data-look="premium_default"][lang="en"] .is-wide .library .view-tab { font-size: 15px; }
+:root[data-look="premium_default"][lang="en"] .is-wide .library .view-tab[aria-selected="true"] { font-size: 25px; }
+
+/* The last story: a sheet with its plate, and the ribbon across the sheet */
+:root[data-look="premium_default"] .go-on { margin: 6px 8px 24px; }
+:root[data-look="premium_default"] .go-on-main {
+  position: relative;
+  gap: 16px;
+  min-height: 200px;
+  padding: 11px;
+  border-radius: 3px;
+  background: var(--grain), var(--sheet);
+  box-shadow: var(--edge), var(--fall-2);
+}
+:root[data-look="premium_default"] .go-on-main:active { transform: translateY(1px); box-shadow: var(--edge), 0 1px 1px rgba(60, 36, 12, 0.2); transition-duration: var(--down); }
+:root[data-look="premium_default"] .go-on-picture { flex: none; width: 43%; }
+:root[data-look="premium_default"] .go-on-picture > .avatar { width: 100%; height: auto; aspect-ratio: 3 / 4; padding: 3px; }
+:root[data-look="premium_default"] .go-on-picture > .avatar.picture { --size: 116px; }
+:root[data-look="premium_default"] .go-on-picture .picture-group .avatar { width: 100%; height: 100%; }
+/* 11 + 28 for the ribbon, and air */
+:root[data-look="premium_default"] .go-on-text { padding: 5px 40px 0 0; }
+:root[data-look="premium_default"] .go-on-title { padding: 0; font-size: 24px; line-height: 1.22; white-space: normal; overflow-wrap: anywhere; }
+/* A long name has two lines: the sheet keeps the height of its plate */
+:root[data-look="premium_default"] .go-on-name { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+:root[data-look="premium_default"] .go-on-story { display: block; margin-top: 5px; font: 400 14.5px/1.45 var(--font-title); color: var(--text-2); }
+:root[data-look="premium_default"] .go-on-dot { display: none; }
+:root[data-look="premium_default"] .go-on-line { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); font-size: 14.5px; line-height: 1.7; color: var(--text-2); -webkit-line-clamp: 4; }
+:root[data-look="premium_default"] .go-on-foot { min-height: 24px; padding-top: 6px; }
+:root[data-look="premium_default"] .go-on .chat-more { top: auto; right: 44px; bottom: -1px; }
+:root[data-look="premium_default"] .go-on-label {
+  position: absolute;
+  top: 0;
+  right: 13px;
+  bottom: -11px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  width: 27px;
+  padding: 0 3px 25px 0;
+  background:
+    linear-gradient(rgba(40, 8, 0, 0.3), transparent 5px),
+    repeating-linear-gradient(rgba(40, 8, 0, 0.07) 0 1px, transparent 1px 2px),
+    linear-gradient(90deg, var(--ribbon-lit) 1px, var(--ribbon) 5px 74%, var(--ribbon-dim));
+  color: var(--on-ribbon);
+  font: 600 14.5px/24px var(--font-title);
+  letter-spacing: 0.24em;
+  writing-mode: vertical-rl;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 8px), 0 100%);
+}
+/* Its shadow on the sheet, down to where the sheet ends */
+:root[data-look="premium_default"] .go-on-foot::after { content: ""; position: absolute; top: 0; right: 8px; bottom: 0; width: 5px; background: linear-gradient(90deg, rgba(60, 34, 10, 0.2), transparent); }
+:root[data-look="premium_default"] .go-on-label svg.lucide { display: none; }
+:root[data-look="premium_default"][lang="en"] .go-on-label { letter-spacing: 0.06em; }
+@container side (min-width: 520px) {
+  :root[data-look="premium_default"] .go-on-main { gap: 26px; padding: 14px; }
+  :root[data-look="premium_default"] .go-on-picture { width: 212px; }
+  :root[data-look="premium_default"] .go-on-text { padding: 12px 64px 0 0; }
+  :root[data-look="premium_default"] .go-on-title { font-size: 32px; }
+  :root[data-look="premium_default"] .go-on-story { margin-top: 8px; font-size: 17px; }
+  :root[data-look="premium_default"] .go-on-line { margin-top: 16px; padding-top: 16px; font-size: 18px; line-height: 1.8; }
+  :root[data-look="premium_default"] .go-on-label { right: 20px; }
+  :root[data-look="premium_default"] .go-on-foot::after { right: 15px; }
+  :root[data-look="premium_default"] .go-on .chat-more { right: 58px; }
+}
+@container side (max-width: 340px) {
+  :root[data-look="premium_default"] .library { --pad: 16px; }
+  :root[data-look="premium_default"] .go-on-main { gap: 12px; }
+  :root[data-look="premium_default"] .go-on-text { padding-right: 34px; }
+  :root[data-look="premium_default"] .go-on-title { font-size: 20px; }
+  :root[data-look="premium_default"] .go-on-label { right: 9px; }
+  :root[data-look="premium_default"] .go-on-foot::after { right: 4px; }
+  :root[data-look="premium_default"] .go-on .chat-more { right: 34px; }
+}
+
+/* The others */
+:root[data-look="premium_default"] .chat-row { border-radius: 0; contain-intrinsic-size: auto 78px; --second-line: 24px; }
+:root[data-look="premium_default"] .chat-row .row-main { gap: 14px; min-height: 78px; padding-block: 10px; border-radius: 2px; }
+:root[data-look="premium_default"] .chats > .chat-row::before { content: ""; position: absolute; inset: 0 8px auto; border-top: 1px solid var(--border); }
+:root[data-look="premium_default"] .chats > .chat-row:first-child::before { display: none; }
+:root[data-look="premium_default"] .chat-row .row-title { font: 600 17px/1.4 var(--font-title); }
+:root[data-look="premium_default"] .is-wide .chat-row .row-title { font-size: 15.5px; letter-spacing: 0; }
+:root[data-look="premium_default"] .chat-row .row-sub { font-size: 13.5px; }
+:root[data-look="premium_default"] .chats > .chat-row.is-current .row-main { background: var(--surface); box-shadow: var(--edge), var(--fall-1); }
+:root[data-look="premium_default"] .chats > .chat-row.is-current::before, :root[data-look="premium_default"] .chats > .chat-row.is-current + .chat-row::before { display: none; }
+:root[data-look="premium_default"] .chat-row.is-current .row-title { color: var(--text); }
+:root[data-look="premium_default"] .chat-others { padding-left: 56px; }
+:root[data-look="premium_default"] .is-narrow .go-on + .chat-others { margin: -12px 0 6px; padding-left: 0; }
+:root[data-look="premium_default"] .chat-unfold { color: var(--muted); font-size: 13px; }
+:root[data-look="premium_default"] .chat-others .list { border-left-color: var(--border-strong); }
+:root[data-look="premium_default"] .chat-others .chat-row .row-title { font: 500 15px/1.4 var(--font-title); }
+:root[data-look="premium_default"] .chat-others .avatar.picture { --size: 30px; }
+:root[data-look="premium_default"] .chat-others .chat-row { --second-line: 18px; }
+@media (hover: hover) { :root[data-look="premium_default"] button.row-main:hover { background: var(--surface-2); } :root[data-look="premium_default"] .chats > .chat-row.is-current button.row-main:hover { background: var(--surface); } }
+
+/* Characters: plates with their names under them */
+:root[data-look="premium_default"] .tiles { gap: 22px 16px; }
+:root[data-look="premium_default"] .card-cover { border-radius: 3px; }
+:root[data-look="premium_default"] .card-cover .avatar.picture { padding: 4px; box-shadow: 0 0 0 0.5px var(--keyline), var(--plate-fall); }
+:root[data-look="premium_default"] .card-tile:active .card-cover { transform: translateY(1px); transition-duration: var(--down); }
+:root[data-look="premium_default"] .tile-name { margin-top: 10px; font: 600 15.5px/1.4 var(--font-title); }
+:root[data-look="premium_default"] .tile-line { margin-top: 1px; line-height: 1.55; }
+:root[data-look="premium_default"] .library-heading { font-size: 19px; }
+:root[data-look="premium_default"] .is-series .card-cover > .picture { box-shadow: 0 0 0 0.5px var(--keyline), var(--plate-fall); }
+:root[data-look="premium_default"] .stack-back { border-radius: 3px; }
+:root[data-look="premium_default"] .card-lock { right: 8px; bottom: 8px; border-radius: 2px; background: var(--mat); color: var(--text); }
+@media (hover: hover) { :root[data-look="premium_default"] .card-tile:hover .card-cover { transform: translate(-1px, -2px); } }
+
+/* The first time */
+:root[data-look="premium_default"] .first-use { justify-items: start; text-align: left; padding-inline: 0; }
+:root[data-look="premium_default"] .first-fan { width: 150px; margin-left: -9px; }
+:root[data-look="premium_default"] .first-fan span { border-radius: 3px; background: var(--grain), var(--surface); box-shadow: inset 0 0 0 5px var(--surface), inset 0 0 0 6px var(--border-strong), var(--fall-2); }
+:root[data-look="premium_default"] .first-title { font-size: 25px; line-height: 1.42; }
+:root[data-look="premium_default"] .offer-ways { max-width: 460px; }
+:root[data-look="premium_default"] .offer-way { min-height: 66px; padding: 10px 0; border-radius: 0; }
+:root[data-look="premium_default"] .offer-way + .offer-way { border-top: 1px solid var(--border); }
+:root[data-look="premium_default"] .offer-way-name { font: 600 16.5px/1.4 var(--font-title); }

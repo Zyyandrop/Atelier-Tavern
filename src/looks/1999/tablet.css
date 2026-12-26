@@ -1,0 +1,49 @@
+/*
+ * A tablet held upright, or a window of that width: still one page at a time, but with room for a real poster, for
+ * tickets in pairs, and for a form that keeps the width of a form.
+ */
+@media (min-width: 640px) and (max-width: 1023px) {
+  :root[data-look="1999"] {
+    --stage: 300px;
+
+    /* The sun on the wall ends before the window does */
+    & .is-narrow > .stage { -webkit-mask: linear-gradient(90deg, #000 72%, transparent 95%); mask: linear-gradient(90deg, #000 72%, transparent 95%); }
+
+    & .library { --pad: 40px; }
+    & .library .page-title { font-size: 76px; }
+    & .views { gap: 26px; }
+    & .view-tab[aria-selected="false"] { font-size: 24px; }
+
+    /* The poster: the portrait on the left, what it says on the right */
+    & .go-on { --stub: 78px; margin-bottom: 26px; }
+    & .go-on-main { grid-template: auto minmax(0, 1fr) auto / min(300px, 36vw) minmax(0, 1fr); padding: 10px calc(var(--stub) + 10px) 10px 10px; }
+    & .go-on-picture { grid-area: 1 / 1 / 4 / 2; aspect-ratio: 3 / 4; }
+    & .go-on-picture::after { background: var(--grain-ink); }
+    & .go-on-picture .avatar img { object-position: 50% 30%; }
+    & .go-on-title { grid-area: 1 / 2; align-self: start; padding: 26px 26px 0; font-size: clamp(40px, 6.6vw, 58px); color: var(--ink); text-shadow: none; }
+    & .go-on-title::first-letter { text-shadow: var(--stem); }
+    & .go-on-title[data-long="very"] { font-size: 38px; }
+    & .go-on-story { margin-top: 12px; font-size: 18px; color: var(--ink-2); }
+    & .go-on-line { grid-area: 2 / 2; align-self: start; margin: 22px 26px 0; padding: 18px 0 0; border-top: 1px solid var(--border); font-size: 18px; line-height: 1.75; -webkit-line-clamp: 4; }
+    & .go-on-foot { grid-area: 3 / 2; padding: 0 26px 14px; }
+    & .go-on-foot .row-meta { font-size: 15px; }
+    & .go-on-label { padding-block: 44px 38px; font-size: 27px; }
+    & .go-on-word { font-size: 15px; }
+    & .go-on .chat-more { color: var(--ink-2); filter: none; }
+
+    /* The other tickets, two and two */
+    & .chats, & .chat-others .list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 18px; }
+    & .chats > :is(.go-on, .chat-others) { grid-column: 1 / -1; }
+    & .chats > .go-on { margin-bottom: 12px; }
+    & .chats .chat-row { margin-top: 0; }
+    & .chat-others { padding-left: 0; }
+    & .chat-others .list > :only-child { grid-column: 1 / -1; }
+
+    /* A form as wide as a form, in the middle of the desk */
+    & .settings-page { box-sizing: border-box; width: 100%; max-width: 640px; margin-inline: auto; }
+    & .side-pad:has(> .settings-groups) { padding-inline: 40px; }
+    & .settings-groups { max-width: 600px; }
+    & .is-narrow .bench-body > * { max-width: 700px; margin-inline: auto; }
+    & .bench-body > * > :is(.ctx-sum, .ctx-parts) { width: 100%; max-width: 460px; justify-self: center; }
+  }
+}

@@ -1,5 +1,11 @@
 import type { RegexScript } from "../types/models";
-import { isMinorObfuscationRegex } from "./st-preset-import";
+import {
+  getRegexedString,
+  REGEX_PLACEMENT,
+  runRegexScript,
+  type RegexPlacement,
+  type SubstituteParams,
+} from "./st-regex";
 
 export interface ExtractedStateBlock {
   label: string;
@@ -19,33 +25,49 @@ export interface DisplayTransformResult {
   actionChoices: string[];
 }
 
-function compileRegex(script: RegexScript): RegExp | null {
-  try {
-    const flags = script.flags && /^[gimsuy]*$/.test(script.flags) ? script.flags : "g";
-    return new RegExp(script.pattern, flags);
-  } catch {
-    return null;
-  }
+export interface DisplayRegexOptions {
+  placement?: RegexPlacement;
+  substitute?: SubstituteParams;
+  characterOverride?: string;
+  /** 0 = last message. */
+  depth?: number;
 }
 
-export function applyPromptRegexScripts(
-  text: string,
-  scripts: RegexScript[],
-  options?: { blockMinorObfuscation?: boolean }
-): string {
-  let out = text;
-  const blockMinor = options?.blockMinorObfuscation ?? true;
-  const active = scripts
-    .filter((s) => s.enabled && (s.scope === "prompt" || s.scope === "both"))
-    .sort((a, b) => a.order - b.order);
-
-  for (const script of active) {
-    if (blockMinor && isMinorObfuscationRegex(script)) continue;
-    const re = compileRegex(script);
-    if (!re) continue;
-    out = out.replace(re, script.replacement);
+/** Splits text into prose and blocks of HTML, which are shown where they stand. */
+export function splitHtmlBlocks(text: string): Array<{ kind: "prose" | "html"; text: string }> {
+  const BLOCK =
+    /<(div|section|article|details|table|style|center|figure|fieldset|ul|ol|dl|h[1-6]|svg|header|footer|aside|main|nav|form)\b[^>]*>/gi;
+  const parts: Array<{ kind: "prose" | "html"; text: string }> = [];
+  const push = (kind: "prose" | "html", value: string) => {
+    if (!value.trim()) return;
+    const last = parts[parts.length - 1];
+    if (last && last.kind === kind) last.text += "\n" + value;
+    else parts.push({ kind, text: value });
+  };
+  let at = 0;
+  for (;;) {
+    BLOCK.lastIndex = at;
+    const open = BLOCK.exec(text);
+    if (!open) break;
+    push("prose", text.slice(at, open.index));
+    // Walk to the tag that closes this one. Without one, the rest is HTML.
+    const sameTag = new RegExp(`<(/?)${open[1]}\\b[^>]*>`, "gi");
+    sameTag.lastIndex = open.index;
+    let depth = 0;
+    let end = text.length;
+    for (let tag = sameTag.exec(text); tag; tag = sameTag.exec(text)) {
+      if (tag[1]) depth -= 1;
+      else if (!tag[0].endsWith("/>")) depth += 1;
+      if (depth <= 0) {
+        end = sameTag.lastIndex;
+        break;
+      }
+    }
+    push("html", text.slice(open.index, end));
+    at = end;
   }
-  return out;
+  push("prose", text.slice(at));
+  return parts;
 }
 
 const BUILTIN_STATE_TAGS: Array<{ tag: string; label: string }> = [
@@ -60,13 +82,6 @@ const BUILTIN_HIDDEN_NOTE_TAGS: Array<{ tag: string; label: string }> = [
   { tag: "ooc", label: "OOC / 幕后注释" },
   { tag: "system_note", label: "后台系统注记" },
 ];
-
-export function sanitizeStatusHtml(raw: string): string {
-  return raw
-    .replace(/<script[\s\S]*?<\/script>/gi, "")
-    .replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "")
-    .replace(/javascript\s*:/gi, "");
-}
 
 function looksLikeHtml(str: string): boolean {
   return /<(div|span|table|tr|td|p|ul|ol|li|section|header|style|details|summary|dl|dt|dd|b|strong|em|hr|br)\b/i.test(
@@ -131,7 +146,7 @@ function looksLikeStatusSmallBlock(inner: string): boolean {
  * Extracts trailing numbered, lettered, or FurryBar `**选项 1**:` action choices
  * from the very end of the narrative so players can tap them directly as quick replies.
  */
-function extractTrailingActionChoices(narrative: string): {
+export function extractTrailingActionChoices(narrative: string): {
   body: string;
   choices: string[];
 } {
@@ -237,11 +252,55 @@ export function stripHiddenForPreview(rawText: string): string {
  */
 export function transformMessageForDisplay(
   rawText: string,
-  scripts: RegexScript[]
+  scripts: RegexScript[],
+  options: DisplayRegexOptions = {}
 ): DisplayTransformResult {
-  let working = rawText || "";
   const hiddenNotes: ExtractedHiddenNote[] = [];
   const stateBlocks: ExtractedStateBlock[] = [];
+  const { substitute = (s: string) => s, characterOverride, depth } = options;
+
+  // 0. The player's scripts see the message as it was written, as in SillyTavern.
+  let working = getRegexedString(
+    rawText || "",
+    options.placement ?? REGEX_PLACEMENT.AI_OUTPUT,
+    scripts,
+    substitute,
+    { isMarkdown: true, characterOverride, depth },
+    (script, text) => {
+      // A comment is hidden notes. Only a script that names "<!" gets to see inside:
+      // one that turns "--" into a dash must not break the marks around it.
+      const comments: string[] = [];
+      const masked = script.findRegex.includes("<!")
+        ? text
+        : text.replace(/<!--[\s\S]*?(?:-->|$)/g, (all) => `\uE002${comments.push(all) - 1}\uE003`);
+      const unmask = (value: string) =>
+        value.replace(/\uE002(\d+)\uE003/g, (_all, n: string) => comments[Number(n)]);
+      if (!script.extractAsStatePanel) {
+        return unmask(runRegexScript(script, masked, substitute, characterOverride));
+      }
+      // Run on a copy whose matches are fenced off, then lift the fenced parts out.
+      const [open, close] = ["\uE000", "\uE001"];
+      const fenced = unmask(
+        runRegexScript(
+          { ...script, replaceString: open + script.replaceString + close },
+          masked,
+          substitute,
+          characterOverride
+        )
+      );
+      return fenced.replace(/\uE000([\s\S]*?)\uE001/g, (_all, block: string) => {
+        const rendered = block.trim();
+        if (rendered) {
+          stateBlocks.push({
+            label: script.scriptName || "状态面板",
+            html: rendered,
+            isPlainText: !looksLikeHtml(rendered),
+          });
+        }
+        return "";
+      });
+    }
+  );
 
   // 1. Intercept HTML comment hidden blocks <!-- ... --> (native support for FurryBar/hardcore RPG cards!)
   working = working.replace(/<!--([\s\S]*?)-->/g, (_m, inner: string) => {
@@ -278,32 +337,6 @@ export function transformMessageForDisplay(
     });
   }
 
-  // 3. Apply display-scoped regex scripts
-  const active = scripts
-    .filter((s) => s.enabled && (s.scope === "display" || s.scope === "both"))
-    .sort((a, b) => a.order - b.order);
-
-  for (const script of active) {
-    const re = compileRegex(script);
-    if (!re) continue;
-    if (script.extractAsStatePanel) {
-      working = working.replace(re, (...args) => {
-        const matchStr = String(args[0] ?? "");
-        const rendered = matchStr.replace(re, script.replacement).trim();
-        if (rendered) {
-          stateBlocks.push({
-            label: script.name || "状态面板",
-            html: sanitizeStatusHtml(rendered),
-            isPlainText: !looksLikeHtml(rendered),
-          });
-        }
-        return "";
-      });
-    } else {
-      working = working.replace(re, script.replacement);
-    }
-  }
-
   // 4. Intercept built-in hidden state XML/HTML blocks
   for (const { tag, label } of BUILTIN_STATE_TAGS) {
     const re = new RegExp(`<${tag}\\b[^>]*>([\\s\\S]*?)<\\/${tag}>`, "gi");
@@ -312,7 +345,7 @@ export function transformMessageForDisplay(
       if (trimmed) {
         stateBlocks.push({
           label,
-          html: sanitizeStatusHtml(trimmed),
+          html: trimmed,
           isPlainText: !looksLikeHtml(trimmed),
         });
       }
@@ -326,7 +359,7 @@ export function transformMessageForDisplay(
     if (trimmed && looksLikeStatusSmallBlock(trimmed)) {
       stateBlocks.push({
         label: "回合状态栏",
-        html: sanitizeStatusHtml(renderSmallStatusMarkdownToHtml(trimmed)),
+        html: renderSmallStatusMarkdownToHtml(trimmed),
         isPlainText: false,
       });
       return "";
@@ -342,22 +375,7 @@ export function transformMessageForDisplay(
       if (trimmed) {
         stateBlocks.push({
           label: "卡面状态面板",
-          html: sanitizeStatusHtml(trimmed),
-          isPlainText: false,
-        });
-      }
-      return "";
-    }
-  );
-
-  working = working.replace(
-    /(<(?:div|section|details)\b[^>]*>[\s\S]*?<\/(?:div|section|details)>\s*<style\b[^>]*>[\s\S]*?<\/style>|<style\b[^>]*>[\s\S]*?<\/style>\s*<(?:div|section|details)\b[^>]*>[\s\S]*?<\/(?:div|section|details)>)/gi,
-    (_m, block: string) => {
-      const trimmed = (block || "").trim();
-      if (trimmed) {
-        stateBlocks.push({
-          label: "状态栏",
-          html: sanitizeStatusHtml(trimmed),
+          html: trimmed,
           isPlainText: false,
         });
       }

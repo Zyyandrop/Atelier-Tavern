@@ -1,0 +1,48 @@
+/* What is laid on top of a page: panels, a band of paper across the desk, slips. */
+:root[data-look="1999"] {
+  & .sheet-body { position: relative; border-radius: 2px; box-shadow: var(--shadow-lg), 0 0 0 1px var(--border); }
+  & .sheet-title { font: 600 27px/1.25 var(--font-poster); text-shadow: var(--stem); }
+  /* A file: its head is ivory, and one calm page lies below it. Whose file it is stands on the ivory, with the print */
+  & .sheet-head { position: relative; z-index: 1; padding-block: 12px 9px; background: var(--grain-ink), linear-gradient(100deg, var(--on-paper-lit), var(--on-paper)); box-shadow: 0 3px 8px -2px var(--cast), inset 0 1px 0 rgba(255, 253, 245, 0.9), inset 0 -1px 0 rgba(104, 72, 34, 0.4); }
+  & .sheet-content { padding-top: 18px; }
+  & :is(.sheet-question, .sheet-menu) .sheet-head { box-shadow: none; }
+  & .sheet-menu .sheet-head { background: none; }
+  & .sheet-menu .sheet-content { padding-top: 0; }
+  & :is(.card-sheet, .discover-sheet) .sheet-head { box-shadow: inset 0 1px 0 rgba(255, 253, 245, 0.9); }
+  & .card-intro { margin: -18px -22px 22px; padding: 8px 22px 22px; background: var(--grain-ink), linear-gradient(100deg, var(--on-paper-lit), var(--on-paper)); box-shadow: 0 4px 9px -2px var(--cast), inset 0 -1px 0 rgba(104, 72, 34, 0.4); }
+  & .card-intro > .avatar { border: 4px solid #fbf6ea; border-bottom-width: 8px; box-shadow: var(--fall-2); rotate: -1.6deg; }
+  & .sheet-foot { border-top: 0; background: var(--rule) 22px 0 / calc(100% - 44px) 1px no-repeat; }
+
+  /* A question: a band of paper from edge to edge */
+  & .sheet-question { padding: 0; }
+  & .sheet-question[open] { place-items: center stretch; }
+  & .sheet-question .sheet-body { max-width: none; max-height: 100%; border-radius: 0; padding: 26px max(22px, calc(50% - 280px)) calc(26px + env(safe-area-inset-bottom)); background: var(--sheet-of-paper); box-shadow: 0 0 60px 10px rgba(0, 0, 0, 0.5), inset 0 1px 0 #fffaf0; animation: band-in 320ms var(--lie) both; }
+  & .sheet-question[data-closing] .sheet-body { animation: band-out 210ms var(--ease-leave) both; }
+  & .sheet-question .sheet-head { padding-inline: 0; margin-bottom: 14px; background: var(--rule) 0 100% / 100% 1px no-repeat; }
+  & .sheet-question .sheet-content { padding: 0; }
+  & .sheet-question .sheet-foot { padding: 20px 0 0; background: none; }
+  & .sheet-question .sheet-foot .btn { flex: 1; min-height: 48px; }
+
+  /* A slip with things to choose */
+  & .popover, & .sheet-menu .sheet-body { background: var(--sheet-of-paper); box-shadow: var(--shadow-lg), var(--edge); }
+  & .popover { border-radius: 1px; animation: slip-in 200ms var(--lie) both; }
+  & .popover[data-closing] { animation: slip-out 140ms var(--ease-leave) both; }
+  & .menu-item { border-radius: 0; font-weight: 600; }
+  & .menu-item + .menu-item:not(.is-separated) { background-image: linear-gradient(var(--border), var(--border)); background-size: calc(100% - 24px) 1px; background-position: 12px 0; background-repeat: no-repeat; }
+  & .menu-item[aria-checked="true"]::after { content: ""; flex: none; width: 7px; height: 7px; margin: 0 4px 0 auto; background: var(--gilt); rotate: 45deg; }
+  & .menu-item:active:not(:disabled) { translate: 0 1px; }
+
+  /* A slip laid on the page, below its head: it covers no name */
+  & .toast { top: calc(70px + env(safe-area-inset-top)); border-radius: 0; padding: 12px 20px 12px 22px; background: var(--sheet-of-paper); font-weight: 600; box-shadow: var(--shadow-lg), var(--edge); rotate: -0.8deg; animation: slip-down 420ms var(--lie); }
+}
+@media (max-width: 639px) {
+  :root[data-look="1999"] {
+    & .sheet:not(.sheet-side, .sheet-question) .sheet-body { border-radius: 0; }
+    & .sheet-question[open]:not(.sheet-side) { place-items: center stretch; }
+  }
+}
+@keyframes band-in { from { opacity: 0; transform: scaleY(0.34); } }
+@keyframes band-out { to { opacity: 0; transform: scaleY(0.5); } }
+@keyframes slip-out { to { opacity: 0; transform: translateY(-6px) rotate(-0.8deg); } }
+@keyframes slip-in { from { opacity: 0; transform: translateY(-8px) rotate(-1.4deg); } }
+@keyframes slip-down { from { opacity: 0; transform: translateY(-34px) rotate(-2.4deg); } }

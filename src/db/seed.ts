@@ -235,6 +235,9 @@ export async function ensureSeedData(): Promise<void> {
         }
       );
     }
+    // Only for connections that version 3 left behind. Later the player may have
+    // chosen a short reply or a cache of one hour, and that has to stay.
+    if (existingSettings.welcomeDone) return;
     // Tidy legacy default preset titles and repair old broken provider slug ("Google Vertex")
     // across ALL OpenRouter presets without ever touching the user's API key or chosen model
     const allApiPresets = await db.apiPresets.toArray();
@@ -277,6 +280,7 @@ export async function ensureSeedData(): Promise<void> {
   const settings: AppSettings = {
     id: "singleton",
     theme: "light",
+    uiMode: "simple",
     activePresetId: cleanOpenRouter.id,
     activePromptPresetId: cleanPromptPreset.id,
     activePersonaId: cleanPersona.id,

@@ -1,0 +1,133 @@
+/*
+ * The things of paper, each drawn once. A thing is a list of the places where it is used:
+ *   paper    ivory with dark ink; everything on it reads the ink colours by itself
+ *   print    a photograph with a white border
+ *   label    the small sign beside a thing in a museum
+ *   card     a card of a catalogue: a red line under its head, a hole at its foot
+ *   tab      the index of a card box; the picked one is rust
+ *   stub     dark card stock with a notch, for what there are many of
+ *   stamp    a word in a frame, put on by hand
+ * Tile, torn edge, clip and star after re1999-design-skill (MIT, see the licence beside this file).
+ */
+:root[data-look="1999"] {
+  --sheet-of-paper:
+    var(--shade-paper),
+    var(--raked, linear-gradient(transparent, transparent)) 0 0 / 360px 360px,
+    var(--worn-paper, linear-gradient(transparent, transparent)) 50% 0 / 520px 760px,
+    var(--grain-ink),
+    var(--fibres),
+    radial-gradient(62% 90% at 12% 4%, var(--paper-lit), transparent 74%),
+    radial-gradient(44% 70% at 102% 104%, rgba(205, 143, 104, 0.2), transparent 72%),
+    linear-gradient(168deg, var(--paper) 40%, var(--paper-far));
+  --sheet-of-stock:
+    var(--shade-paper),
+    var(--worn-paper, linear-gradient(transparent, transparent)) 0 0 / 520px 760px,
+    var(--desk-grain),
+    linear-gradient(172deg, var(--stock-lit), var(--stock) 42%, var(--stock-far));
+  /* The stock of tickets and of what the player hands over. By day it is darker than the page it lies on */
+  --sheet-of-note: var(--sheet-of-paper);
+  --torn: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 20' preserveAspectRatio='none'%3E%3Cpath d='M0 0H400V10L392 13L384 9L377 14L368 11L360 15L351 10L344 13L336 8L327 12L318 9L310 14L301 11L293 15L285 10L276 12L268 8L259 13L250 10L242 14L233 9L225 12L216 15L208 10L199 13L190 9L182 12L173 15L165 11L156 13L148 8L139 12L130 10L122 14L113 11L105 15L96 10L88 12L79 9L70 13L62 11L53 15L45 10L36 12L28 9L19 13L10 11L0 14Z'/%3E%3C/svg%3E");
+  --clip: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 140'%3E%3Cpath fill='none' stroke='%23000' stroke-opacity='.4' stroke-width='3.4' stroke-linecap='round' d='M18 121V29a14 14 0 0 1 28 0V115a20 20 0 0 1-40 0V43a8 8 0 0 1 16 0V107'/%3E%3Cpath fill='none' stroke='%23b9b2a2' stroke-width='3.6' stroke-linecap='round' d='M16 118V26a14 14 0 0 1 28 0V112a20 20 0 0 1-40 0V40a8 8 0 0 1 16 0V104'/%3E%3Cpath fill='none' stroke='%23f2ecdd' stroke-width='1' stroke-linecap='round' d='M15 118V26a14 14 0 0 1 28 0V112a20 20 0 0 1-40 0V40a8 8 0 0 1 16 0V104'/%3E%3C/svg%3E");
+
+  & :is(
+    .turn-player .turn-body, .offers .offer, .trouble, .row:is(.chat-row, .studio-card).is-current,
+    .go-on-main, .studio-hero, .settings-group.is-current, .mode-tickets .choice:has(:checked),
+    .card-face, .me, .regex-tools, .regex-row:not(.is-off), .regex-rule:not(.is-off), .lore-row:has(.is-sent), .mem-fact,
+    .sheet-head, .card-intro, .discover-card-head, .steps, .studio-fold.is-open,
+    .toast, .popover, .sheet-question .sheet-body, .sheet-menu .sheet-body,
+    .ctx-sum, .ctx-parts, .section:has(> .spent), .section:has(> .contents), .cost-total, .cost-total + .facts, .reading-sample
+  ) {
+    --text: var(--ink);
+    --text-2: var(--ink-2);
+    --muted: var(--ink-3);
+    --accent: var(--ink-rust);
+    --accent-hover: var(--ink-rust);
+    --accent-soft: rgba(110, 62, 24, 0.1);
+    --accent-border: rgba(110, 62, 24, 0.4);
+    --picked: var(--ink-rust);
+    --border: rgba(60, 45, 25, 0.2);
+    --border-strong: rgba(60, 45, 25, 0.44);
+    --bg: #e6ddcb;
+    --surface: #efe8d9;
+    --surface-2: #d9ceb8;
+    --surface-3: #c6b99f;
+    --gilt: #80590f;
+    --danger: #8d2f22;
+    --success: #34582c;
+    --warn: #674607;
+    --stock-lit: #d6cbb4;
+    --stock: #cbbea4;
+    --stock-far: #bcae91;
+    --desk-grain: var(--grain-ink);
+    color: var(--text);
+    color-scheme: light;
+  }
+
+  /* A stub of dark card */
+  & .row:is(.chat-row, .studio-card)::before {
+    content: "";
+    position: absolute;
+    inset: 4px 0 4px;
+    height: auto;
+    background: var(--sheet-of-stock);
+    box-shadow: var(--edge-stock);
+    --notch: transparent 5px, #000 5.6px;
+    -webkit-mask: radial-gradient(circle at 100% 50%, var(--notch));
+    mask: radial-gradient(circle at 100% 50%, var(--notch));
+  }
+  & .row:is(.chat-row, .studio-card).is-current::before { background: var(--sheet-of-paper); box-shadow: var(--edge); }
+
+  /* A stamp, put on by hand and not quite straight */
+  & .studio-stamp {
+    display: grid;
+    justify-items: center;
+    padding: 6px 12px 5px;
+    border: 2px solid currentColor;
+    outline: 1px solid currentColor;
+    outline-offset: 2px;
+    color: var(--ink-rust);
+    font: 600 19px/1.1 var(--font-ui);
+    letter-spacing: 0.3em;
+    text-indent: 0.3em;
+    opacity: 0.86;
+    rotate: -9deg;
+    -webkit-mask: url("./media/worn.svg") 0 0 / 180px 120px;
+    mask: url("./media/worn.svg") 0 0 / 180px 120px;
+    & span { font: 12px/1.3 var(--font-poster); letter-spacing: 0.2em; text-indent: 0.2em; }
+  }
+
+  /* A photograph: a white border, and not quite straight */
+  & :is(.studio-card .avatar, .studio-recent-card .avatar, .chat-row .avatar.picture, .chat-row .avatar.picture-group, .turn-who .avatar, .room-face, .none-recent .avatar, .none-cards .avatar) {
+    border: 3px solid var(--paper-lit);
+    border-bottom-width: 5px;
+    border-radius: 0;
+    box-shadow: var(--fall-1);
+  }
+
+  /* No photograph yet: a plate of dark card with engine-turned lines, as in a passport, and the first letter in a ring */
+  & [data-cover] { --plate: #24392f; }
+  & [data-cover="1"] { --plate: #6b3318; }
+  & [data-cover="2"] { --plate: #2c3a45; }
+  & [data-cover="3"] { --plate: #54421f; }
+  & [data-cover="4"] { --plate: #46302b; }
+  & :is(.avatar.is-bare, .discover-cover-plain) {
+    position: relative;
+    background: var(--grain-lit), radial-gradient(closest-side, var(--plate) 52%, transparent), var(--turned-lit) 50% 50% / 60px 60px, linear-gradient(160deg, rgba(255, 246, 224, 0.12), rgba(0, 0, 0, 0.3)), var(--plate);
+    color: #ecdfc2;
+  }
+  & .avatar.is-bare > .picture-letter { font-family: var(--font-poster); font-weight: 600; text-shadow: var(--stem); }
+  & :is(.go-on-picture > .avatar, .card-cover > .avatar, .none-recent > .avatar, .card-intro > .avatar).is-bare::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 1.72em;
+    aspect-ratio: 1;
+    border: 1px solid rgba(222, 198, 148, 0.75);
+    outline: 1px solid rgba(222, 198, 148, 0.4);
+    outline-offset: 3px;
+    border-radius: 50%;
+    translate: -50% -50%;
+    font-size: inherit;
+  }
+}

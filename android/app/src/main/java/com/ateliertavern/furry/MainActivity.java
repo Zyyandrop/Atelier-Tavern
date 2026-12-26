@@ -88,8 +88,10 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(AtelierHttpPlugin.class);
         super.onCreate(savedInstanceState);
 
-        // Take sole ownership of edge-to-edge system bar + IME insets so Android never
-        // double-resizes the window on top of our padding (fixes giant white blank band above keyboard).
+        // This activity alone makes room for the system bars and the keyboard. The SystemBars plugin of
+        // Capacitor would do it a second time (it pads the decor view by the height of the keyboard, and
+        // hands the same insets on): then an empty band as high as the keyboard stands above it, over the
+        // field one types in. So it is off in capacitor.config.ts: plugins.SystemBars.insetsHandling.
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
 
         SharedPreferences prefs = getSharedPreferences(PREFS_UI, MODE_PRIVATE);
@@ -123,7 +125,14 @@ public class MainActivity extends BridgeActivity {
                     backdropDrawable.update(currentStatusColor, currentNavColor, currentTopInset, currentBottomInset);
                 }
                 v.setPadding(sysBars.left, sysBars.top, sysBars.right, bottomInset);
-                return WindowInsetsCompat.CONSUMED;
+                // The web view gets zeros and not CONSUMED: with CONSUMED it is not told at all, and keeps the
+                // last insets it knew (https://issues.chromium.org/issues/461332423). From version 139 on it
+                // would make its page smaller by them once more.
+                return new WindowInsetsCompat.Builder(windowInsets)
+                    .setInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout(), Insets.NONE)
+                    .setInsets(WindowInsetsCompat.Type.ime(), Insets.NONE)
+                    .setVisible(WindowInsetsCompat.Type.ime(), false)
+                    .build();
             });
             ViewCompat.requestApplyInsets(content);
         }

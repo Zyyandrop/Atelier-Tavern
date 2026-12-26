@@ -24,6 +24,9 @@
 | Subsystem | Engineering Design |
 | :--- | :--- |
 | **Three-Layer Lossless Memory Engine** | Eliminates recursive summarization drift ("telephone-game detail decay") via three decoupled layers: (1) a configurable **verbatim recent sliding window** (8–20 turns raw); (2) an **append-only long-term chapter ledger** where older chapters are never overwritten; and (3) a **Pinned Micro-Detail Anchor Vault** (`item_clue`, `promise_hook`, `trait_bond`, `world_state`). Each turn parses `📝 本步短记` and `+ANCHOR` / `-ANCHOR` deltas at **zero extra token cost**; incremental chapter archival runs on a configurable step cadence (`manual / 6 / 10 / 15 / 20 steps`), prioritizing lightweight auxiliary models when configured. |
+| **Three Modes, Four Looks** | **Simple** shows play only, **Full** everything a regular player uses, **Developer** adds regex editing, prompt order, context preview and raw values. A mode hides controls and never changes data or prompts. The looks **Classic** and **Fine edition** and, in the experimental mode, **1999** and **2077** come in light and dark; page parts morph into their counterparts on springs, and system bars follow. |
+| **SillyTavern-Compatible Regex** | SillyTavern's regex engine ported field for field: global / preset / character scripts, placements, depth, trim strings, macros, run on edit, display-only and prompt-only scripts, bulk edit, presets, test mode and debugger. Scripts round-trip unchanged. |
+| **Autopilot** | Drafts your next line on request, or carries the story on by itself: writes your lines, picks an offered choice, or lets the characters go on. Cancellable countdown, limits for rounds and cost, and it halts on typing, errors, empty replies or a low balance. |
 | **Cache-Aligned Prompt Assembler** | Places static definitions, constant (blue-dot) worldbooks, memory archives, and director rules ahead of deterministic `cache_control` breakpoints (`5m` / `1h`), deferring dynamic keyword/sticky (green-dot) lorebooks to history tail to prevent prefix cache drift on Anthropic and OpenRouter routes. |
 | **Three-Mode Hidden-Block Director Protocol** | Switchable per session directly in the model sheet: **Smart** (preserves bespoke card director blocks verbatim while overlaying non-invasive memory delta hooks; applies the native cinema director schema to plain cards), **Slim** (retains the five prose-critical planning primitives—character psychology, three-shot framing, spoiler/knowledge isolation, species body-check, and anti-repetition—while stripping legacy FB-era echo overhead such as repeated lorebook indices, persona dumps, empty event pools, and duplicated memory tables), and **Raw** (strictly unmodified card execution). |
 | **Lv.1 Sealed Card Protection (`atelier_sealed_v1`)** | Client-side **AES-256-GCM** envelope embedded in standard Character Card V3 PNG (`tEXt`) and JSON payloads. Public cards remain zero-friction to import and play, while core lore, director rules, lorebooks, and regex scripts stay encrypted at rest in IndexedDB, decrypt strictly in memory during prompt assembly, lock out studio editing/re-export, inject optional anti-extraction guards, and redact all protected segments in context/payload previews. |
@@ -58,6 +61,9 @@ npm run dev
 npm run build
 npm run test:e2e
 
+# Interface tests in a browser (Edge by default; ATELIER_BROWSER=chrome for Chrome)
+npm run test:ui
+
 # 4. Sync Capacitor assets and assemble Android APK (JDK 21 + Android SDK)
 npm run apk:sync
 cd android && ./gradlew assembleDebug
@@ -89,6 +95,9 @@ Any derivative work—including modified forks, redistributed binaries/APKs, or 
 | 子系统 | 架构与工程实现 |
 | :--- | :--- |
 | **三层无损记忆引擎** | 面向长篇剧情设计，从根源消除传统“每 N 轮覆写总结”导致的传话失真与细节丢失：（1）**原文保鲜滑窗**（可调 8–20 轮原始正文直传）；（2）**只追加不覆写的长期章节账本**，历史章节永不二次压缩；（3）**微细节锚点保险库**（按 `物品线索 / 承诺伏笔 / 习性关系 / 局势时间` 分类固化）。每轮回复后由本地解析器以 **0 额外 Token 消耗** 自动捕获 `本步短记` 及 `+ANCHOR / -ANCHOR` 变化量，并支持按可调步数（手动 / 6 / 10 / 15 / 20 步）优先调用轻量辅助模型在后台增量归档。 |
+| **三种模式与四套外观** | **简洁模式**只留游玩所需，**完整模式**包含进阶玩家的全部功能，**开发者模式**再加上正则编辑、提示词编排、上下文预览与原始数值。模式只决定显示什么，不改数据，也不改发送内容。外观有**原版**和**典藏版**，打开实验模式后还有 **1999** 和 **2077**，各有深浅两色；切换页面时，旧页面的部件逐个变成新页面的部件，系统栏颜色同步跟随。 |
+| **与 SillyTavern 一致的正则** | 逐字段移植 SillyTavern 的正则引擎：全局 / 预设 / 角色三级脚本、作用位置、深度、修剪、宏、编辑时运行、仅显示与仅提示词、批量编辑、正则预设、测试模式与调试器。脚本导入再导出保持不变。 |
+| **代写与自动推进** | 可让 AI 代写你的下一句草稿，也可让故事自己往下走：替你写、替你选一个选项，或只让角色继续。每轮之前有可取消的倒计时，可设轮数与费用上限；开始打字、出错、空回复或余额过低时自动停下。 |
 | **缓存对齐的 Prompt 编排器** | 将静态设定、常驻蓝灯世界书、记忆归档与导演协议统一锚定于 `cache_control`（`5m` / `1h`）静态前缀断点之前，同时将动态绿灯/粘性世界书延迟至历史尾部注入，确保在 Anthropic 与 OpenRouter 路由下维持高比例前缀缓存命中，避免缓存漂移。 |
 | **三档隐藏块导演协议** | 支持在模型选择面板内按会话实时切换：**智能模式**（自动识别原卡自带导演引擎并完整保留其结构，仅无侵入叠加记忆锚点钩子；普通卡则启用原生电影导演规范）、**黄金瘦身模式**（保留决定长篇文笔与张力的 5 大核心——角色心理潜台词、远/近/特写三镜头、防剧透与知情隔离、兽形防人化自检、防复读，同时剥离世界书目录、玩家自设复读、空事件池及旧记忆表等冗余输出）、以及 **纯原卡模式**（完全按原卡设定执行）。 |
 | **Lv.1 保护卡封包（`atelier_sealed_v1`）** | 基于标准 Character Card V3 PNG (`tEXt`) / JSON 扩展字段的客户端 **AES-256-GCM** 加密封包方案。公开发布后玩家可零门槛直接导入游玩；核心人设、导演规则、世界书与正则在 IndexedDB 中始终以密文态存储，仅在构建请求时于内存瞬时解密，界面禁用创作站编辑、润色与明文导出，上下文预览与原始 API JSON 全程脱敏，并支持可选防套话保密约束。 |
@@ -106,7 +115,7 @@ Any derivative work—including modified forks, redistributed binaries/APKs, or 
   - *内置本地后端，自动继承 Windows 系统代理（Clash / v2rayN / VPN），本机 Ollama 自动直连。*
 - **Android 手机版**：下载 `AtelierTavern-vX.XX.X-Android.apk` 直接安装。
 - **iOS 苹果版（未签名 `.ipa`）**：下载 `AtelierTavern-vX.XX.X-iOS-Unsigned.ipa`，已内置完整原生 Swift 网络流式插件与「文件」App 导出支持；使用 **巨魔（TrollStore）**、**AltStore**、**SideStore** 或 **Sideloadly** 手动签名侧载安装即可。
-- **本地开发与验证**：执行 `npm install` 后运行 `npm run dev` 启动本地 Web 服务；`npm run desktop:win` 本地打包 Windows 安装包；`npm run build && npm run test:e2e` 运行全量引擎自动化测试；Android 构建使用 `npm run apk:sync` 并在 `android/` 下执行 `./gradlew assembleDebug`。
+- **本地开发与验证**：执行 `npm install` 后运行 `npm run dev` 启动本地 Web 服务；`npm run desktop:win` 本地打包 Windows 安装包；`npm run build && npm run test:e2e` 运行全量引擎自动化测试；`npm run test:ui` 在浏览器里跑界面测试（用本地替身模型，不花额度）；Android 构建使用 `npm run apk:sync` 并在 `android/` 下执行 `./gradlew assembleDebug`。
 
 ### 社区工坊目录
 

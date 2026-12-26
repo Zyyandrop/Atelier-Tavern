@@ -1,0 +1,168 @@
+/* 1999: bottle green that is nearly black, ivory paper, one bite of rust. Gold is a hairline and a star, never a face. */
+@font-face {
+  font-family: "Bodoni Moda 1999";
+  src: url("./fonts/BodoniModa-400.ttf");
+  font-weight: 100 900; /* it has one weight and must not be thickened */
+  font-display: swap;
+  unicode-range: U+0020-007E, U+00A0-024F;
+}
+
+:root[data-look="1999"] {
+  --font-ui: "Source Serif 4 Variable", "Noto Serif SC", "Source Han Serif SC", "Songti SC", serif;
+  --font-title: var(--font-ui);
+  --font-poster: "Bodoni Moda 1999", "Noto Serif SC", "Source Han Serif SC", "Songti SC", serif;
+  --font-figure: "Source Serif 4 Variable", "Noto Serif SC", serif;
+  /* What was typed on a form. Every system has one of these; nothing is loaded for it */
+  --font-mono: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, "Roboto Mono", Consolas, "Noto Serif SC", monospace;
+  --font-typed: "Courier Prime", "Courier New", "Cutive Mono", "Noto Serif SC", monospace;
+  --title-weight: 600;
+  --radius-s: 1px;
+  --radius: 2px;
+  --radius-l: 2px;
+  --stage: 208px;
+  --list: 336px;
+  --rail: 84px;
+
+  /* Things come quickly and lie down slowly. Nothing springs back */
+  --lie: cubic-bezier(0.16, 1, 0.3, 1);
+  --leave: cubic-bezier(0.5, 0, 0.9, 0.5);
+
+  /* Thin bars and thick stems: the 600 cut of the Song has 10.4 % and 2.9 % of the size, and a hair of ink beside
+     each stem makes 11.6 %. An enlarged first letter must say it again, in its own em */
+  --stem: 0.006em 0 currentColor, -0.006em 0 currentColor;
+  /* A hairline that breaks before its ends, like worn print: 62, 18, 1021, 18, 74 */
+  --rule: linear-gradient(90deg, var(--border-strong) 0 5.2%, transparent 5.2% 6.7%, var(--border-strong) 6.7% 92.3%, transparent 92.3% 93.8%, var(--border-strong) 93.8%);
+  /* Behind a heading: long, short, short */
+  --tail: linear-gradient(90deg, var(--border-strong) 0 82%, transparent 82% 84.5%, var(--border-strong) 84.5% 91%, transparent 91% 93%, var(--border-strong) 93% 96%, transparent 96%);
+  --dots: radial-gradient(circle, currentColor 1px, transparent 1.4px) 0 50% / 7px 3px repeat-x;
+  --star: polygon(50% 0, 54% 41%, 100% 50%, 54% 59%, 50% 100%, 46% 59%, 0 50%, 46% 41%);
+  /* Drawn by scripts/look-1999/engraving.mjs */
+  --fibres: url("./media/fibres.svg");
+  /* Perforations are cut, never painted: this is one hole, laid in the mask of the thing itself */
+  --punch: transparent 2px, #000 2.6px;
+  --turned-lit: url("./media/turned-lit.svg");
+  --turned-ink: url("./media/turned-ink.svg");
+  --turned-green: url("./media/turned-green.svg");
+  /* One lamp, at the upper left, and every shadow falls to the lower right. Paper is thin: it has a cut edge and no
+     bevel. Only what a finger presses is thick. What is cut by a mask needs its edge inside */
+  --edge: 0 0 0 0.5px rgba(104, 72, 34, 0.34), 1px 1px 0 rgba(104, 72, 34, 0.4);
+  --edge-cut: inset 0 0 0 0.5px rgba(104, 72, 34, 0.32), inset -1px -1px 0 rgba(104, 72, 34, 0.26);
+  --fall-1: 1px 2px 4px var(--cast);
+  --fall-2: 3px 6px 13px -2px var(--cast);
+  --fall-3: 9px 16px 30px -8px var(--cast);
+  --grain-ink: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.25' numOctaves='3' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .2 0 0 0 0 .15 0 0 0 0 .08 0 0 0 .34 -.14'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
+  --grain-lit: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.25' numOctaves='3' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .9 0 0 0 0 .88 0 0 0 0 .78 0 0 0 .2 -.082'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
+  /* Two small triangles and six dots: the printer's mark on a main button. After re1999-design-skill (MIT) */
+  --mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='10' fill='none' stroke='%23fff' stroke-width='.9'%3E%3Cpath opacity='.8' d='M1 1h9L5.5 8zM14 1h9l-4.5 7z'/%3E%3C/svg%3E");
+}
+
+/* Ink on ivory. The same by day and by night, only the lamp differs */
+:root[data-look="1999"] {
+  --ink: #2b2723;
+  --ink-2: #4d463c;
+  --ink-3: #554a3b;
+  --ink-rust: #7f3513;
+  --rust: #ae5228;
+  --rust-deep: #7c3414;
+  --rust-lit: #de6b34;
+  --on-rust: #fff7ea;
+  --on-paper-lit: var(--paper-lit);
+  --on-paper: var(--paper);
+}
+
+:root[data-look="1999"][data-theme="dark"] {
+  --bg: #0f1613;
+  --surface: #16201b;
+  --surface-2: #1d2923;
+  --surface-3: #2c3a32;
+  --border: rgba(233, 220, 195, 0.13);
+  --border-strong: rgba(233, 220, 195, 0.27);
+  --text: #e9e3d6;
+  --text-2: #cdc4b2;
+  --muted: #aca28f;
+  --accent: #dcc79d;
+  --accent-hover: #ecdab6;
+  --accent-soft: rgba(233, 220, 195, 0.08);
+  --accent-border: rgba(220, 199, 157, 0.42);
+  --on-accent: #17201b;
+  --picked: #ea8551;
+  --primary: #ae5228;
+  --primary-hover: #bb5c30;
+  --on-primary: #fff7ea;
+  --success: #a9c08c;
+  --warn: #dcb766;
+  --danger: #e59c88;
+  --on-danger: #24110c;
+  --scrim: rgba(5, 8, 7, 0.72);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.5);
+  --shadow-md: 0 12px 22px -8px rgba(0, 0, 0, 0.75);
+  --shadow-lg: 0 30px 60px -16px rgba(0, 0, 0, 0.9), 0 4px 12px rgba(0, 0, 0, 0.45);
+  --bar-top: #0f1613;
+  --bar-bottom: #0f1613;
+  --gilt: #c9a96a;
+  --cast: rgba(0, 0, 0, 0.62);
+  --paper-lit: #ece4d3;
+  --paper: #ddd3bf;
+  --paper-far: #c9bda5;
+  /* Dark card stock: stubs, tabs, the folder */
+  --stock-lit: #2a3a31;
+  --stock: #1d2a23;
+  --stock-far: #15201a;
+  --desk: url("./media/desk-wide-dark.webp");
+  --desk-tall: url("./media/desk-tall-dark.webp");
+  /* The one lamp, for flat things too: what lies far from it stays in the dark. Empty until the settings ask for it */
+  /* The lamp lies on the wax of the desk as a long soft gleam; what it does not reach is left in the dark */
+  --shade: radial-gradient(46% 7% at 27% 15%, rgb(255 218 158 / calc(var(--real-light, 0) * 0.13)), transparent), radial-gradient(74% 20% at 24% 14%, rgb(232 190 130 / calc(var(--real-light, 0) * 0.07)), transparent), radial-gradient(120% 78% at 18% 4%, transparent 12%, rgb(2 4 3 / calc(var(--real-light, 0) * 0.5)) 58%, rgb(2 4 3 / calc(var(--real-light, 0) * 0.82)));
+  --shade-paper: linear-gradient(158deg, transparent 22%, rgb(34 20 6 / calc(var(--real-light, 0) * 0.3)) 100%);
+  --desk-grain: var(--grain-lit);
+  --edge-stock: inset 0 0 0 0.5px rgba(208, 226, 206, 0.24), inset -1px -1px 0 rgba(0, 0, 0, 0.42);
+}
+
+:root[data-look="1999"],
+:root[data-look="1999"][data-theme="light"] {
+  --bg: #b7baa8;
+  --surface: #eee6d6;
+  --surface-2: #ddd4c0;
+  --surface-3: #c9bfa8;
+  --border: rgba(43, 39, 30, 0.18);
+  --border-strong: rgba(43, 39, 30, 0.4);
+  --text: #221f1a;
+  --text-2: #37332b;
+  --muted: #36322a;
+  --accent: #1f4334;
+  --accent-hover: #143126;
+  --accent-soft: rgba(31, 67, 52, 0.1);
+  --accent-border: rgba(31, 67, 52, 0.42);
+  --on-accent: #f6efdf;
+  --picked: #76300f;
+  --primary: #ae5228;
+  --primary-hover: #9d4820;
+  --on-primary: #fff7ea;
+  --success: #2f5229;
+  --warn: #5f4006;
+  --danger: #86291e;
+  --on-danger: #fbf3e4;
+  --scrim: rgba(38, 40, 30, 0.58);
+  --shadow-sm: 0 1px 2px rgba(52, 48, 28, 0.3);
+  --shadow-md: 0 12px 20px -8px rgba(52, 50, 30, 0.55);
+  --shadow-lg: 0 30px 54px -18px rgba(46, 44, 26, 0.7), 0 4px 10px rgba(46, 44, 26, 0.22);
+  --bar-top: #a9ad9b;
+  --bar-bottom: #aeb1a0;
+  --gilt: #5b400a;
+  --cast: rgba(52, 48, 28, 0.42);
+  --paper-lit: #fbf6ea;
+  --paper: #f3ecdc;
+  --paper-far: #e6dcc6;
+  /* Manila: warmer than the desk, darker than what is ivory */
+  --stock-lit: #eadfc2;
+  --stock: #dfd2b1;
+  --stock-far: #cebe9b;
+  --desk: url("./media/desk-wide-light.webp");
+  --desk-tall: url("./media/desk-tall-light.webp");
+  --shade: radial-gradient(52% 8% at 27% 14%, rgb(255 252 238 / calc(var(--real-light, 0) * 0.42)), transparent), radial-gradient(130% 80% at 16% 0, transparent 20%, rgb(58 52 30 / calc(var(--real-light, 0) * 0.2)) 62%, rgb(48 44 26 / calc(var(--real-light, 0) * 0.36)));
+  --shade-paper: linear-gradient(158deg, transparent 26%, rgb(64 48 20 / calc(var(--real-light, 0) * 0.17)) 100%);
+  --desk-grain: var(--grain-ink);
+  --edge-stock: inset 0 0 0 0.5px rgba(74, 66, 38, 0.34), inset -1px -1px 0 rgba(74, 66, 38, 0.24);
+}
+@media (max-width: 1023px) { :root[data-look="1999"] { --stage: 216px; --nav-bar: 86px; } }
+@media (max-height: 700px) and (max-width: 1023px) { :root[data-look="1999"] { --stage: 172px; } }

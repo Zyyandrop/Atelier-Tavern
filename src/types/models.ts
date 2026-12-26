@@ -131,21 +131,51 @@ export interface LorebookEntry {
   updatedAt: number;
 }
 
-export type RegexScope = "display" | "prompt" | "both";
+/** A regex script with the field names and meaning of SillyTavern. */
+export interface StRegexScript {
+  scriptName: string;
+  /** `/pattern/flags`, or a bare pattern that replaces the first match only. */
+  findRegex: string;
+  /** `{{match}}`, `$1`, `$<name>` and macros are filled in. */
+  replaceString: string;
+  /** Removed from every inserted match. */
+  trimStrings: string[];
+  /** 1 player input, 2 replies, 3 slash commands, 5 world info, 6 reasoning. */
+  placement: number[];
+  disabled: boolean;
+  /** Changes what is shown. With neither "only", the stored message itself changes. */
+  markdownOnly: boolean;
+  /** Changes what is sent. */
+  promptOnly: boolean;
+  runOnEdit: boolean;
+  /** Macros in `findRegex`: 0 leave, 1 fill in, 2 fill in escaped. */
+  substituteRegex: number;
+  minDepth: number | null;
+  maxDepth: number | null;
+}
 
-export interface RegexScript {
+export interface RegexScript extends StRegexScript {
   id: string;
-  /** null = global; string = card-local */
+  /** Set: belongs to this card. */
   cardId: string | null;
-  name: string;
-  pattern: string;
-  flags: string;
-  replacement: string;
-  scope: RegexScope;
-  /** When true, matched HTML/text block is routed into isolated Shadow DOM status panel */
-  extractAsStatePanel?: boolean;
-  enabled: boolean;
+  /** Set: belongs to this prompt preset. Neither: global. */
+  presetId?: string | null;
   order: number;
+  /** Atelier only: the match goes to the folded status panel instead of the text. */
+  extractAsStatePanel?: boolean;
+}
+
+/** A named choice of which scripts are switched on. */
+export interface RegexPreset {
+  id: string;
+  name: string;
+  /** In the order they run */
+  enabledIds: string[];
+  /**
+   * The cards and prompt presets that were open when it was saved. Scripts of
+   * others stay as they are when it is applied. Missing: it decides for all.
+   */
+  ownerIds?: string[];
 }
 
 export interface Persona {
@@ -477,13 +507,52 @@ export interface ReadingPreferences {
   readingWidth: 34 | 38 | 46;
 }
 
+/** How much of the app is shown. It never changes data or replies. */
+export type UiMode = "simple" | "full" | "dev";
+export type UiStyle = "standard" | "premium_default" | "1999" | "2077";
+
+/** What the autopilot does once a reply is finished. */
+export type AutopilotMove = "write" | "choose" | "continue";
+
+export interface AutopilotPreferences {
+  /** write: speak for the player; choose: take one of the offered actions; continue: only tell on */
+  move: AutopilotMove;
+  /** Rounds before it stops by itself */
+  maxRounds: number;
+  /** Seconds in which the next round can be called off */
+  delaySeconds: number;
+  /** Stops when a run has cost this much, in USD. 0 = no limit */
+  maxCostUsd: number;
+}
+
+export interface Realism {
+  on: boolean;
+  light: number;
+  wear: number;
+}
+
 export interface AppSettings extends Partial<ReadingPreferences> {
   id: "singleton";
   theme: ThemeMode;
+  uiMode?: UiMode;
+  uiStyle?: UiStyle;
+  /** Offers the looks that are still being worked on. Not set: see modes/looks.ts */
+  experimentalLooks?: boolean;
+  /** The experimental look that was worn when they were switched off */
+  lastExperimentalLook?: UiStyle;
+  /** Nothing is rendered behind a look: a still picture stands there. For phones that are slow or short of charge */
+  energySaving?: boolean;
+  /** 1999 and 2077 with one restrained light, and 1999 with the traces of use, each from 0 to 1. Not set: off */
+  realism?: Realism;
+  /** The player has chosen a mode and a style */
+  welcomeDone?: boolean;
+  autopilot?: AutopilotPreferences;
   activePresetId: string;
   activePromptPresetId: string;
   activePersonaId: string;
   discoverBlurCovers: boolean;
+  /** The model that paints pictures and backgrounds */
+  imageModel?: string;
   allowEnglishThinkingGlobal: boolean;
   /** Dedicated community tag for the zero-server Workshop */
   workshopTag: string;
@@ -505,8 +574,12 @@ export interface AppSettings extends Partial<ReadingPreferences> {
   useCustomRatingDirective?: boolean;
   /** User-authored custom narrative rule snippet (used only when `useCustomRatingDirective` is true) */
   customRatingDirective?: string;
-  /** Default ON: block/skip prompt-scoped regex scripts that rewrite minor-related terms into adult terms */
-  blockMinorObfuscationRegex?: boolean;
+  /** Cards and prompt presets whose own regex scripts the player allowed */
+  allowedRegexOwners?: string[];
+  /** Cards and prompt presets the player was already asked about */
+  askedRegexOwners?: string[];
+  regexPresets?: RegexPreset[];
+  activeRegexPresetId?: string;
   /** TA native hidden-block director protocol mode: smart (default) | slim (token-saver) | raw (pure card) */
   hiddenBlockMode?: HiddenBlockMode;
   /** Auto incremental long-term archive cadence in steps (0 = manual only, default 10) */

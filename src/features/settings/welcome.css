@@ -1,0 +1,14 @@
+.welcome { display: flex; flex-direction: column; height: 100%; padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); overflow-y: auto; background: var(--bg); }
+.welcome-view { display: contents; }
+.welcome-page { width: 100%; max-width: 940px; margin: auto; padding: 36px 24px 28px; }
+.welcome-head { display: grid; gap: 8px; margin-bottom: 30px; }
+.welcome-head img { margin-bottom: 8px; border-radius: 13px; }
+.welcome-title { font: var(--title-weight) 30px/1.3 var(--font-title); }
+.welcome-lead { max-width: 34em; font-size: 15px; line-height: 1.7; color: var(--text-2); }
+.welcome-choices { display: grid; gap: 28px; }
+.welcome-foot {
+  position: sticky; z-index: 1; bottom: 0; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 12px max(24px, calc((100% - 892px) / 2)) calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--border); background: var(--bg);
+}
+.welcome-foot .btn { flex: none; min-width: 132px; }
+@media (min-width: 820px) { .welcome-choices { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 56px; } }

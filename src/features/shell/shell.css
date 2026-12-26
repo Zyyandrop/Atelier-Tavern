@@ -1,0 +1,138 @@
+/*
+ * .shell   the whole window
+ *   .nav     rail or bar with the four sections
+ *   .stage   the scene of a look, over the head of the list. As high as --stage
+ *   .side    the list of a section
+ *   .main    its page
+ *   .bench   the workbench beside the chat
+ *
+ * What scrolls under the scene has the class .stage-scroll.
+ */
+:root { --stage: 0px; --nav-bar: 58px; }
+
+.shell {
+  position: relative;
+  height: 100%;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+  overflow: hidden;
+  background: var(--bg);
+}
+.side, .main, .bench { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.main { container: main / inline-size; }
+.side { container: side / inline-size; }
+.bench { container: bench / inline-size; background: var(--surface); }
+
+.stage {
+  position: absolute;
+  z-index: 1;
+  overflow: hidden;
+  height: var(--stage);
+  pointer-events: none;
+  transform: translateY(calc(-1 * clamp(0px, var(--scrolled, 0px), var(--stage))));
+}
+.stage-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-top: var(--stage); }
+
+/* Wide */
+.shell.is-wide {
+  display: grid;
+  grid-template: minmax(0, 1fr) / var(--rail) auto minmax(0, 1fr) auto;
+}
+.is-wide > .side { grid-column: 2; width: var(--list); border-right: 1px solid var(--border); }
+.is-wide > .stage { left: calc(var(--rail) + env(safe-area-inset-left)); width: calc(var(--list) - 1px); }
+.is-wide > .main { grid-column: 3; }
+.is-wide > .main .stage-scroll { padding-top: 0; }
+.is-wide > .bench { grid-column: 4; width: var(--bench); border-left: 1px solid var(--border); }
+/* Not enough room for all three: the list makes way */
+@media (max-width: 1359px) {
+  .is-wide[data-bench] > .side, .is-wide[data-bench] > .stage { display: none; }
+}
+@media (max-width: 1100px) { .is-wide > .bench { width: 360px; } }
+
+/* Narrow */
+.shell.is-narrow { display: flex; flex-direction: column; }
+.is-narrow > .side, .is-narrow > .main, .is-narrow > .bench { flex: 1; }
+.is-narrow > .stage { inset: env(safe-area-inset-top) 0 auto; }
+.is-narrow > .nav { order: 2; }
+
+/* Navigation */
+.nav { position: relative; z-index: 2; background: var(--surface); }
+.nav-items { position: relative; display: flex; }
+.nav-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  flex: 1;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.3;
+  transition: color var(--fast);
+}
+.nav-item:focus-visible { outline-offset: -4px; }
+.nav-item[aria-current] { color: var(--accent); font-weight: 600; }
+.nav-item svg { transition: transform var(--fast); }
+.nav-item:active svg { transform: scale(0.9); }
+.nav-mark { position: absolute; background: var(--accent-soft); border-radius: var(--radius-pill); transition: translate var(--slow) var(--spring); }
+
+.is-narrow .nav { padding-bottom: env(safe-area-inset-bottom); border-top: 1px solid var(--border); }
+.is-narrow .nav-brand, .is-narrow .nav-tools { display: none; }
+.is-narrow .nav-item { min-height: var(--nav-bar); }
+.is-narrow .nav-mark { top: 6px; left: calc(12.5% - 28px); width: 56px; height: 27px; translate: calc(var(--at) * (100vw - env(safe-area-inset-left) - env(safe-area-inset-right)) / 4) 0; }
+
+.is-wide .nav { grid-column: 1; display: flex; flex-direction: column; align-items: center; padding: 16px 0 14px; border-right: 1px solid var(--border); }
+.nav-brand { width: 36px; height: 36px; border-radius: 9px; margin-bottom: 20px; }
+.is-wide .nav-items { flex-direction: column; width: 100%; }
+.is-wide .nav-item { flex: none; height: 62px; }
+.is-wide .nav-mark { left: 10px; right: 10px; top: 4px; height: 54px; border-radius: var(--radius); translate: 0 calc(var(--at) * 62px); }
+.nav-tools { display: grid; gap: 4px; margin-top: auto; }
+@media (max-height: 520px) { .is-wide .nav-tools > :not(:last-child) { display: none; } }
+
+/* A page of a section: a head that stays, content of a readable width */
+.page { width: 100%; max-width: 760px; margin: 0 auto; padding: 0 var(--gutter) 56px; }
+.page-wide { max-width: 1240px; }
+.page-bar {
+  position: sticky;
+  z-index: 3;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 60px;
+  padding: 8px var(--gutter);
+  background: var(--bg);
+}
+.side-pad { padding: 0 14px 20px; }
+
+/* Start */
+.boot { display: grid; place-content: center; justify-items: center; gap: 14px; height: 100%; padding: 24px; text-align: center; color: var(--muted); }
+.boot img { width: 64px; height: 64px; border-radius: 16px; }
+
+/* Movements. A look may draw its own for the same names. */
+.stage { view-transition-name: stage; }
+.nav { view-transition-name: nav; }
+.side { view-transition-name: side; }
+.main { view-transition-name: main; }
+.bench { view-transition-name: bench; }
+::view-transition { pointer-events: none; }
+::view-transition-group(*) { animation-duration: var(--move); animation-timing-function: var(--ease-out); }
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+::view-transition-old(root) { display: none; }
+/* These live on: only the new one is shown */
+::view-transition-old(stage), ::view-transition-old(nav) { display: none; }
+::view-transition-new(stage), ::view-transition-new(nav) { animation: none; }
+::view-transition-old(side), ::view-transition-new(side),
+::view-transition-old(main), ::view-transition-new(main),
+::view-transition-old(bench), ::view-transition-new(bench) { height: 100%; width: auto; mix-blend-mode: normal; }
+
+::view-transition-old(side), ::view-transition-old(main), ::view-transition-old(bench) { animation: vt-out var(--fast) var(--ease-in) both; }
+::view-transition-new(side), ::view-transition-new(main), ::view-transition-new(bench) { animation: vt-in var(--slow) var(--ease-out) both; }
+:root[data-way="back"] { --vt-from: -18px; }
+:root[data-way="on"] { --vt-from: 18px; }
+@keyframes vt-out { to { opacity: 0; } }
+@keyframes vt-in { from { opacity: 0; translate: var(--vt-from, 0) 0; } }
+
+/* Light and look change as one picture */
+:root[data-move="look"]::view-transition-old(root) { display: block; animation: vt-out var(--slow) both; z-index: 1; }
+:root[data-move="look"] :is(.stage, .nav, .side, .main, .bench) { view-transition-name: none; }

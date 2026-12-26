@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import http from "node:http";
-import { app, BrowserWindow, Menu, net, shell } from "electron";
+import { app, BrowserWindow, Menu, nativeTheme, net, shell } from "electron";
 import { serve } from "@hono/node-server";
 import { createAtelierApp } from "../server/app";
 
@@ -130,9 +130,30 @@ async function startEmbeddedServer(): Promise<number> {
   throw lastErr || new Error("Unable to bind local Atelier Tavern server port");
 }
 
+/** The colour of the page's upper edge at the last visit, so that the window opens in it. */
+const colorFile = () => path.join(app.getPath("userData"), "window-color.txt");
+
+function readWindowColor(): string {
+  try {
+    const color = fs.readFileSync(colorFile(), "utf8").trim();
+    return /^#[0-9a-f]{6}$/i.test(color) ? color : "#F4F1EA";
+  } catch {
+    return "#F4F1EA";
+  }
+}
+
+/** A light or a dark title bar, whichever goes with the page. */
+function applyWindowColor(color: string): void {
+  const [r, g, b] = [1, 3, 5].map((at) => parseInt(color.slice(at, at + 2), 16));
+  nativeTheme.themeSource = 0.299 * r + 0.587 * g + 0.114 * b < 128 ? "dark" : "light";
+  mainWindow?.setBackgroundColor(color);
+}
+
 async function createMainWindow(port: number): Promise<void> {
   const origin = `http://127.0.0.1:${port}`;
   const iconPath = resolveIconPath();
+  const windowColor = readWindowColor();
+  applyWindowColor(windowColor);
 
   const win = new BrowserWindow({
     width: 1280,
@@ -140,7 +161,7 @@ async function createMainWindow(port: number): Promise<void> {
     minWidth: 420,
     minHeight: 640,
     title: "Atelier Tavern",
-    backgroundColor: "#F4F1EA",
+    backgroundColor: windowColor,
     autoHideMenuBar: true,
     show: false,
     icon: iconPath,
@@ -154,6 +175,13 @@ async function createMainWindow(port: number): Promise<void> {
 
   mainWindow = win;
   Menu.setApplicationMenu(null);
+
+  // The page puts the colour of its look into <meta name="theme-color">.
+  win.webContents.on("did-change-theme-color", (_event, color) => {
+    if (!color || !/^#[0-9a-f]{6}$/i.test(color)) return;
+    applyWindowColor(color);
+    fs.writeFile(colorFile(), color, () => {});
+  });
 
   // Route all external links (Chub.ai, WyvernChat, AI Studio, OpenRouter, GitHub) to system browser
   win.webContents.setWindowOpenHandler(({ url }) => {

@@ -1,0 +1,167 @@
+/*
+ * The room: panes of smoked glass before the city, one for each reply. What the player says is a
+ * plate of metal, held from the right. Below them the console.
+ */
+:root[data-look="2077"] .room { background: none; }
+:root[data-look="2077"] .room-body { z-index: 0; }
+
+/* Head: the portrait is let into the beam, and the name is a sign on it */
+:root[data-look="2077"] .room-head { min-height: 62px; border: 0; }
+:root[data-look="2077"] .room-face, :root[data-look="2077"] .room-face img { width: 60px; height: 62px; }
+:root[data-look="2077"] .room-face { align-self: flex-start; margin: 0 6px 0 0; border-radius: 0 0 16px 0; box-shadow: 1px 0 0 var(--n-rim), -1px 0 0 var(--n-lip); }
+:root[data-look="2077"] .room-title h1 { font-size: 26px; font-weight: 900; line-height: 1.1; letter-spacing: -0.03em; }
+:root[data-look="2077"] .room-title p { margin-top: 1px; font-size: 13px; color: var(--text-2); }
+
+/* Replies */
+:root[data-look="2077"] .thread-inner { padding-top: 34px; }
+:root[data-look="2077"] .turn-reply { margin-inline: calc(-1 * var(--gutter)); padding: 14px var(--gutter) 2px; border-radius: 0 0 var(--n-cut-l) 0; }
+:root[data-look="2077"] .turn + .turn { margin-top: 18px; }
+:root[data-look="2077"] .turn.is-following { margin-top: 3px; }
+:root[data-look="2077"] .turn-dock { padding-bottom: 6px; }
+/* The newest has light on its edge. It falls off downwards. */
+:root[data-look="2077"] .turn-reply.is-last::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: linear-gradient(180deg, var(--accent), var(--accent-border) 45%, transparent);
+}
+:root[data-look="2077"] .turn-reply.is-last::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: min(62%, 420px);
+  height: 2px;
+  background: linear-gradient(90deg, var(--accent), transparent);
+}
+/* The speaker is a tag, wired to the portrait */
+:root[data-look="2077"] .turn-name { gap: 12px; margin-bottom: 12px; }
+:root[data-look="2077"] .turn-reply .turn-who { gap: 0; min-height: 40px; }
+:root[data-look="2077"] .turn-reply .turn-who .avatar { --size: 40px; }
+:root[data-look="2077"] .turn-reply .turn-who > span:last-child {
+  position: relative;
+  margin-left: 26px;
+  padding: 3px 14px 4px 11px;
+  overflow: visible;
+  border-radius: 0 0 var(--n-cut) 0;
+  background: var(--accent);
+  color: var(--on-accent);
+  font: 800 15px/1.4 var(--font-title);
+}
+:root[data-look="2077"] .turn-reply .turn-who > span:last-child::before { content: ""; position: absolute; right: 100%; top: calc(50% - 1px); width: 26px; height: 2px; background: linear-gradient(90deg, var(--accent-border), var(--accent)); }
+/* On a wide window too the portrait stays on the pane, where its wire begins */
+@container main (min-width: 860px) {
+  :root[data-look="2077"] .turn-reply > .turn-name .turn-who .avatar { position: relative; left: 0; --size: 40px; }
+}
+:root[data-look="2077"] .prose { line-height: 1.86; }
+:root[data-look="2077"] .prose strong { font-weight: 750; }
+:root[data-look="2077"] .prose :is(em, i) { color: var(--text-2); }
+:root[data-look="2077"] .prose h4 { font-size: 1.35em; }
+:root[data-look="2077"] .prose blockquote { border-left: 3px solid var(--accent-border); }
+:root[data-look="2077"] .prose hr { height: 1px; border: 0; background: linear-gradient(90deg, var(--accent-border), transparent 60%); }
+
+/* The player: a plate that comes from the right */
+:root[data-look="2077"] .turn-player { padding-left: clamp(40px, 16%, 120px); }
+/* The name is a tag of metal on the upper edge of the plate; the key for more is inside of it */
+:root[data-look="2077"] .turn-player { position: relative; }
+:root[data-look="2077"] .turn-player .turn-name { position: relative; z-index: 1; justify-content: flex-end; min-height: 26px; margin-bottom: -11px; padding-right: 8px; }
+:root[data-look="2077"] .turn-player.is-following .turn-name { margin-bottom: -26px; }
+:root[data-look="2077"] .turn-player .turn-who { min-height: 26px; padding: 0 13px 0 12px; border-radius: 0 0 0 var(--n-cut-s); background: var(--n-key); box-shadow: var(--n-bevel), 0 3px 0 var(--n-lip); font-size: 13px; font-weight: 700; color: var(--text); }
+/* The number of the message, for developers: a tag of its own, before the name */
+:root[data-look="2077"] .turn-player .turn-mark { order: -1; margin-right: -6px; padding: 2px 9px 3px; background: var(--n-glass); font-size: 13px; color: var(--text-2); }
+:root[data-look="2077"] .turn-player .turn-more { position: absolute; top: 28px; right: calc(-1 * var(--gutter) + 9px); width: 40px; height: 40px; margin: 0; color: var(--text-2); }
+:root[data-look="2077"] .turn-player .turn-body { padding: 0; border: 0; }
+:root[data-look="2077"] .turn-player .prose {
+  margin-right: calc(-1 * var(--gutter));
+  min-height: 66px;
+  padding: 21px calc(var(--gutter) + 34px) 15px 20px;
+  border-radius: 0 0 0 var(--n-cut-l);
+  background: linear-gradient(var(--primary), var(--primary)) 100% 0 / 7px 100% no-repeat, var(--n-frame);
+  color: var(--text);
+}
+:root[data-look="2077"] .turn-player .turn-dock { justify-content: flex-end; }
+
+/* A dial of answers. The one under the finger comes forward and turns into a sign. */
+:root[data-look="2077"] .offers { gap: 13px; margin: 24px 0 12px; border: 0; }
+:root[data-look="2077"] .offer { --n-step: 14px; position: relative; min-height: 62px; border-radius: 0 0 var(--n-cut) 0; transition: translate 160ms var(--spring), box-shadow var(--fast); }
+:root[data-look="2077"] .offer:nth-child(2) { margin-left: var(--n-step); }
+:root[data-look="2077"] .offer:nth-child(3) { margin-left: calc(2 * var(--n-step)); }
+:root[data-look="2077"] .offer:nth-child(4) { margin-left: calc(3 * var(--n-step)); }
+:root[data-look="2077"] .offer:nth-child(n + 5) { margin-left: calc(4 * var(--n-step)); }
+:root[data-look="2077"] .offer-send { align-items: stretch; gap: 0; min-height: 62px; padding: 0; font-weight: 600; font-size: 16px; line-height: 1.5; }
+/* The numbers are a stair of yellow: what to do now. The one that is tapped flies on as it is. */
+:root[data-look="2077"] .offer-mark { display: grid; place-content: center; flex: none; width: 54px; margin-right: 16px; background: var(--n-sign); box-shadow: inset 0 1px 0 var(--n-sign-rim), inset -1px 0 0 rgba(0, 0, 0, 0.5), 0 4px 0 var(--n-sign-lip); font: 700 44px/1 var(--font-figure); color: var(--on-primary); }
+/* On a wide window the open chat in the list is the yellow sign: the stair is dark metal there, with yellow figures */
+:root[data-look="2077"] .is-wide .offer:not(:hover, :active, :has(:focus-visible)) .offer-mark { background: linear-gradient(180deg, #2a3338, #151b1f); box-shadow: inset 0 1px 0 rgba(226, 244, 248, 0.36), 0 4px 0 var(--n-sign-lip); color: #fbe122; }
+:root[data-look="2077"] .offer-send > :last-child { align-self: center; padding: 9px 0; }
+:root[data-look="2077"] .offer:active, :root[data-look="2077"] .offer:has(:focus-visible) { translate: -10px 0; background: var(--n-sign); box-shadow: inset 0 1px 0 var(--n-sign-rim), 0 4px 0 var(--n-sign-lip), 0 16px 18px -6px var(--n-cast); }
+:root[data-look="2077"] .offer:active :is(*, .offer-mark), :root[data-look="2077"] .offer:has(:focus-visible) :is(*, .offer-mark) { color: var(--on-primary); }
+@media (hover: hover) {
+  :root[data-look="2077"] .offer:hover { translate: -10px 0; background: var(--n-sign); box-shadow: inset 0 1px 0 var(--n-sign-rim), 0 4px 0 var(--n-sign-lip), 0 16px 18px -6px var(--n-cast); }
+  :root[data-look="2077"] .offer:hover :is(*, .offer-mark) { color: var(--on-primary); }
+  :root[data-look="2077"] .offer .icon-btn:hover:not(:disabled) { background: rgba(0, 0, 0, 0.12); }
+}
+
+/* What went wrong: a plate with a red strip on its upper edge */
+:root[data-look="2077"] .trouble { border: 0; border-radius: 0 0 var(--n-cut-l) 0; padding: 18px 16px 16px; background: linear-gradient(var(--danger), var(--danger)) 0 0 / 100% 4px no-repeat, var(--n-metal); box-shadow: var(--n-bevel), 0 4px 0 var(--n-lip), 0 14px 20px -8px var(--n-cast); }
+:root[data-look="2077"] .trouble-head h3 { font-size: 21px; font-weight: 850; }
+
+/* No chat is open: words need a pane, the city is no ground for them */
+:root[data-look="2077"] .room-none-inner { min-height: 0; margin-top: clamp(24px, 14vh, 150px); padding: 34px 28px 30px; border-radius: 0 0 var(--n-cut-l) 0; background: var(--n-sheen), var(--n-glass); box-shadow: var(--n-edge), 0 20px 34px -18px var(--n-cast); }
+:root[data-look="2077"] .room-none h1 { font-size: 44px; font-weight: 900; line-height: 1.1; letter-spacing: -0.03em; }
+
+/* The console */
+:root[data-look="2077"] .composer { border: 0; box-shadow: var(--n-bevel), 0 -1px 0 var(--n-lip), 0 -16px 24px -10px var(--n-cast); }
+:root[data-look="2077"] .composer-box { border-radius: 0 0 var(--n-cut-l) 0; }
+:root[data-look="2077"] .composer-box:focus-within { box-shadow: var(--n-dent), inset 0 2px 0 var(--accent); }
+:root[data-look="2077"] .composer .composer-text.input { background: none; box-shadow: none; }
+:root[data-look="2077"] .composer-row { padding: 2px 8px 12px; }
+:root[data-look="2077"] .tool { border-radius: var(--n-cut-s) 0; font-weight: 600; }
+:root[data-look="2077"] .composer-send {
+  width: 72px;
+  height: 46px;
+  border-radius: var(--n-cut) 0;
+  background: var(--n-sign);
+  box-shadow: inset 0 1px 0 var(--n-sign-rim), 0 5px 0 var(--n-sign-lip), 0 12px 14px -4px var(--n-cast);
+  color: var(--on-primary);
+  transition: translate var(--fast) var(--ease-out), box-shadow var(--fast) var(--ease-out);
+}
+:root[data-look="2077"] .composer-send svg { width: 26px; height: 26px; stroke-width: 2.6; }
+:root[data-look="2077"] .composer-send:active:not(:disabled) { transform: none; translate: 0 4px; box-shadow: inset 0 1px 0 var(--n-sign-rim), 0 1px 0 var(--n-sign-lip); }
+/* Nothing to send: metal, with yellow only in the arrow and on the lip. It turns yellow with the first word. */
+:root[data-look="2077"] .composer-send:disabled { background: var(--n-key); color: #fbe122; box-shadow: var(--n-bevel), 0 5px 0 #c9ae06, 0 12px 14px -4px var(--n-cast); opacity: 1; }
+/* By day the console is dark: a pale key with a dark arrow, and yellow only on its lip */
+:root[data-look="2077"][data-theme="light"] .composer-send:disabled { color: #0c1215; }
+:root[data-look="2077"] .composer-send.is-stop { background: var(--n-key); color: var(--danger); box-shadow: var(--n-bevel), 0 5px 0 var(--n-lip); }
+:root[data-look="2077"] .composer-send:focus-visible { outline-offset: 3px; }
+:root[data-look="2077"] .composer-auto { font-weight: 600; }
+:root[data-look="2077"] .composer-auto .switch { width: 50px; height: 28px; }
+:root[data-look="2077"] .composer-auto .switch::before { width: 22px; }
+:root[data-look="2077"] .composer-auto .switch:checked::before { translate: 22px 0; }
+:root[data-look="2077"] .autopilot { padding: 10px 12px 13px 14px; border-radius: 0 0 var(--n-cut) 0; }
+:root[data-look="2077"] .autopilot-time { height: 4px; }
+/* The seconds are the instrument, and the sentence they belong to stands around them */
+:root[data-look="2077"] .autopilot-text p:has(> .autopilot-number) { display: flex; align-items: center; gap: 8px; }
+:root[data-look="2077"] .autopilot-number { flex: none; min-width: 0.7em; font: 700 44px/1 var(--font-figure); font-variant-numeric: tabular-nums; text-align: center; color: var(--accent); }
+:root[data-look="2077"] .thinking { color: var(--text-2); }
+:root[data-look="2077"] .thinking-mark i { width: 7px; height: 14px; border-radius: 0; }
+:root[data-look="2077"] .to-end { border-radius: var(--n-cut) 0; }
+@media (max-width: 359px) {
+  :root[data-look="2077"] .composer-row { padding: 2px 6px 11px 4px; gap: 0; }
+  :root[data-look="2077"] .composer-send { width: 54px; }
+  :root[data-look="2077"] .composer-row .tool { padding-inline: 6px; }
+}
+/* The key to the end sits on the upper edge of the console. The text goes under before it gets there. */
+:root[data-look="2077"] .room-body:has(.to-end) { z-index: 2; }
+:root[data-look="2077"] .room:has(.to-end) .composer { z-index: 1; }
+:root[data-look="2077"] .room .to-end { left: auto; right: 22px; bottom: -22px; width: 54px; height: 38px; min-height: 0; padding: 0; translate: none; animation: n-on 1ms both; }
+:root[data-look="2077"] .room .to-end .btn-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+:root[data-look="2077"] .room .to-end:active { translate: 0 3px; }
+:root[data-look="2077"] .is-narrow .room-body:has(.to-end)::after { content: ""; position: absolute; z-index: 1; inset: auto 0 0; height: 30px; background: linear-gradient(0deg, var(--n-fade) 40%, transparent); pointer-events: none; }
+
+/* What is small to look at is still 40px and more under a finger */
+:root[data-look="2077"] :is(.offer-take, .room-back, .turn-reply .turn-more, .turn-reply .turn-who) { position: relative; }
+:root[data-look="2077"] :is(.offer-take, .turn-more, .room-back, .room .to-end, .turn-reply .turn-who)::after { content: ""; position: absolute; inset: -5px; }

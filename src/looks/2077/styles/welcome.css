@@ -1,0 +1,43 @@
+/* The first page: the city, the first thing on its projector, and the greeting on the yellow sign */
+:root[data-look="2077"] .welcome { --gutter: 20px; position: relative; isolation: isolate; background: var(--bg); overflow: hidden; }
+:root[data-look="2077"] .welcome .backdrop { z-index: -1; }
+:root[data-look="2077"] .welcome-page { position: relative; z-index: 1; flex: 1; min-height: 0; max-width: none; margin: 0; padding: 0 0 34px; overflow-y: auto; overscroll-behavior: contain; }
+:root[data-look="2077"] .welcome .stage { position: absolute; z-index: 0; top: 0; left: 0; width: 100%; max-width: 480px; }
+:root[data-look="2077"] .welcome-head { margin: 0 0 26px; padding-top: 176px; gap: 0; }
+:root[data-look="2077"] .welcome-head img { position: absolute; top: 18px; right: 18px; width: 44px; height: 44px; margin: 0; border-radius: 0 0 12px 0; box-shadow: 0 3px 0 var(--n-lip); }
+:root[data-look="2077"] .welcome-title {
+  width: calc(100% - 16px);
+  height: 78px;
+  padding: 0 16px 0 var(--gutter);
+  overflow: clip;
+  border-radius: 0 0 var(--n-cut-l) 0;
+  background: var(--n-sign);
+  box-shadow: inset 0 1px 0 var(--n-sign-rim), inset 1px 0 0 rgba(255, 251, 208, 0.7), 0 5px 0 var(--n-sign-lip), 0 18px 24px -8px var(--n-cast);
+  color: var(--on-primary);
+  font-size: clamp(44px, 15.2vw, 60px);
+  font-weight: 900;
+  line-height: 84px;
+  letter-spacing: -0.05em;
+  white-space: nowrap;
+  -webkit-text-stroke: 1px currentColor;
+}
+:root[data-look="2077"][lang="en"] .welcome-title { font-size: clamp(22px, 7.4vw, 34px); letter-spacing: -0.02em; -webkit-text-stroke: 0; }
+:root[data-look="2077"] .welcome-lead { max-width: none; margin-top: 5px; padding: 18px var(--gutter) 0; font-size: 16px; color: var(--text); }
+:root[data-look="2077"] :is(.welcome-lead, .welcome-choices) { background: var(--n-glass); }
+:root[data-look="2077"] .welcome-choices { padding: 22px var(--gutter) 34px; border-radius: 0 0 var(--n-cut-l) 0; box-shadow: 0 20px 34px -18px var(--n-cast); }
+:root[data-look="2077"] .welcome-head { margin-bottom: 0; }
+:root[data-look="2077"] .welcome .section-title { font-size: 23px; }
+/* The sign is the yellow thing: lever and key are of metal, the key with yellow words */
+:root[data-look="2077"] .welcome .mode-lever .choices::after { background: radial-gradient(60% 130% at 0 50%, var(--accent-border), transparent), var(--n-metal); box-shadow: var(--n-bevel), inset 4px 0 0 var(--accent), 0 5px 0 var(--n-lip), 0 18px 20px -8px var(--n-cast); }
+:root[data-look="2077"] .welcome .mode-lever .choice:has(:checked) .choice-label { color: var(--text); }
+:root[data-look="2077"] .welcome .mode-lever .choice:has(:checked) .field-help { color: var(--text-2); }
+:root[data-look="2077"] .welcome-foot { position: relative; z-index: 2; width: 100%; max-width: none; border: 0; padding: 14px var(--gutter) calc(18px + env(safe-area-inset-bottom)); background: var(--n-frame); box-shadow: var(--n-bevel), 0 -1px 0 var(--n-lip), 0 -16px 24px -10px var(--n-cast); }
+:root[data-look="2077"] .welcome-foot .field-help { color: var(--text-2); }
+:root[data-look="2077"] .welcome-foot .btn { min-width: 148px; min-height: 56px; background: #1c2226; box-shadow: var(--n-bevel), 0 5px 0 var(--n-sign-lip), 0 14px 18px -6px var(--n-cast); color: #fbe122; font-size: 22px; font-weight: 900; }
+@media (min-width: 820px) {
+  :root[data-look="2077"] .welcome { --gutter: 48px; }
+  :root[data-look="2077"] .welcome-title { max-width: 720px; height: 104px; font-size: 92px; line-height: 112px; }
+  :root[data-look="2077"][lang="en"] .welcome-title { font-size: 52px; }
+  :root[data-look="2077"] .welcome-lead { max-width: 960px; }
+  :root[data-look="2077"] .welcome-choices { max-width: 960px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}

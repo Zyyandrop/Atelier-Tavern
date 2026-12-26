@@ -1,0 +1,95 @@
+/*
+ * What one fills in is a printed form: card stock, lying on the desk or in a drawer. What has been
+ * spent, sent or stored is a slip from the till: ivory, typed, torn off at its foot.
+ */
+:root[data-look="1999"] {
+  & .sheet-body { background: var(--shade), var(--worn-desk-tall, linear-gradient(transparent, transparent)) 50% 0 / cover no-repeat, var(--desk-tall) 50% 0 / cover no-repeat, var(--bg); }
+  & .bench-body { background: linear-gradient(var(--cast), transparent 16px), var(--shade), var(--worn-desk-tall, linear-gradient(transparent, transparent)) 50% 0 / cover no-repeat, var(--desk-tall) 50% 0 / cover no-repeat, var(--bg); }
+
+  & :is(
+    .settings-page .section:not(:has(.mode-tickets, .steps, .spent, .contents)), .reading > .settings-fields,
+    .bench-folds, .bench-settings, .bench .section > .choices, .bench .section:has(> .list .bench-go) > .list
+  ) { padding: 18px 16px 20px; background: var(--sheet-of-stock); box-shadow: var(--fall-2), var(--edge-stock); }
+  & :is(.bench-folds, .bench-settings, .bench .section > .choices, .bench .section:has(> .list .bench-go) > .list) { padding-block: 4px; }
+  & .settings-page { --section-gap: 22px; }
+  & .settings-page .section { margin-inline: -4px; }
+  & .settings-page .section:has(.mode-tickets) { margin-inline: 0; }
+  & .settings-page .section:has(.mode-tickets) + .section { margin-top: 34px; }
+
+  /* The form of a panel. It is as long as the panel, and what is written on it runs under its head */
+  & .sheet:not(.sheet-question, .sheet-menu, .card-sheet, .discover-sheet) .sheet-content {
+    margin: 14px 12px;
+    padding: 20px 16px 22px;
+    background: var(--sheet-of-stock);
+    box-shadow: var(--fall-2), var(--edge-stock);
+  }
+  & .sheet:not(.sheet-question) .sheet-content:has(+ .sheet-foot) { margin-bottom: 4px; }
+  & .sheet:not(.sheet-question) .sheet-foot { background: none; padding-top: 10px; }
+
+  /* What a card of the workshop tells is typed on a sheet that lies below its photograph */
+  & .discover-card-text { padding: 22px 18px 24px; background: var(--sheet-of-stock); box-shadow: var(--fall-2), var(--edge-stock); }
+
+  /* While a picture is painted the card lies on its face, and is turned over when it is dry */
+  & .paint-paper { border-radius: 0; box-shadow: var(--fall-2), var(--edge); }
+  & .paint-paper.is-painting::after { background: var(--card-back); opacity: 0.94; animation: none; }
+  & .paint-clock { background: var(--on-paper-lit); color: var(--ink-2); box-shadow: var(--fall-1), var(--edge); border-radius: 0; }
+  & .paint-clock .figure { font: 400 34px/1.1 var(--font-poster); color: var(--ink); }
+
+  /* The slip. Its foot is torn, so its shadow comes from a filter on the whole */
+  & :is(.ctx-sum, .ctx-parts, .section:has(> .spent), .section:has(> .contents), .cost-total, .cost-total + .facts) { position: relative; isolation: isolate; padding-inline: 20px; }
+  & :is(.ctx-sum, .ctx-parts, .section:has(> .spent), .section:has(> .contents), .cost-total, .cost-total + .facts)::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background: var(--grain-ink), linear-gradient(90deg, rgba(104, 72, 34, 0.13), transparent 7% 93%, rgba(104, 72, 34, 0.17)), var(--on-paper-lit);
+  }
+  & :is(.ctx-parts, .section:has(> .spent), .section:has(> .contents), .cost-total + .facts) { padding-bottom: 30px; filter: drop-shadow(2px 5px 6px var(--cast)); }
+  & :is(.ctx-parts, .section:has(> .spent), .section:has(> .contents), .cost-total + .facts)::before {
+    -webkit-mask: linear-gradient(#000, #000) 0 0 / 100% calc(100% - 11px) no-repeat, var(--torn) 0 100% / 420px 12px repeat-x;
+    mask: linear-gradient(#000, #000) 0 0 / 100% calc(100% - 11px) no-repeat, var(--torn) 0 100% / 420px 12px repeat-x;
+  }
+  & :is(.ctx-sum, .cost-total)::after, & .section:is(:has(> .spent), :has(> .contents))::after {
+    content: "MANIFEST";
+    order: -1;
+    justify-self: center;
+    padding: 0 0 10px 0.42em;
+    font: 13px/1.2 var(--font-poster);
+    letter-spacing: 0.42em;
+    color: var(--ink-rust);
+  }
+  & .cost-total::after, & .section:has(> .spent)::after { content: "STATEMENT"; }
+  & .section:has(> .contents)::after { content: "INVENTORY"; }
+
+  & .ctx-sum, & .cost-total { z-index: 1; display: grid; justify-items: center; gap: 4px; margin: 0; padding-block: 18px 16px; text-align: center; text-wrap: balance; }
+  /* One strip: the bill goes on under its total */
+  & .ctx-sum + .ctx-parts { margin-top: calc(-1 * var(--section-gap)); }
+  & .cost-total + .facts { margin-top: 0; }
+  & :is(.ctx-sum, .cost-total)::before { bottom: -6px; }
+  & .ctx-total { font: 700 14px/1.4 var(--font-typed); color: var(--ink-2); }
+  & .ctx-total strong, & .cost-total strong { font: 400 58px/1.05 var(--font-poster); letter-spacing: -0.01em; color: var(--ink); }
+  & .ctx-bar { display: none; }
+  & .ctx-head { min-height: 40px; padding: 5px 0; }
+  & .ctx-part .row-title { flex: 0 1 auto; font-size: 14.5px; font-weight: 600; }
+  /* The leaders of a bill: from the word to its figure */
+  & .ctx-part .row-line, & .cost-total + .facts > div { display: flex; align-items: baseline; }
+  & .ctx-part .row-line::after, & .cost-total + .facts > div::after { content: ""; order: 1; flex: 1; min-width: 20px; height: 3px; margin: 0 8px; background: var(--dots); color: var(--ink-3); }
+  & .ctx-part .row-meta, & .cost-total + .facts dd { order: 2; font: 700 14px/1.5 var(--font-typed); word-spacing: -0.3em; color: var(--ink); }
+  & .cost-total + .facts > div { gap: 0; padding: 5px 0; font-size: 14.5px; }
+  & .cost-total + .facts > div + div { border-top: 0; }
+  & .cost-total + .facts dt { color: var(--ink-2); }
+  & .ctx-cut { font-style: italic; }
+  & .ctx-cut:lang(zh) { font-style: normal; }
+
+  & .section:is(:has(> .spent), :has(> .contents)) { padding-block: 18px 34px; }
+  & .section:is(:has(> .spent), :has(> .contents)) > .section-head { order: 0; }
+  & .spent { gap: 6px 40px; }
+  & .spent dt { color: var(--ink-3); }
+  & .spent dd { font: 400 54px/1.05 var(--font-poster); letter-spacing: -0.01em; }
+  & .contents td, & .contents tfoot * { font: 700 14.5px/1.5 var(--font-typed); }
+  & .contents tbody tr + tr > * { border-top: 1px dotted var(--border-strong); }
+
+  /* What one reads is shown as it will be read: a page */
+  & .reading-sample { padding: 24px 22px 26px; border: 0; border-radius: 0; background: var(--sheet-of-paper); box-shadow: var(--fall-3), var(--edge); rotate: -0.4deg; }
+  & .reading > .settings-fields { margin-inline: -4px; }
+}

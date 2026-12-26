@@ -1,0 +1,120 @@
+/* The workshop: a wall of posters, and the index of a card box to choose by. */
+:root[data-look="1999"] {
+  & .discover-page { position: relative; }
+  /* As large as a wall, and nearly gone */
+
+  /* The slip one asks with. On a wide desk it stays at hand while the wall goes by */
+  & .discover-bar { background: none; padding-block: 10px; }
+  & .discover-search { background: var(--sheet-of-stock); box-shadow: var(--fall-2), inset 0 0 0 1px var(--border); }
+  & .discover-search .input { min-height: 46px; padding-left: 46px; background: linear-gradient(var(--gilt), var(--gilt)) 0 100% / 0 2px no-repeat; }
+  & .discover-search .input:focus { background-size: 100% 2px; }
+  & .discover-search-go { left: 5px; height: 46px; color: var(--gilt); }
+  & .discover-search-clear { height: 46px; }
+  & .discover-filter-button { width: 46px; height: 46px; margin-right: 0; background: var(--sheet-of-stock); box-shadow: var(--fall-2), inset 0 0 0 1px var(--border); }
+  & .is-wide .discover-bar { padding-top: 16px; }
+  & .discover-bar .discover-line { padding: 0 6px 0 14px; background: var(--sheet-of-stock); box-shadow: var(--fall-2), inset 0 0 0 1px var(--border); margin: 0; }
+  & .discover-line { min-height: 46px; }
+  & .discover-count { font: italic 15px var(--font-ui); color: var(--text-2); }
+  & .discover-count:lang(zh) { font-style: normal; font-size: 14px; }
+
+  /* Index tabs */
+  & .discover-page .tabs { gap: 3px; padding-top: 8px; padding-inline: var(--gutter); background: linear-gradient(var(--border-strong), var(--border-strong)) 0 100% / 100% 1px no-repeat; }
+  & .discover-page .tab {
+    min-height: 42px;
+    padding: 0 15px;
+    border-radius: 5px 5px 0 0;
+    background: var(--sheet-of-stock);
+    box-shadow: inset 0 1px 0 var(--border-strong);
+    color: var(--text-2);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    rotate: -0.7deg;
+    translate: 0 5px;
+    transition: translate 300ms var(--lie);
+  }
+  & .discover-page .tab:nth-child(even) { rotate: 0.9deg; }
+  & .discover-page .tab:nth-child(3n) { rotate: -1.4deg; }
+  & .discover-page .tab::after { display: none; }
+  & .discover-page .tab[aria-selected="true"] { z-index: 1; translate: 0 0; rotate: 0deg; padding-bottom: 5px; margin-bottom: -5px; background: var(--sheet-of-paper); color: var(--ink); box-shadow: 0 -3px 8px -2px var(--cast), inset 0 1px 0 rgba(255, 253, 245, 0.9); }
+
+  /* A wall of posters. Under each the sign with its number */
+  & .discover-shelf { gap: 38px 26px; grid-template-columns: repeat(auto-fill, minmax(min(196px, 44%), 1fr)); }
+  & .discover-tile { transform-origin: 50% 30%; }
+  & .discover-cover { rotate: -0.8deg; filter: none; }
+  & .discover-tile:nth-child(3n + 2) .discover-cover { rotate: 0.6deg; }
+  & .discover-tile:nth-child(5n + 3) .discover-cover { rotate: 1.5deg; }
+  & .discover-tile:nth-child(4n) .discover-cover { rotate: -1.6deg; }
+  & .discover-cover-face { padding: 7px 7px 11px; border-radius: 0; background: var(--sheet-of-paper); box-shadow: var(--fall-3), var(--edge); }
+  & .discover-cover-face::after { inset: 7px 7px 11px; box-shadow: inset 0 0 0 1px rgba(20, 16, 10, 0.3); }
+  & .discover-cover-plain { background: linear-gradient(160deg, #2c4036, #16211b); color: #d9cdb0; font: 600 96px/1 var(--font-poster); text-shadow: var(--stem); }
+  & .discover-cover-plain::before { inset: 16px 16px 20px; border-radius: 0; border-color: rgba(214, 190, 140, 0.5); }
+  & .discover-cover.is-stack::before, & .discover-cover.is-stack::after { inset: 0; border-radius: 0; background: var(--paper-far); box-shadow: var(--fall-2); }
+  & .discover-cover.is-stack::before { rotate: 3.4deg; }
+  & .discover-cover.is-stack::after { rotate: -2.6deg; background: var(--paper); }
+  & .discover-cover.is-stack .discover-cover-face { inset: 0; }
+  & .discover-reveal svg, & .discover-reveal span { border-radius: 0; background: var(--sheet-of-paper); color: var(--ink); }
+  & .discover-tile-text { gap: 1px; padding: 15px 2px 0; }
+  & .discover-number { font: italic 600 14px/1.3 var(--font-ui); color: var(--gilt); }
+  & .discover-name { font: 600 18px/1.35 var(--font-ui); }
+  & .discover-author { font-size: 13px; color: var(--text-2); }
+  & .discover-tagline { margin-top: 5px; color: var(--muted); }
+  & .discover-marks { margin-top: 5px; }
+
+  /* What is on its way: the backs of posters, turned over one after the other */
+  & .discover-waiting { animation: none; }
+  & .discover-waiting .discover-cover-face {
+    background: var(--card-back);
+    box-shadow: var(--fall-3), inset 0 0 0 9px var(--paper), inset 0 0 0 10px rgba(31, 67, 52, 0.6);
+    animation: turn-over 2.6s var(--lie) infinite;
+  }
+  & .discover-waiting .discover-cover-face::before { content: ""; position: absolute; left: calc(50% - 11px); top: calc(50% - 13px); width: 22px; height: 26px; background: var(--rust); clip-path: var(--star); }
+  & .discover-waiting .discover-tile:nth-child(3n + 2) .discover-cover-face { animation-delay: 0.18s; }
+  & .discover-waiting .discover-tile:nth-child(3n) .discover-cover-face { animation-delay: 0.36s; }
+  & .discover-waiting .discover-tile:nth-child(n + 5) .discover-cover-face { animation-delay: 0.5s; }
+  & .discover-waiting .discover-tile-text span { height: 1px; border-radius: 0; background: var(--border-strong); }
+  & .discover-waiting .discover-tile-text span:nth-child(1) { height: 3px; }
+  & .discover-shelf:not(.discover-waiting) .discover-tile:nth-child(-n + 12) .discover-cover { animation: turned-up 640ms var(--lie) backwards; }
+  & .discover-shelf:not(.discover-waiting) .discover-tile:nth-child(2) .discover-cover { animation-delay: 70ms; }
+  & .discover-shelf:not(.discover-waiting) .discover-tile:nth-child(3) .discover-cover { animation-delay: 140ms; }
+  & .discover-shelf:not(.discover-waiting) .discover-tile:nth-child(4) .discover-cover { animation-delay: 210ms; }
+  & .discover-shelf:not(.discover-waiting) .discover-tile:nth-child(n + 5):nth-child(-n + 12) .discover-cover { animation-delay: 280ms; }
+
+  /* The card box at the side of a wide screen */
+  & .discover-picks { gap: 5px 4px; margin: 0; }
+  & .discover-pick { min-height: 34px; padding: 0 11px; border-radius: 1px; font-size: 14px; }
+  & .discover-pick[aria-checked="true"] { background: var(--sheet-of-paper); color: var(--ink); box-shadow: var(--fall-1), var(--edge); rotate: -1.2deg; }
+  & .discover-chip { border-radius: 1px; background: var(--sheet-of-paper); color: var(--ink); box-shadow: var(--fall-1), var(--edge); }
+  & .discover-shelves { margin: 0; }
+  & .discover-foot .btn { min-width: 180px; }
+
+  /* One card: the poster taken down from the wall, with its file */
+  & .discover-sheet .sheet-title { font-size: 34px; }
+  & .discover-card > .discover-cover { rotate: -1.4deg; margin: 6px 4px; }
+  & .discover-facts dt, & .discover-facts dd { border-bottom: 0; background: linear-gradient(var(--border-strong), var(--border-strong)) 0 100% / 100% 1px no-repeat; }
+  & .discover-facts dt { color: var(--text-2); }
+  & .discover-opening { font-size: 17px; }
+  & .discover-tags button { border-radius: 1px; background: none; box-shadow: inset 0 0 0 1px var(--border-strong); }
+  & .discover-more { font-weight: 600; }
+}
+/* On a phone the poster is half as wide as the sheet, and it lies on the ivory head of the file */
+@media (max-width: 639px) {
+  :root[data-look="1999"] {
+    & .discover-card { grid-template-columns: 46% minmax(0, 1fr); isolation: isolate; row-gap: 32px; }
+    & .discover-card::before { content: ""; z-index: -1; grid-area: 1 / 1 / 2 / 3; margin: -18px -22px -18px; background: var(--grain-ink), linear-gradient(100deg, var(--on-paper-lit), var(--on-paper)); box-shadow: 0 4px 9px -2px var(--cast), inset 0 -1px 0 rgba(104, 72, 34, 0.4); }
+    & .discover-card > .discover-cover { grid-area: 1 / 1; align-self: start; margin: 0; }
+    & .discover-card-head { grid-area: 1 / 2; }
+  }
+}
+@media (max-width: 1023px) {
+  :root[data-look="1999"] {
+    & .discover-shelf { gap: 30px 20px; }
+    & .discover-pick, & .discover-chip { min-height: 40px; }
+  }
+}
+@keyframes turn-over {
+  0%, 18% { transform: perspective(620px) rotateY(0deg); }
+  50%, 68% { transform: perspective(620px) rotateY(180deg); }
+  100% { transform: perspective(620px) rotateY(360deg); }
+}
+@keyframes turned-up { from { transform: perspective(620px) rotateY(-96deg); } }
+@media (max-width: 359px) { :root[data-look="1999"] .is-narrow .page-title:lang(en) { font-size: 45px; } }

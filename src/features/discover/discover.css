@@ -1,0 +1,292 @@
+/*
+ * The workshop: a shelf of covers one leafs through.
+ *
+ * .discover        the page. .discover-bar holds the search: on a phone it goes away with the page
+ *   .discover-line   how many cards, sorting, refresh
+ *   .discover-shelf  .discover-tile > .discover-cover + .discover-tile-text
+ *   .discover-foot   more, page numbers, what was held back
+ * .discover-filters  the side of a wide screen, or a sheet
+ * .discover-card     one card, in .discover-sheet
+ */
+
+/* The search */
+.discover-bar {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 calc(-1 * var(--gutter));
+  padding: 8px var(--gutter);
+}
+.is-wide .discover-bar { position: sticky; top: 0; background: var(--bg); gap: 20px; padding-top: 12px; padding-bottom: 16px; }
+.discover-bar .discover-line { flex: 1; min-height: 0; }
+/* The signs of all three rows end at the edge of the covers */
+.discover-filter-button, .discover-page > .page-head .page-actions { margin-right: -12px; }
+.discover-search { position: relative; flex: 1; min-width: 0; max-width: 560px; }
+.discover-search .input { padding-left: calc(var(--control) - 1px); padding-right: var(--control); }
+.discover-search .input::placeholder { text-overflow: ellipsis; }
+.discover-search .input { text-overflow: ellipsis; }
+.discover-search-go, .discover-search-clear {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  display: grid;
+  place-content: center;
+  width: var(--control);
+  height: var(--control);
+  color: var(--muted);
+}
+.discover-search-go { left: 0; }
+.discover-search-clear { right: 0; }
+.discover-search-clear svg { width: 17px; height: 17px; }
+
+.discover-page .tabs { margin: 0 calc(-1 * var(--gutter)); padding: 0 calc(var(--gutter) - 12px); }
+
+/* What is shown, and in which order */
+.discover-active { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 12px; }
+.discover-bar:has(.discover-line) + .discover-results .discover-active { padding: 0 0 18px; }
+.discover-active .field-help { flex-basis: 100%; }
+.discover-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: calc(var(--control) - 4px);
+  padding: 0 10px 0 14px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 13px;
+}
+.discover-chip svg { width: 15px; height: 15px; }
+
+.discover-line { display: flex; align-items: center; gap: 4px; min-height: 52px; margin-right: -9px; }
+.discover-count { flex: 1; min-width: 0; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.discover-sort { display: inline-flex; align-items: center; gap: 4px; min-height: var(--control); padding: 0 8px; font-size: 13px; color: var(--text-2); }
+.discover-sort svg { width: 15px; height: 15px; }
+.discover-page .note { margin-bottom: 20px; }
+.discover-from { display: flex; align-items: center; gap: 4px; margin-bottom: 12px; }
+
+/* The shelf */
+.discover-shelf {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(188px, 44%), 1fr));
+  gap: 26px 20px;
+  transition: opacity var(--move);
+}
+.discover-shelf.is-stale { opacity: 0.45; }
+@container main (max-width: 619px) { .discover-shelf { gap: 22px 14px; } }
+
+.discover-tile { position: relative; min-width: 0; }
+.discover-cover { position: relative; display: block; aspect-ratio: 3 / 4; }
+.discover-cover-face {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: var(--radius-s);
+  background: var(--surface-3);
+  box-shadow: var(--shadow-sm);
+  transition: box-shadow var(--move), translate var(--move) var(--ease-out);
+}
+/* The edge of the binding, where the page of a book turns */
+.discover-cover-face::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px var(--border), inset 5px 0 5px -4px var(--border-strong);
+  pointer-events: none;
+}
+.discover-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 20%;
+  opacity: 0;
+  transition: opacity var(--slow);
+}
+.discover-cover[data-state="there"] img { opacity: 1; }
+.discover-cover.is-blurred img { filter: blur(18px); scale: 1.2; }
+.discover-cover-plain {
+  display: grid;
+  place-content: center;
+  height: 100%;
+  color: var(--muted);
+  font: var(--title-weight) 56px/1 var(--font-title);
+}
+.discover-cover-plain::before { content: ""; position: absolute; inset: 10px; border: 1px solid var(--border-strong); border-radius: 3px; }
+
+/* A series is a pile: two more lie behind */
+.discover-cover.is-stack::before, .discover-cover.is-stack::after {
+  content: "";
+  position: absolute;
+  border-radius: var(--radius-s);
+  background: var(--surface-3);
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+}
+.discover-cover.is-stack::before { inset: 0 0 10px 12px; }
+.discover-cover.is-stack::after { inset: 5px 5px 5px 6px; background: var(--surface-2); }
+.discover-cover.is-stack .discover-cover-face { z-index: 1; inset: 10px 10px 0 0; }
+
+.discover-reveal {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 6px;
+  font-size: 12px;
+  border-radius: var(--radius-s);
+}
+.discover-reveal svg { width: 34px; height: 34px; padding: 8px; }
+.discover-reveal svg, .discover-reveal span { background: var(--surface); border-radius: var(--radius-pill); }
+.discover-reveal span { padding: 1px 10px; }
+
+.discover-tile-text { display: grid; gap: 2px; padding-top: 10px; }
+.discover-name { min-width: 0; font: var(--title-weight) 15.5px/1.4 var(--font-title); }
+.discover-open {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+/* The whole tile opens the card */
+.discover-open::after { content: ""; position: absolute; z-index: 1; inset: 0; border-radius: var(--radius-s); }
+.discover-open:focus-visible { outline: none; }
+.discover-open:focus-visible::after { outline: 2px solid var(--accent); outline-offset: 3px; }
+.discover-author { font-size: 12.5px; line-height: 1.5; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.discover-tagline {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  margin-top: 2px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+.discover-marks { display: flex; flex-wrap: wrap; gap: 0 10px; margin-top: 3px; font-size: 12px; line-height: 1.6; color: var(--muted); font-variant-numeric: tabular-nums; }
+.discover-owned { display: inline-flex; align-items: center; gap: 4px; color: var(--success); font-size: 12px; white-space: nowrap; }
+.discover-owned svg { width: 14px; height: 14px; stroke-width: 2.25; }
+.discover-owned .spinner { width: 11px; height: 11px; }
+@media (hover: hover) {
+  .discover-tile:hover .discover-cover-face { translate: 0 -3px; box-shadow: var(--shadow-md); }
+}
+
+/* While the first cards are fetched. Shown after a moment, or it would flicker */
+.discover-waiting { animation: discover-wait 1.8s ease-in-out 0.15s infinite alternate both; }
+.discover-waiting .discover-tile-text { gap: 9px; padding: 14px 0 26px; }
+.discover-waiting .discover-tile-text span { height: 10px; border-radius: 5px; background: var(--surface-3); }
+.discover-waiting .discover-tile-text span:nth-child(1) { width: 62%; height: 14px; }
+.discover-waiting .discover-tile-text span:nth-child(2) { width: 34%; }
+.discover-waiting .discover-tile-text span:nth-child(3) { width: 92%; }
+.discover-waiting .discover-cover-face { box-shadow: none; }
+.discover-shelf + .discover-waiting { margin-top: 26px; }
+@keyframes discover-wait { from { opacity: 0.35; } to { opacity: 0.75; } }
+
+/* The end */
+.discover-foot { display: grid; justify-items: center; gap: 18px; padding-top: 36px; }
+.discover-foot-line { display: flex; align-items: center; gap: 12px; }
+.discover-pages { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); }
+.discover-pages .input { width: 72px; min-height: calc(var(--control) - 4px); text-align: center; }
+.discover-refused { width: 100%; max-width: 560px; border-top: 1px solid var(--border); font-size: 13px; }
+.discover-refused .disclosure-body { display: grid; gap: 8px; color: var(--text-2); }
+.discover-refused li { display: grid; padding: 6px 0; }
+
+/* Filters and shelves */
+.discover-filters { display: grid; align-content: start; }
+.discover-filters > .segmented { margin-bottom: 22px; }
+.discover-filters .section + .section { margin-top: 24px; }
+.discover-filters .switch-row { font-size: 13.5px; }
+.discover-filters .switch-label { font-weight: 400; }
+.discover-filters .choice-label { font-weight: 400; }
+.discover-picks { display: flex; flex-wrap: wrap; gap: 2px 4px; margin: 0 -10px; }
+.discover-pick {
+  min-height: calc(var(--control) - 6px);
+  padding: 0 10px;
+  border-radius: var(--radius-pill);
+  color: var(--text-2);
+  font-size: 13.5px;
+  transition: background-color var(--fast), color var(--fast);
+}
+.discover-pick[aria-checked="true"] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+@media (hover: hover) { .discover-pick:hover:not([aria-checked="true"]) { background: var(--surface-2); } }
+.discover-rules { justify-self: start; margin: 12px 0 0 -16px; }
+.side .discover-filters ~ .section { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--border); }
+
+.discover-shelves { margin: 0 -14px; }
+.discover-shelves .row-main { padding: 9px 14px; }
+.discover-shelves .row + .row { border-top: 0; }
+.discover-rating { margin-top: 18px; }
+
+.discover-link { display: grid; gap: 10px; }
+.discover-link-row { display: flex; gap: 8px; }
+.discover-link-row .input { flex: 1; min-width: 0; }
+.discover-sites { display: flex; gap: 18px; font-size: 13px; }
+.discover-sites a { display: inline-flex; align-items: center; gap: 3px; min-height: calc(var(--control) - 8px); color: var(--accent); text-decoration: none; }
+.discover-sites svg { width: 15px; height: 15px; }
+
+.discover-sources { font-size: 13px; }
+.discover-sources ul { margin-bottom: 8px; }
+.discover-sources li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; padding: 5px 0; color: var(--text-2); }
+.discover-sources .figure { color: var(--muted); }
+.discover-sources .is-silent .figure { color: var(--warn); }
+.discover-source-error { flex-basis: 100%; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.sheet .discover-sources { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--border); }
+
+/* One card: the cover with what was found out about it, and beside it what one reads */
+.discover-sheet .sheet-title { font-size: 21px; }
+.discover-card { display: grid; grid-template: auto 1fr / 264px minmax(0, 1fr); gap: 20px 32px; }
+.discover-card > .discover-cover { grid-area: 1 / 1; }
+.discover-card-page { grid-area: 1 / 2 / 3 / 3; display: grid; align-content: start; gap: 26px; min-width: 0; }
+.discover-checks { grid-area: 2 / 1; align-self: start; }
+.discover-card-head, .discover-card-text { min-width: 0; }
+.discover-original { font-size: 13px; color: var(--muted); }
+.discover-by { display: flex; align-items: center; gap: 4px; min-height: var(--control); margin-top: -9px; font-size: 13.5px; color: var(--text-2); }
+.discover-by > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.discover-lead { font-size: 15px; line-height: 1.7; color: var(--text); overflow-wrap: anywhere; }
+
+.discover-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); font-size: 13px; line-height: 1.6; }
+.discover-facts > div { display: contents; }
+.discover-facts dt, .discover-facts dd { padding: 7px 0; border-bottom: 1px solid var(--border); }
+.discover-facts dt { padding-right: 20px; color: var(--muted); }
+.discover-facts dd { margin: 0; overflow-wrap: anywhere; }
+.discover-card-head .discover-facts { margin-top: 12px; }
+.discover-facts small, .discover-members small { display: block; font-size: 12.5px; font-weight: 400; line-height: 1.55; color: var(--muted); }
+
+.discover-about, .discover-opening { white-space: pre-wrap; overflow-wrap: anywhere; }
+.discover-about { font-size: 14px; line-height: 1.75; color: var(--text-2); }
+.discover-opening { font: 16px/1.85 var(--font-prose); color: var(--text); }
+/* Eight whole lines */
+.discover-folded > p { max-height: 14em; overflow: hidden; }
+.discover-folded > p.discover-opening { max-height: 14.8em; }
+.discover-folded.is-open > p { max-height: none; }
+.discover-more { min-height: var(--control); color: var(--accent); font-size: 13px; }
+.discover-summary { margin-top: 14px; padding-left: 14px; border-left: 2px solid var(--accent-border); line-height: 1.75; }
+
+.discover-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.discover-tags button { min-height: calc(var(--control) - 8px); padding: 0 12px; border-radius: var(--radius-pill); background: var(--surface-2); color: var(--text-2); font-size: 12.5px; }
+@media (hover: hover) { .discover-tags button:hover { background: var(--surface-3); } }
+
+.discover-members li + li { border-top: 1px solid var(--border); }
+.discover-members .disclosure-title { display: flex; gap: 10px; }
+.discover-members .disclosure-body { display: grid; gap: 12px; }
+.discover-member-number { color: var(--muted); }
+
+.discover-sheet .sheet-foot { flex-wrap: wrap; align-items: center; }
+.discover-sheet .sheet-foot > .discover-owned { margin-right: auto; font-size: 13px; }
+.discover-failure { flex-basis: 100%; font-size: 13px; color: var(--danger); overflow-wrap: anywhere; }
+.discover-progress { flex-basis: 100%; appearance: none; height: 4px; border: 0; border-radius: 2px; overflow: hidden; background: var(--surface-3); }
+.discover-progress::-webkit-progress-bar { background: var(--surface-3); }
+.discover-progress::-webkit-progress-value { background: var(--accent); transition: width var(--move); }
+.discover-progress::-moz-progress-bar { background: var(--accent); }
+
+@media (max-width: 639px) {
+  .discover-card { grid-template: none / minmax(104px, 36%) minmax(0, 1fr); gap: 26px 18px; }
+  .discover-card-page { display: contents; }
+  .discover-card-text, .discover-checks { grid-area: auto / 1 / auto / 3; }
+}

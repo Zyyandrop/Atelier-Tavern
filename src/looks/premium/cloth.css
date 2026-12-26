@@ -1,0 +1,130 @@
+/* The board, the foil on it, and the main button. Why there and nowhere else: look.css */
+
+/* The mean of cloth and weave is --cloth-flat: the system bars of phones carry on with it */
+:root[data-look="premium_default"] .nav { background: var(--weave), var(--cloth); }
+:root[data-look="premium_default"] .nav-item { color: var(--on-cloth-2); font-size: 11.5px; transition: color var(--fast), transform var(--move) var(--spring); }
+:root[data-look="premium_default"] .nav-item[aria-current] { color: var(--on-cloth); font-weight: 600; }
+:root[data-look="premium_default"] .nav-item svg { stroke-width: 1.6; }
+:root[data-look="premium_default"] .nav-item:active svg { transform: translateY(1px); transition-duration: var(--down); }
+:root[data-look="premium_default"] .nav .icon-btn { color: var(--on-cloth-2); }
+:root[data-look="premium_default"] .nav :focus-visible, :root[data-look="premium_default"] .room-head :focus-visible { outline-color: currentColor; }
+@media (hover: hover) {
+  :root[data-look="premium_default"] .nav-item:hover { color: var(--on-cloth); }
+  :root[data-look="premium_default"] .nav .icon-btn:hover:not(:disabled) { background: rgba(255, 226, 198, 0.1); color: var(--on-cloth); }
+}
+
+/* Foil: a hairline or a small mark. --light comes from Backdrop.tsx */
+:root[data-look="premium_default"] .nav-mark { border-radius: 0; background: var(--foil) calc(50% + var(--light, 0) * 90%) 0 / 420% 100%; }
+
+/* Phone: the pages lie on the board, and the end of the ribbon hangs out of them */
+:root[data-look="premium_default"] .is-narrow .nav { border-top: 0; background: var(--foil) calc(50% + var(--light, 0) * 60%) 4px / 220% 1px no-repeat, var(--weave), var(--cloth); box-shadow: inset 0 1px 0 rgba(28, 8, 2, 0.5), inset 0 4px 3px -3px rgba(28, 8, 2, 0.6); }
+:root[data-look="premium_default"] .is-narrow .nav-items { padding-top: 5px; }
+:root[data-look="premium_default"] .is-narrow .nav-item { min-height: calc(var(--nav-bar) - 5px); }
+:root[data-look="premium_default"] .is-narrow .nav-mark {
+  top: 0;
+  left: calc(12.5% - 6px);
+  width: 12px;
+  height: 11px;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 4px), 0 100%);
+}
+
+/* Wide: the spine. The groove of the hinge runs along the pages */
+:root[data-look="premium_default"] .is-wide .nav { border-right: 0; padding-right: 6px; box-shadow: inset -1px 0 0 rgba(28, 8, 2, 0.5); }
+:root[data-look="premium_default"] .is-wide .nav::after {
+  content: "";
+  position: absolute;
+  inset: 0 6px 0 auto;
+  width: 5px;
+  background: linear-gradient(90deg, transparent, var(--groove) 45%, rgba(28, 8, 2, 0.12) 60%, var(--groove-lit) 85%, transparent);
+  pointer-events: none;
+}
+:root[data-look="premium_default"] .is-wide .nav-mark {
+  z-index: 1;
+  top: 25px;
+  right: -6px;
+  left: auto;
+  width: 13px;
+  height: 12px;
+  border-radius: 0;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 4px 50%);
+}
+/* What stands on a spine: two bands of foil, and between them the title, set upright */
+:root[data-look="premium_default"] .is-wide .nav::before {
+  content: "Atelier Tavern";
+  position: absolute;
+  right: 11px;
+  bottom: 176px;
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: calc(100% - 520px);
+  max-height: 236px;
+  background:
+    var(--foil) calc(50% + var(--light, 0) * 60%) 0 / 220% 2px no-repeat,
+    var(--foil) calc(50% + var(--light, 0) * 60%) 4px / 220% 1px no-repeat,
+    var(--foil) calc(50% + var(--light, 0) * 60%) calc(100% - 4px) / 220% 1px no-repeat,
+    var(--foil) calc(50% + var(--light, 0) * 60%) 100% / 220% 2px no-repeat;
+  color: #d3b272;
+  font: 500 17px/1 "Source Serif 4 Variable", serif;
+  letter-spacing: 0.14em;
+  text-shadow: 0 1px 0 rgba(28, 8, 2, 0.5);
+  writing-mode: vertical-rl;
+  pointer-events: none;
+}
+@media (max-height: 719px) { :root[data-look="premium_default"] .is-wide .nav::before { display: none; } }
+:root[data-look="premium_default"] .nav-brand { width: 34px; height: 34px; border-radius: 4px; box-shadow: 1px 2px 4px rgba(20, 6, 0, 0.4); }
+
+/* The head of a chat on a phone */
+:root[data-look="premium_default"] .shell.is-narrow[data-section="chat"]:not(.is-top):not([data-bench]) { background: linear-gradient(var(--cloth-flat), var(--cloth-flat)) 0 0 / 100% calc(52px + env(safe-area-inset-top)) no-repeat, var(--bg); }
+:root[data-look="premium_default"]:is([data-move="open"], [data-move="close"]) .shell.is-narrow[data-section="chat"]:not(.is-top):not([data-bench]) { background: var(--grain), var(--bg); }
+:root[data-look="premium_default"] .is-narrow .room .room-head {
+  min-height: 60px;
+  border: 0;
+  background: var(--weave), var(--cloth);
+  color: var(--on-cloth);
+}
+/* A thick and a thin line of foil, as round a title on a board, and the shadow the board throws on the page */
+:root[data-look="premium_default"] .is-narrow .room-head::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 8px;
+  background:
+    var(--foil) calc(50% + var(--light, 0) * 60%) 0 / 220% 1px no-repeat,
+    var(--foil) calc(50% + var(--light, 0) * 60%) 2.5px / 220% 2px no-repeat,
+    linear-gradient(transparent, rgba(28, 8, 2, 0.32)) 0 100% / 100% 3px no-repeat;
+  pointer-events: none;
+}
+:root[data-look="premium_default"] .is-narrow .room-title p { color: var(--on-cloth-2); }
+:root[data-look="premium_default"] .is-narrow .room-head :is(.icon-btn, .room-title svg) { color: var(--on-cloth-2); }
+:root[data-look="premium_default"] .is-narrow .room-head .icon-btn[aria-pressed="true"] { background: rgba(255, 226, 198, 0.12); color: var(--on-cloth); }
+:root[data-look="premium_default"] .is-narrow .room-head .has-news::after { background: var(--on-cloth); }
+
+/* The plate one is with has a frame of foil */
+:root[data-look="premium_default"] :is(.go-on-picture > .avatar, .room-head .room-face, .none-recent > .avatar) {
+  border: 1px solid transparent;
+  background: linear-gradient(var(--mat), var(--mat)) padding-box, var(--foil) calc(50% + var(--light, 0) * 90%) 0 / 260% 100% border-box;
+}
+
+/* The main button: stamped out of cloth */
+:root[data-look="premium_default"] .btn-primary, :root[data-look="premium_default"] .composer-send {
+  position: relative;
+  background: var(--weave), var(--primary);
+  color: var(--on-primary);
+  box-shadow: inset 0 1px 0 rgba(255, 226, 198, 0.22), inset 0 -1px 0 rgba(28, 8, 2, 0.4), 0 1px 1px rgba(60, 28, 10, 0.3), 1px 3px 6px -2px rgba(60, 28, 10, 0.4);
+}
+:root[data-look="premium_default"] .btn-primary { border: 0; font-weight: 600; letter-spacing: 0.02em; }
+:root[data-look="premium_default"] :is(.btn-primary, .btn-danger)::before {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1px solid var(--groove);
+  border-radius: 1.5px;
+  box-shadow: 0 1px 0 var(--groove-lit), inset 0 1px 0 var(--groove-lit);
+  pointer-events: none;
+}
+:root[data-look="premium_default"] :is(.btn-primary, .btn-danger).btn-small::before { inset: 3px; }
+:root[data-look="premium_default"] .btn-primary:disabled { opacity: 1; background: var(--surface-3); box-shadow: none; color: var(--muted); }
+:root[data-look="premium_default"] .btn-primary:disabled::before { display: none; }
+@media (hover: hover) { :root[data-look="premium_default"] .btn-primary:hover:not(:disabled) { background: var(--weave), var(--primary-hover); } }

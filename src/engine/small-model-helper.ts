@@ -231,7 +231,7 @@ export function tokenizeChineseFurryQuery(rawQuery: string): TokenizedQueryResul
 
   // Extract negative phrases like "不要xxx" / "排除xxx" / "-xxx"
   const excludeTerms: string[] = [];
-  let positivePart = raw.replace(/(?:不要|排除|过滤|非)\s*([^\s,，。]+)/g, (_m, term: string) => {
+  let positivePart = raw.replace(/(?:不要|排除|过滤|非(?!常))\s*([^\s,，。]+)/g, (_m, term: string) => {
     const mapped = mapSegmentToEn(term);
     if (mapped) excludeTerms.push(mapped);
     excludeTerms.push(term.toLowerCase());
@@ -403,6 +403,19 @@ function extractJsonArrayFromLlm(raw: string): SmallModelBatchOutputItem[] | nul
   }
 }
 
+/** Whether a model checks the cards. Otherwise the built-in rules do. */
+export function usesSmallModel(config: SmallModelHelperConfig, preset: ApiPreset | null): boolean {
+  if (config.mode === "local_ollama") return true;
+  return (
+    config.mode !== "free_builtin" &&
+    Boolean(preset?.apiKey.trim()) &&
+    (preset?.protocol === "openrouter" || (preset?.baseUrl || "").toLowerCase().includes("openrouter.ai"))
+  );
+}
+
+/** Cards whose translation was asked for since the start: a name that stays the same is not asked for again. */
+const translationTried = new Set<string>();
+
 /**
  * Unified Small-Model Pipeline:
  * Runs Semantic Anti-Fake-Furry Audit + Automatic EN->ZH Translation on a page of cards.
@@ -420,17 +433,21 @@ export async function processCardsWithSmallModel(
   const result: Record<string, CardAiAuditEntry> = {};
   const missing: DiscoverCardItem[] = [];
 
+  const useSmallModel = usesSmallModel(config, activeApiPreset);
+
   for (const c of cards) {
     const key = `${c.source}:${c.remoteId}`;
     const hit = cache[key];
     // Re-run if we previously only ran free_builtin and now an AI small model is available
-    const canUpgradeToAi =
-      hit &&
-      hit.engine === "free_builtin" &&
-      (config.mode === "local_ollama" ||
-        ((config.mode === "openrouter_small" || config.mode === "auto") &&
-          Boolean(activeApiPreset?.apiKey.trim())));
-    if (hit && !canUpgradeToAi) {
+    const canUpgradeToAi = hit?.engine === "free_builtin" && useSmallModel;
+    // Seen while translation was off, or while the translator did not answer
+    const untranslated =
+      config.autoTranslateZh &&
+      hit?.engine === "free_builtin" &&
+      hit.nameZh === c.name &&
+      !isMostlyChinese(c.name) &&
+      !translationTried.has(key);
+    if (hit && !canUpgradeToAi && !untranslated) {
       result[key] = hit;
     } else {
       missing.push(c);
@@ -441,16 +458,8 @@ export async function processCardsWithSmallModel(
 
   // Determine active small model endpoint
   const useLocalOllama = config.mode === "local_ollama";
-  const hasOrKey =
-    Boolean(activeApiPreset?.apiKey.trim()) &&
-    (activeApiPreset?.protocol === "openrouter" ||
-      (activeApiPreset?.baseUrl || "").toLowerCase().includes("openrouter.ai"));
-  const useOpenRouterSmall =
-    !useLocalOllama &&
-    config.mode !== "free_builtin" &&
-    hasOrKey;
 
-  if (useLocalOllama || useOpenRouterSmall) {
+  if (useSmallModel) {
     const targetUrl = useLocalOllama
       ? `${config.localBaseUrl.replace(/\/+$/, "")}/chat/completions`
       : "https://openrouter.ai/api/v1/chat/completions";
@@ -541,6 +550,7 @@ export async function processCardsWithSmallModel(
   for (const c of missing) {
     const key = `${c.source}:${c.remoteId}`;
     if (config.autoTranslateZh) {
+      translationTried.add(key);
       if (!isMostlyChinese(c.name)) {
         toTranslate.push({ id: `${key}::name`, text: c.name });
       }
