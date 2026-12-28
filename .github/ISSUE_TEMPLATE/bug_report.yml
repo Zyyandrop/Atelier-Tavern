@@ -1,0 +1,50 @@
+name: "Bug Report / 问题反馈"
+description: "Report a crash, broken flow, or unexpected behavior / 报告闪退、卡住或显示异常"
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping improve Atelier Tavern! / 感谢反馈问题！
+        **Privacy reminder / 隐私提醒**：Please do **not** paste API keys, tokens, or private chat logs. 请勿上传 API Key、密钥或私人聊天记录。
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform / 使用平台
+      options:
+        - Android APK
+        - iOS IPA (sideloaded)
+        - Windows Portable / Setup EXE
+        - Web / Local dev
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: App Version / 版本号
+      placeholder: "e.g. v4.00.1-preview"
+    validations:
+      required: true
+  - type: dropdown
+    id: mode_theme
+    attributes:
+      label: UI Mode & Theme / 界面模式与主题
+      options:
+        - Simple / 简洁
+        - Full / 完整
+        - Developer / 开发者
+        - Not sure / 不确定
+  - type: textarea
+    id: what_happened
+    attributes:
+      label: What happened? / 遇到了什么问题？
+      description: Describe the issue and (if possible) how to reproduce it. 简单说说怎么发生的，能复现步骤更好。
+      placeholder: "e.g. On Android 14, switching to 1999 dark theme while streaming..."
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshot or extra context (optional) / 截图或补充说明（可选）
+      description: You can drag screenshots right into this box. 可直接拖入截图（注意打码敏感信息）。

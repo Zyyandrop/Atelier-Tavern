@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: "Latest Releases / 下载最新版本"
+    url: https://github.com/Zyyandrop/Atelier-Tavern/releases
+    about: Check whether your issue is already fixed in the newest build / 反馈前可先看看最新版本是否已修复
+  - name: "Changelog / 更新日志"
+    url: https://github.com/Zyyandrop/Atelier-Tavern/blob/main/CHANGELOG.md
+    about: Recent changes and known preview notes / 近期改动与测试版说明

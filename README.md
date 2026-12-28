@@ -9,7 +9,7 @@
 [![Platform](https://img.shields.io/badge/Platform-Windows%20EXE%20%7C%20Android%20APK%20%7C%20iOS%20IPA%20%7C%20Web-111827.svg)](#installation--builds)
 [![Stack](https://img.shields.io/badge/Stack-React%2019%20%C2%B7%20TypeScript%20%C2%B7%20Dexie%20%C2%B7%20Capacitor%209-0F172A.svg)](#architecture)
 
-[English](#architecture) · [中文文档](#中文文档) · [Releases](https://github.com/Zyyandrop/Atelier-Tavern/releases)
+[English](#architecture) · [中文文档](#中文文档) · [Releases](https://github.com/Zyyandrop/Atelier-Tavern/releases) · [Feedback](https://github.com/Zyyandrop/Atelier-Tavern/issues/new/choose)
 
 <br />
 
@@ -99,6 +99,16 @@ cd android && ./gradlew assembleDebug
 
 Full release history: [CHANGELOG.md](./CHANGELOG.md).
 
+## Feedback & Contributing
+
+One person's testing never catches every rough edge. If you hit a bug, felt annoyed by a flow, or wish something worked better, please open an issue:
+
+- **[Report a bug](https://github.com/Zyyandrop/Atelier-Tavern/issues/new?template=bug_report.yml)** — crashes, layout glitches, or broken behavior.
+- **[Share a pain point / UX idea](https://github.com/Zyyandrop/Atelier-Tavern/issues/new?template=ux_pain_point.yml)** — no code knowledge needed; plain player notes are the most helpful.
+- **Pull requests** are welcome too (for larger changes, open a quick issue first so we stay aligned).
+
+> **Privacy note**: Please never paste API keys, tokens, or private chat logs into issues.
+
 ## License
 
 Licensed under the **[GNU Affero General Public License v3.0 (AGPL-3.0)](./LICENSE)**.
@@ -176,6 +186,16 @@ Any derivative work—including modified forks, redistributed binaries/APKs, or 
 ```
 
 目录只应收录已通过自有投稿流程审核的玩家作品。卡片位于目录旁的 `cards/<id>.json` 或 `cards/<id>.png`。可选字段包括 `tagline`、`description`、`firstMesPreview`、`tokenCount`、`lorebookCount` 和 `updatedAt`，有封面时可设置 `hasCover: true` 并放置 `covers/<id>.png`。当前版本负责浏览、搜索和导入，在线投稿服务需单独接入。
+
+### 反馈痛点与共建
+
+一个人测试很难发现所有别扭的地方。如果你玩的时候遇到了卡顿、闪退、操作不顺手，或者觉得哪里可以更好用，欢迎直接提 Issue：
+
+- **[报告 Bug](https://github.com/Zyyandrop/Atelier-Tavern/issues/new?template=bug_report.yml)**：闪退、显示异常、流程报错。
+- **[痛点吐槽与建议](https://github.com/Zyyandrop/Atelier-Tavern/issues/new?template=ux_pain_point.yml)**：不需要懂代码，直接用大白话说哪里卡手、难找或用着不爽就行。
+- **也欢迎提交 PR**：大改动建议先开个 Issue 简单对齐一下思路，免得白费功夫。
+
+> **隐私提醒**：提交 Issue 时请勿贴出 API Key、密钥或私人聊天记录。
 
 ### 开源协议
 

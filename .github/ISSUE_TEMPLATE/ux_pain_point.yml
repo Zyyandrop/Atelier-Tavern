@@ -1,0 +1,41 @@
+name: "Pain Point / UX Feedback · 痛点吐槽与建议"
+description: "Share where the app felt clunky, confusing, or missing something / 游玩时哪里用着别扭、不顺手，直接吐槽"
+title: "[Feedback] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        No need to know code — plain player feedback is the most valuable!
+        **不需要懂代码**，玩的时候哪里卡手、难找、太吵或希望更好用，直接用大白话说就行。
+        Please do **not** share API keys or private chats. 请勿附带 API Key 或私人聊天内容。
+  - type: dropdown
+    id: area
+    attributes:
+      label: Which part? / 涉及哪一块？
+      options:
+        - Playing / Chat experience (游玩与对话体验)
+        - Memory / Worldbook / Regex (记忆 / 世界书 / 正则)
+        - Theme / Layout / Mobile touch (界面 / 主题 / 手机操作)
+        - Provider / API setup (模型与接口配置)
+        - Authoring Studio / Migration (创作站 / 迁卡)
+        - Installation / First launch (安装与首次上手)
+        - Other (其他)
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: Platform & Version (optional) / 平台与版本（可选）
+      placeholder: "e.g. Android APK, v4.00.1-preview"
+  - type: textarea
+    id: pain_point
+    attributes:
+      label: What felt annoying or confusing? / 哪里用着不爽或卡住了？
+      placeholder: "e.g. It took me a while to find where to import a PNG card on mobile..."
+    validations:
+      required: true
+  - type: textarea
+    id: wish
+    attributes:
+      label: What would make it feel better? (optional) / 如果能改，你希望变成什么样？（可选）
