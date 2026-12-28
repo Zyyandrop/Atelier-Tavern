@@ -11,11 +11,12 @@ import {
   draftLine,
   isBusy,
   onReply,
+  pickChoiceByDirection,
   requestReply,
   sendMessage,
   stopGeneration,
 } from "./generation";
-import { activeText, selectLastMessage, selectSettings } from "./selectors";
+import { activeText, selectLastMessage, selectSession, selectSettings } from "./selectors";
 import { AUTOPILOT_OFF, getState, setState, type AutopilotState } from "./store";
 
 let timer: ReturnType<typeof setTimeout> | undefined;
@@ -68,7 +69,21 @@ async function act(): Promise<void> {
   // The player's line stands without an answer: get that first.
   if (selectLastMessage(getState())?.role === "user") return requestReply();
   if (step.kind === "continue") return advanceStory();
-  if (step.kind === "choose") return sendMessage(step.text);
+  if (step.kind === "choose") {
+    const session = selectSession(getState());
+    const last = selectLastMessage(getState());
+    const direction = session?.storyDirection?.trim() || "";
+    const choices = last?.role === "assistant" ? transformMessageForDisplay(activeText(last), []).actionChoices : [];
+    if (direction && choices.length > 1) {
+      const picked = await pickChoiceByDirection(choices, direction);
+      if (getState().autopilot.phase !== "acting") return;
+      if (picked) {
+        patch({ spentUsd: getState().autopilot.spentUsd + (picked.usage?.costUsd ?? 0) });
+        return sendMessage(choices[picked.index], { usage: picked.usage });
+      }
+    }
+    return sendMessage(step.text);
+  }
 
   const draft = await draftLine();
   // Meanwhile the player may have taken over, switched it off or left the room.

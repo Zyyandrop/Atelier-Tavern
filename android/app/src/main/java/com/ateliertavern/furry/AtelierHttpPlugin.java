@@ -171,7 +171,7 @@ public class AtelierHttpPlugin extends Plugin {
                 activeStreams.put(streamId, conn);
                 conn.setRequestMethod("POST");
                 conn.setConnectTimeout(20000);
-                conn.setReadTimeout(120000);
+                conn.setReadTimeout(300000);
                 conn.setInstanceFollowRedirects(true);
                 conn.setDoOutput(true);
                 conn.setRequestProperty("Content-Type", "application/json");

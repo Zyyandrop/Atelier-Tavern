@@ -2,7 +2,7 @@
 
 # Atelier Tavern
 
-**A local-first, zero-server narrative roleplay runtime and character authoring studio for long-context Furry storytelling.**
+**A local-first, zero-server narrative roleplay runtime and character authoring studio — Windows, Android APK, iOS IPA & Web (with first-class Furry ecosystem support).**
 
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](./LICENSE)
 [![Release](https://img.shields.io/github/v/release/Zyyandrop/Atelier-Tavern?label=Release&color=5B5CE6)](https://github.com/Zyyandrop/Atelier-Tavern/releases)
@@ -11,7 +11,28 @@
 
 [English](#architecture) · [中文文档](#中文文档) · [Releases](https://github.com/Zyyandrop/Atelier-Tavern/releases)
 
+<br />
+
+<img src="./docs/showcase/hero-showcase.png" alt="Atelier Tavern v4.0 — Four Themes Showcase (Fine Edition Light/Dark, 1999, 2077)" width="960" />
+
+<br />
+
+<details>
+<summary><b>📱 Mobile Preview — Native Android APK & iOS IPA (Zero Termux)</b></summary>
+<br />
+<img src="./docs/showcase/mobile-showcase.png" alt="Atelier Tavern Mobile — Fine Edition Dark, 1999 Light, 2077 Dark" width="840" />
+</details>
+
 </div>
+
+---
+
+### Why Atelier Tavern?
+
+- **True Zero-Server & Cross-Platform**: Everything lives in on-device IndexedDB — download a ready-to-run **Windows EXE**, **Android APK**, or **unsigned iOS IPA** (TrollStore / AltStore / SideStore) without Termux or self-hosted backends.
+- **Built to Keep Prompt Caches Alive**: Anchors static definitions, constant lorebooks, and archived memory before `cache_control` (`5m`/`1h`) breakpoints while deferring dynamic/sticky lorebooks to the history tail.
+- **SillyTavern-Compatible, Without the Clutter**: 1:1 SillyTavern regex engine, 3-layer lossless memory, AES-256-GCM sealed cards, and 3 UI modes (`Simple / Full / Developer`) across 4 light/dark themes (`Classic`, `Fine edition`, `1999`, `2077`).
+- **First-Class Furry Authoring & Migration**: Built-in V3 authoring studio, FurryBar → AT structural migration, and curated Furry discovery.
 
 ---
 
@@ -88,7 +109,7 @@ Any derivative work—including modified forks, redistributed binaries/APKs, or 
 
 ## 中文文档
 
-**Atelier Tavern (TA)** 是一款面向 Furry 长篇叙事场景的**本地优先（Local-First）、零服务器开源 AI 叙事运行时与角色创作工作台**，基于 **React 19**、**TypeScript**、**IndexedDB (Dexie)** 与 **Capacitor 9** 构建，覆盖 Web 与 Android 端。全部角色卡、内嵌图像资源、世界书、对话树、记忆账本与 API 凭据均仅存储于用户本地设备，不经过任何远程托管服务。
+**Atelier Tavern (TA)** 是一款**本地优先（Local-First）、零服务器开源 AI 叙事运行时与角色创作工作台**（内置 Furry 长篇叙事生态头等适配），基于 **React 19**、**TypeScript**、**IndexedDB (Dexie)** 与 **Capacitor 9** 构建，提供 **Windows、Android APK、iOS IPA 与 Web** 四端支持。全部角色卡、内嵌图像资源、世界书、对话树、记忆账本与 API 凭据均仅存储于用户本地设备，不经过任何远程托管服务。
 
 ### 核心子系统
 

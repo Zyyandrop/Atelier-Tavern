@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { formatMoney } from "../../engine/billing";
-import { buildOfflineMasterBlueprintScaffold, polishCardWithAi, type CardPolishOptions, type CardPolishResult } from "../../engine/card-polisher";
+import { buildOfflineMasterBlueprintScaffold, polishCardWithAi, translateCardWithSmallModel, type CardPolishOptions, type CardPolishResult } from "../../engine/card-polisher";
 import { convertSeedsToLorebookEntries } from "../../engine/furrybar-blueprint";
 import { saveCard, saveLorebooks } from "../../state/data";
 import { selectApiPreset, selectSettings } from "../../state/selectors";
@@ -75,7 +75,7 @@ function costText(usage?: TokenUsage): string | undefined {
 
 export type PolishStep =
   | { is: "options"; failure?: string; stopped?: boolean }
-  | { is: "running"; letters: number; again: boolean; model: string }
+  | { is: "running"; letters: number; again: boolean; model: string; statusText?: string }
   | { is: "compare"; proposal: Proposal };
 
 /** Asks the model for a better version of a card, and takes over what the author accepts of it. */
@@ -84,34 +84,63 @@ export function usePolish(card: CharacterCard) {
   const control = useRef<AbortController | null>(null);
   useEffect(() => () => control.current?.abort(), []);
 
-  const start = async (options: CardPolishOptions, model: string, maxTokens: number) => {
+  const start = async (options: CardPolishOptions, model: string, maxTokens: number, geminiFlex?: boolean) => {
     const state = getState();
     const preset = selectApiPreset(state);
-    const { contentRating, modelPriceTable } = selectSettings(state);
+    const { contentRating, modelPriceTable, smallModelConfig } = selectSettings(state);
     const now = findCard(card.id);
     if (!preset || !now) return;
     const mine = new AbortController();
     control.current = mine;
+    const isTranslate = options.mode === "quick_translate";
     const running = { is: "running", letters: 0, again: false, model } as const;
     setStep(running);
     let turns = 0;
     let letters = 0;
-    const show = () => !mine.signal.aborted && setStep({ ...running, letters, again: turns > 1 });
+    let statusText = "";
+    const show = () => !mine.signal.aborted && setStep({ ...running, letters, again: turns > 1, statusText: statusText || undefined });
     try {
-      const result = await polishCardWithAi({
-        apiPreset: preset, overrideModelId: model, overrideMaxTokens: maxTokens, card: now, options, contentRating,
-        priceTable: modelPriceTable, signal: mine.signal,
-        onProgress: (n) => {
-          letters = n;
-          show();
-        },
-        // One call when it starts, another when it has to ask the model a second time.
-        onStatus: () => {
-          turns++;
-          letters = 0;
-          show();
-        },
-      });
+      const result = isTranslate
+        ? await translateCardWithSmallModel({
+            apiPreset: preset,
+            smallModelConfig,
+            overrideModelId: model || undefined,
+            overrideGeminiFlex: geminiFlex,
+            card: now,
+            options,
+            priceTable: modelPriceTable,
+            signal: mine.signal,
+            onProgress: (n) => {
+              letters = n;
+              show();
+            },
+            onStatus: (msg) => {
+              statusText = msg;
+              show();
+            },
+          })
+        : await polishCardWithAi({
+            apiPreset: preset,
+            overrideModelId: model,
+            overrideMaxTokens: maxTokens,
+            overrideGeminiFlex: geminiFlex,
+            card: now,
+            options,
+            contentRating,
+            priceTable: modelPriceTable,
+            signal: mine.signal,
+            onProgress: (n) => {
+              letters = n;
+              show();
+            },
+            // One call when it starts, another when it has to ask the model a second time.
+            onStatus: (msg) => {
+              turns++;
+              letters = 0;
+              statusText = msg;
+              show();
+            },
+          });
       if (!mine.signal.aborted) setStep({ is: "compare", proposal: read(now, result, true) });
     } catch (err) {
       setStep(mine.signal.aborted ? { is: "options", stopped: true } : { is: "options", failure: errorText(err) });

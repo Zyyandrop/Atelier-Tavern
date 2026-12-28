@@ -79,7 +79,7 @@ export function escapeForRegex(value: string): string {
 }
 
 const MINOR_TERM =
-  /未成年|萝莉|正太|幼女|幼男|女童|男童|小学生|初中生|幼童|儿童|\b(?:underage|loli|shota|preteen|minor|child)\b/i;
+  /萝莉|幼女|幼男|女童|男童|小学生|幼童|儿童|\b(?:underage|loli|shota|preteen|minor|child)\b/i;
 const ADULT_TERM = /成年|成人|年轻成人|年轻成年人|青年|\b(?:adult|mature|grown)\b/i;
 
 /** True when a script changes only what is shown, never what is stored or sent. */

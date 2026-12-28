@@ -1,6 +1,6 @@
 import { db, makeId } from "../db/database";
 import { mergeTokenUsages } from "../engine/billing";
-import { buildAdvancePrompt, buildDraftPrompt, cleanDraft } from "../engine/autopilot";
+import { buildAdvancePrompt, buildDraftPrompt, buildPickChoicePrompt, cleanDraft } from "../engine/autopilot";
 import { streamChatCompletion, streamChatCompletionWithTools } from "../engine/llm-client";
 import { stripHiddenForPreview } from "../engine/regex-pipeline";
 import { REGEX_PLACEMENT } from "../engine/st-regex";
@@ -420,7 +420,12 @@ export async function advanceStory(speakerId?: string): Promise<void> {
   const session = selectSession(getState());
   const userName = selectPersona(getState())?.name || "旅人";
   askAgain = () => advanceStory(speakerId);
-  if (session) await reply(session, messages, { speakerId, instruction: buildAdvancePrompt({ userName }) });
+  if (session) {
+    await reply(session, messages, {
+      speakerId,
+      instruction: buildAdvancePrompt({ userName, storyDirection: session.storyDirection }),
+    });
+  }
 }
 
 /** Writes another version of a reply. */
@@ -488,7 +493,12 @@ export async function draftLine(): Promise<Draft | null> {
   const show = () => setState({ composer: cleanDraft(stream.get().text, userName) });
   try {
     const runtime = await resolveRuntime(now, session, now.messages);
-    const instruction = buildDraftPrompt({ userName, charName: runtime.speaker.name, outline });
+    const instruction = buildDraftPrompt({
+      userName,
+      charName: runtime.speaker.name,
+      outline,
+      storyDirection: session.storyDirection,
+    });
     const prompt = assembleFor(
       now, session, runtime,
       [...now.messages, instructionMessage(session.id, instruction, (now.messages.at(-1)?.seq ?? -1) + 0.5)],
@@ -531,3 +541,38 @@ export async function draftLine(): Promise<Draft | null> {
 }
 
 export const lastReplyText = (): string => activeText(getState().messages.at(-1));
+
+/** Uses the model (lightly) to pick the action choice that best matches the player's desired story direction. */
+export async function pickChoiceByDirection(
+  choices: readonly string[],
+  storyDirection: string
+): Promise<{ index: number; usage?: TokenUsage } | null> {
+  const now = getState();
+  const preset = selectApiPreset(now);
+  if (!preset || choices.length < 2 || !storyDirection.trim()) return null;
+  const promptText = buildPickChoicePrompt(choices, storyDirection);
+  let out = "";
+  try {
+    const res = await streamChatCompletion(
+      { ...preset, maxTokens: 64, thinkingEffort: "off", enablePromptCaching: false, enableWebSearch: false },
+      [{ role: "user", content: promptText }],
+      {
+        onDelta: (d) => {
+          out += d;
+        },
+        onThinkingDelta: () => {},
+      },
+      undefined,
+      { priceTable: selectSettings(now).modelPriceTable }
+    );
+    const raw = (res.content || out).trim();
+    const match = raw.match(/\d+/);
+    const idx = match ? Number(match[0]) - 1 : -1;
+    if (idx >= 0 && idx < choices.length) {
+      return { index: idx, usage: res.usage };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}

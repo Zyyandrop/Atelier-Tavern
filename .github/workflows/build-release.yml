@@ -96,6 +96,7 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
+          prerelease: ${{ contains(github.ref, '-') }}
           files: "AtelierTavern-v${{ steps.ver.outputs.app_ver }}-Android.apk"
           overwrite_files: false
 
@@ -147,6 +148,7 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
+          prerelease: ${{ contains(github.ref, '-') }}
           files: |
             AtelierTavern-v${{ steps.ver.outputs.app_ver }}-Windows-Setup.exe
             AtelierTavern-v${{ steps.ver.outputs.app_ver }}-Windows-Portable.exe
@@ -217,4 +219,5 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
+          prerelease: ${{ contains(github.ref, '-') }}
           files: "AtelierTavern-v${{ steps.ver.outputs.app_ver }}-iOS-Unsigned.ipa"

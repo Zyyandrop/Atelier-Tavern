@@ -1,4 +1,4 @@
-import { detectProviderTemplate, type ProviderModelItem } from "../../engine/provider-catalog";
+import { detectProviderTemplate, presetSupportsGeminiFlex, type ProviderModelItem } from "../../engine/provider-catalog";
 import { convertUsd, currencySymbol, estimateCostUsd, formatMoney, matchModelPrice } from "../../engine/billing";
 import { selectSettings } from "../../state/selectors";
 import { derive, useStore } from "../../state/store";
@@ -46,13 +46,17 @@ export function useReplyCost(preset: ApiPreset | null): (model: ProviderModelIte
     if (local) return tr("免费", "free");
     const price = knownPrice(model.id, modelPriceTable);
     if (!price) return COST_WORDS.find(([hint]) => hint.test(model.costHint))?.[1]() ?? "";
-    const usd = estimateCostUsd(turn, model.id, modelPriceTable);
+    const rawUsd = estimateCostUsd(turn, model.id, modelPriceTable);
+    const flexActive = Boolean(preset?.enableGeminiFlex) && presetSupportsGeminiFlex(preset ? { ...preset, model: model.id } : null);
+    const usd = flexActive ? rawUsd * 0.5 : rawUsd;
     const least = convertUsd(usd, displayCurrency, currencyRates) < 0.01;
     if (least) {
       const cent = `${currencySymbol(displayCurrency)}0.01`;
       return tr(`每条不到 ${cent}`, `under ${cent} a reply`);
     }
     const money = formatMoney(usd, displayCurrency, currencyRates, { compact: true });
-    return tr(`每条约 ${money}`, `about ${money} a reply`);
+    return flexActive
+      ? tr(`每条约 ${money}（Flex 半价）`, `about ${money} (Flex)`)
+      : tr(`每条约 ${money}`, `about ${money} a reply`);
   };
 }

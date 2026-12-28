@@ -329,6 +329,11 @@ export async function deleteApiPreset(id: string): Promise<void> {
   if (settings?.activePresetId === id) await selectApiPresetId(getState().apiPresets[0].id);
 }
 
+export async function patchApiPresetById(id: string, patch: Partial<ApiPreset>): Promise<void> {
+  const preset = getState().apiPresets.find((p) => p.id === id);
+  if (preset) await saveApiPreset({ ...preset, ...patch, updatedAt: Date.now() });
+}
+
 export async function patchApiPreset(patch: Partial<ApiPreset>): Promise<void> {
   const preset = selectApiPreset(getState());
   if (preset) await saveApiPreset({ ...preset, ...patch, updatedAt: Date.now() });

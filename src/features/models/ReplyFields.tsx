@@ -1,5 +1,5 @@
 import { presetSupportsGeminiFlex } from "../../engine/provider-catalog";
-import { patchApiPreset, patchSession, updateSettings } from "../../state/data";
+import { patchApiPreset, patchApiPresetById, patchSession, updateSettings } from "../../state/data";
 import { isWebSearchOn, selectSession, selectSettings } from "../../state/selectors";
 import { useStore } from "../../state/store";
 import type { ApiPreset } from "../../types/models";
@@ -97,21 +97,21 @@ export function WebField({ preset, always }: { preset: ApiPreset; always?: boole
   );
 }
 
-/** Always there, so that one can find it. Only some models of Google know it. */
+/** Always there, so that one can find it. Supported by Google Gemini 2.5 / 3 / 4 (AI Studio & OpenRouter). */
 export function FlexField({ preset }: { preset: ApiPreset }) {
   const { t } = useUiLanguage();
   const able = presetSupportsGeminiFlex(preset);
   return (
     <Switch
-      label={t("Flex 档位", "Flex tier")}
+      label={t("Google Flex 档位", "Google Flex tier")}
       help={
         able
-          ? t("大约半价，忙的时候要排队，回复会变慢。", "About half the price. Replies may have to queue.")
-          : t("换成支持的 Google 模型后可以打开。", "Needs a Google model that supports it.")
+          ? t("官方约半价（50% 折扣），忙时可能排队变慢，适合长卡润色与不急的对话。", "About half the price (~50% off). Replies may queue during peak load.")
+          : t("切换到 Google Gemini 官方或 OpenRouter 的 google/gemini-2.5 / 3 / 4 模型后可开启。", "Available on Google Gemini official or OpenRouter google/gemini-2.5 / 3 / 4 models.")
       }
       disabled={!able}
       checked={able && Boolean(preset.enableGeminiFlex)}
-      onChange={(enableGeminiFlex) => void patchApiPreset({ enableGeminiFlex })}
+      onChange={(enableGeminiFlex) => void patchApiPresetById(preset.id, { enableGeminiFlex })}
     />
   );
 }

@@ -2,12 +2,12 @@ import { useEffect, useState, type ReactNode } from "react";
 import { ArrowUpRight, Check, Copy, Ellipsis, Pencil, Plus, Trash2 } from "lucide-react";
 import { presetNeedsApiKey } from "../../engine/provider-catalog";
 import { useFeature } from "../../modes/features";
-import { deleteApiPreset, patchApiPreset, saveApiPreset, selectApiPresetId } from "../../state/data";
+import { deleteApiPreset, patchApiPresetById, saveApiPreset, selectApiPresetId } from "../../state/data";
 import { selectApiPreset } from "../../state/selectors";
 import { useStore } from "../../state/store";
 import type { ApiPreset } from "../../types/models";
 import {
-  Button, confirmDelete, cx, Field, List, MenuButton, promptText, Row, Section, Segmented, TextInput, useSavedText, useUiLanguage,
+  Button, confirmDelete, cx, Field, List, MenuButton, Note, promptText, Row, Section, Segmented, TextInput, useSavedText, useUiLanguage,
 } from "../../ui";
 import { Balance, FlexField, ModelList, useReplyCost, WebField } from "../models";
 import { ApiDetails } from "./ApiDetails";
@@ -15,7 +15,7 @@ import { ConnectionTest } from "./ConnectionTest";
 import { KeyField } from "./KeyField";
 import { ServiceSheet } from "./ServiceSheet";
 import {
-  addConnection, chooseService, copyConnection, FIRST_SERVICES, listServices, modelName, needsAddress, serviceOf, type Service,
+  addConnection, chooseService, copyConnection, existingConnectionFor, FIRST_SERVICES, listServices, modelName, needsAddress, serviceOf, type Service,
 } from "./services";
 
 const lacksKey = (preset: ApiPreset) => presetNeedsApiKey(preset) && !preset.apiKey.trim();
@@ -53,20 +53,27 @@ function Step({ number, title, value, done, open, onOpen, children }: {
 function Services({ current }: { current: Service | null }) {
   const { t } = useUiLanguage();
   const [all, setAll] = useState(false);
+  const [pending, setPending] = useState<Service | null>(null);
   const known = listServices();
   const first = FIRST_SERVICES.map((id) => known.find((s) => s.id === id)).filter((s) => s !== undefined);
   const shown = current && !first.some((s) => s.id === current.id) ? [current, ...first] : first;
+  const activeId = pending?.id ?? current?.id;
+  const confirmSwitch = async (service: Service) => {
+    setPending(null);
+    await chooseService(service);
+  };
+  const existing = pending ? existingConnectionFor(pending) : undefined;
   return (
     <>
       <div role="radiogroup" aria-label={t("服务", "Service")} className="services">
         {shown.map((service) => (
-          <label key={service.id} className={cx("service", service.id === current?.id && "is-current")}>
+          <label key={service.id} className={cx("service", service.id === activeId && "is-current")}>
             <input
               type="radio"
               name="service"
               className="radio"
-              checked={service.id === current?.id}
-              onChange={() => void chooseService(service)}
+              checked={service.id === activeId}
+              onChange={() => setPending(service.id === current?.id ? null : service)}
             />
             <span className="service-text">
               <span className="service-name">{service.title}</span>
@@ -75,13 +82,29 @@ function Services({ current }: { current: Service | null }) {
           </label>
         ))}
       </div>
+      {pending && (
+        <Note
+          action={
+            <div style={{ display: "flex", gap: 8 }}>
+              <Button size="small" onClick={() => setPending(null)}>{t("取消", "Cancel")}</Button>
+              <Button size="small" kind="primary" onClick={() => void confirmSwitch(pending)}>
+                {t("确定连接", "Confirm")}
+              </Button>
+            </div>
+          }
+        >
+          {existing?.apiKey.trim()
+            ? t(`切换到「${pending.title}」（已保留它的密钥，原连接也不会丢失）。`, `Switch to ${pending.title} (its saved key and your previous connection are both kept).`)
+            : t(`确认切换到「${pending.title}」吗？原连接和密钥都会保留，可随时切回。`, `Switch to ${pending.title}? Your current connection and key will be kept.`)}
+        </Note>
+      )}
       <Button kind="plain" className="step-more" onClick={() => setAll(true)}>{t("别的服务", "Other services")}</Button>
       <ServiceSheet
         open={all}
         title={t("选一家服务", "Choose a service")}
         current={current?.id}
         onClose={() => setAll(false)}
-        onChoose={(service) => void chooseService(service)}
+        onChoose={(service) => void confirmSwitch(service)}
       />
     </>
   );
@@ -89,7 +112,7 @@ function Services({ current }: { current: Service | null }) {
 
 function AddressField({ preset, local }: { preset: ApiPreset; local: boolean }) {
   const { t } = useUiLanguage();
-  const field = useSavedText(preset.baseUrl, (baseUrl) => void patchApiPreset({ baseUrl: baseUrl.trim() }));
+  const field = useSavedText(preset.baseUrl, (baseUrl) => void patchApiPresetById(preset.id, { baseUrl: baseUrl.trim() }));
   return (
     <Field
       label={t("地址", "Address")}
@@ -119,7 +142,7 @@ function Key({ preset, service }: { preset: ApiPreset; service: Service | null }
             { value: "plan", label: t("包月套餐", "Monthly plan") },
             { value: "standard", label: t("按用量", "By use") },
           ]}
-          onChange={(way) => void patchApiPreset({ baseUrl: way === "plan" ? service.codingPlanUrl : service.standardUrl })}
+          onChange={(way) => void patchApiPresetById(preset.id, { baseUrl: way === "plan" ? service.codingPlanUrl : service.standardUrl })}
         />
       )}
       {!local && (
@@ -127,7 +150,7 @@ function Key({ preset, service }: { preset: ApiPreset; service: Service | null }
           key={`${preset.id}-key`}
           label={t("密钥", "Key")}
           value={preset.apiKey}
-          onSave={(apiKey) => void patchApiPreset({ apiKey })}
+          onSave={(apiKey) => void patchApiPresetById(preset.id, { apiKey })}
           placeholder={service?.keyHint.split(/[（(或 ]/)[0] || "sk-…"}
         />
       )}
@@ -139,11 +162,23 @@ function Key({ preset, service }: { preset: ApiPreset; service: Service | null }
               "The key shows the service that it is you. It stays on this device and goes to that service only."
             )}
       </p>
-      {service?.keyPage && (
-        <a className="ext-link step-link" href={service.keyPage} target="_blank" rel="noopener noreferrer">
-          {local ? t("下载 Ollama", "Get Ollama") : t(`去 ${service.title} 拿密钥`, `Get a key from ${service.title}`)}
-          <ArrowUpRight aria-hidden />
-        </a>
+      {(service?.keyPage || service?.planPage) && (
+        <div className="step-links">
+          {service?.keyPage && (
+            <a className="ext-link step-link" href={service.keyPage} target="_blank" rel="noopener noreferrer">
+              {local ? t("下载 Ollama", "Get Ollama") : t(`去 ${service.title} 拿 API 密钥`, `Get a key from ${service.title}`)}
+              <ArrowUpRight aria-hidden />
+            </a>
+          )}
+          {service?.planPage && service.planPage !== service.keyPage && (
+            <a className="ext-link step-link" href={service.planPage} target="_blank" rel="noopener noreferrer">
+              {service.codingPlanUrl
+                ? t(`${service.title} 包月 / Coding Plan`, `${service.title} plan / billing`)
+                : t(`${service.title} 余额 / 充值`, `${service.title} billing / credits`)}
+              <ArrowUpRight aria-hidden />
+            </a>
+          )}
+        </div>
       )}
     </div>
   );
@@ -242,6 +277,7 @@ function Connections({ presets, current }: { presets: ApiPreset[]; current: ApiP
       <ServiceSheet
         open={adding}
         title={t("新的连接连到哪里", "Where should it connect to")}
+        confirmLabel={t("添加并连接", "Add & connect")}
         onClose={() => setAdding(false)}
         onChoose={(service) => void addConnection(service)}
       />
@@ -275,10 +311,16 @@ export function ApiPage() {
       <ConnectionTest preset={preset} />
       {started && <Balance />}
       {(started || presets.length > 1) && <Connections presets={presets} current={preset} />}
-      {more && (
+      {more ? (
         <Section title={t("新对话默认", "For new chats")}>
           <div className="settings-switches">
             <WebField preset={preset} always />
+            <FlexField preset={preset} />
+          </div>
+        </Section>
+      ) : (
+        <Section title={t("费用与档位", "Tier & cost")}>
+          <div className="settings-switches">
             <FlexField preset={preset} />
           </div>
         </Section>

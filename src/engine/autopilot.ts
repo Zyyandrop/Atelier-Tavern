@@ -81,16 +81,23 @@ export interface DraftPromptInput {
   charName: string;
   /** What the player has typed so far. The draft builds on it. */
   outline?: string;
+  /** Where the player wants the story to go next. */
+  storyDirection?: string;
 }
 
 /** Asks for the player's next line. Wording after SillyTavern's impersonation prompt. */
-export function buildDraftPrompt({ userName, charName, outline }: DraftPromptInput): string {
+export function buildDraftPrompt({ userName, charName, outline, storyDirection }: DraftPromptInput): string {
   const lines = [
     `[代写：以 ${userName} 的视角写出 ${userName} 的下一条消息。`,
     `参照此前 ${userName} 说话的语气、人称、篇幅与格式；如果没有先例，写 1–3 句。`,
     `只写 ${userName} 的言行，不替 ${charName} 或其他角色说话、行动，也不推进到对方回应之后。`,
     `直接输出这条消息本身：不加姓名前缀、解释、思考过程、状态栏或选项列表。]`,
   ];
+  if (storyDirection?.trim()) {
+    lines.push(
+      `[接下来的剧情走向参考：请在撰写 ${userName} 的言行与决定时，自然贴合并尽量往这个方向推动——${storyDirection.trim()}]`
+    );
+  }
   if (outline?.trim()) {
     lines.push(`[${userName} 想表达的大意，请据此扩写成一条消息：${outline.trim()}]`);
   }
@@ -98,10 +105,30 @@ export function buildDraftPrompt({ userName, charName, outline }: DraftPromptInp
 }
 
 /** Asks for the story to go on without a line of the player. */
-export function buildAdvancePrompt({ userName }: Pick<DraftPromptInput, "userName">): string {
-  return [
+export function buildAdvancePrompt({
+  userName,
+  storyDirection,
+}: Pick<DraftPromptInput, "userName" | "storyDirection">): string {
+  const lines = [
     `[继续剧情：${userName} 这一轮没有新的言行。请从上一条的结尾自然往下写，让场景和其他角色推动故事。`,
     `不要替 ${userName} 说话、做决定或描写其内心，不要复述已写过的内容。]`,
+  ];
+  if (storyDirection?.trim()) {
+    lines.push(`[接下来的剧情走向参考：请尽量让剧情自然往这个方向发展——${storyDirection.trim()}]`);
+  }
+  return lines.join("\n");
+}
+
+/** Builds a tiny prompt asking the model which numbered option best fits the desired story direction. */
+export function buildPickChoicePrompt(choices: readonly string[], storyDirection: string): string {
+  const list = choices.map((c, i) => `${i + 1}. ${c}`).join("\n");
+  return [
+    "你是互动小说导演助手。请根据玩家希望的「接下来的剧情走向」，从下面的可选行动里选出最贴合、最能推动该走向的那一项。",
+    "只输出对应的数字编号（例如 2），不要输出任何解释或多余文字。",
+    "",
+    `【希望的剧情走向】\n${storyDirection.trim()}`,
+    "",
+    `【可选行动】\n${list}`,
   ].join("\n");
 }
 

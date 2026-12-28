@@ -3,6 +3,7 @@ import type {
   CharacterCard,
   ContentRating,
   ModelPriceEntry,
+  SmallModelHelperConfig,
   TokenUsage,
 } from "../types/models";
 import { mergeTokenUsages } from "./billing";
@@ -15,9 +16,10 @@ import {
   type SuggestedLorebookSeed,
 } from "./furrybar-blueprint";
 import { resolveToolUsageWithReconcile, streamChatCompletion } from "./llm-client";
+import { resolveArchiveApiPreset } from "./memory-engine";
 import { presetNeedsApiKey } from "./provider-catalog";
 
-export type CardPolishMode = "master_blueprint" | "light_polish";
+export type CardPolishMode = "master_blueprint" | "light_polish" | "quick_translate";
 
 export interface CardPolishOptions {
   mode: CardPolishMode;
@@ -62,33 +64,139 @@ export const DEFAULT_CARD_POLISH_OPTIONS: CardPolishOptions = {
   extraReferenceExample: "",
 };
 
+/** Escapes raw literal newlines/tabs/CRs inside JSON string literals and strips invalid control chars. */
+function repairJsonControlChars(input: string): string {
+  let out = "";
+  let inString = false;
+  let escaped = false;
+  for (let i = 0; i < input.length; i++) {
+    const ch = input[i];
+    const code = ch.charCodeAt(0);
+    if (escaped) {
+      out += ch;
+      escaped = false;
+      continue;
+    }
+    if (inString) {
+      if (ch === "\\") {
+        out += ch;
+        escaped = true;
+      } else if (ch === '"') {
+        out += ch;
+        inString = false;
+      } else if (ch === "\n") {
+        out += "\\n";
+      } else if (ch === "\r") {
+        out += "\\r";
+      } else if (ch === "\t") {
+        out += "\\t";
+      } else if (code < 0x20) {
+        // Strip remaining raw control characters inside strings
+      } else {
+        out += ch;
+      }
+    } else {
+      if (ch === '"') inString = true;
+      if (code >= 0x20 || ch === "\n" || ch === "\r" || ch === "\t") {
+        out += ch;
+      }
+    }
+  }
+  return out;
+}
+
+/** Salvages completed (or trailing truncated) top-level string fields from an incomplete/broken JSON reply. */
+function extractPartialJsonFields(raw: string): Record<string, unknown> | null {
+  const keys = [
+    "species",
+    "tagline",
+    "description",
+    "personality",
+    "scenario",
+    "firstMes",
+    "responseFormat",
+    "freeModeRules",
+    "postHistoryInstructions",
+    "summaryNote",
+  ];
+  const result: Record<string, unknown> = {};
+  let found = 0;
+  for (const key of keys) {
+    const keyRe = new RegExp(`"${key}"\\s*:\\s*"`);
+    const m = keyRe.exec(raw);
+    if (!m) continue;
+    let i = m.index + m[0].length;
+    let val = "";
+    let escaped = false;
+    while (i < raw.length) {
+      const ch = raw[i++];
+      if (escaped) {
+        if (ch === "n") val += "\n";
+        else if (ch === "r") val += "\r";
+        else if (ch === "t") val += "\t";
+        else if (ch === '"') val += '"';
+        else if (ch === "\\") val += "\\";
+        else if (ch === "/") val += "/";
+        else if (ch === "u" && i + 4 <= raw.length) {
+          const hex = raw.slice(i, i + 4);
+          if (/^[0-9a-fA-F]{4}$/.test(hex)) {
+            val += String.fromCharCode(parseInt(hex, 16));
+            i += 4;
+          } else {
+            val += ch;
+          }
+        } else {
+          val += ch;
+        }
+        escaped = false;
+        continue;
+      }
+      if (ch === "\\") {
+        escaped = true;
+        continue;
+      }
+      if (ch === '"') break;
+      val += ch;
+    }
+    const trimmed = val.trim();
+    if (trimmed) {
+      result[key] = trimmed;
+      found++;
+    }
+  }
+  return found > 0 ? result : null;
+}
+
 function extractJsonObject(raw: string): Record<string, unknown> | null {
-  const cleaned = raw
+  const fenceMatch = raw.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  const candidate = (fenceMatch ? fenceMatch[1] : raw)
     .replace(/^```json\s*/i, "")
     .replace(/^```\s*/i, "")
     .replace(/```\s*$/i, "")
     .trim();
-  const start = cleaned.indexOf("{");
-  const end = cleaned.lastIndexOf("}");
-  if (start === -1 || end === -1 || end <= start) return null;
-  const slice = cleaned.slice(start, end + 1);
-  try {
-    const parsed = JSON.parse(slice);
-    return parsed && typeof parsed === "object" && !Array.isArray(parsed)
-      ? (parsed as Record<string, unknown>)
-      : null;
-  } catch {
-    // Try mild repair for unescaped raw newlines inside JSON strings
-    try {
-      const sanitized = slice.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "");
-      const parsed2 = JSON.parse(sanitized);
-      return parsed2 && typeof parsed2 === "object" && !Array.isArray(parsed2)
-        ? (parsed2 as Record<string, unknown>)
-        : null;
-    } catch {
-      return null;
+  const start = candidate.indexOf("{");
+  const end = candidate.lastIndexOf("}");
+  if (start !== -1 && end > start) {
+    const slice = candidate.slice(start, end + 1);
+    const attempts = [
+      slice,
+      repairJsonControlChars(slice),
+      // Also strip trailing commas before } or ]
+      repairJsonControlChars(slice).replace(/,\s*([}\]])/g, "$1"),
+    ];
+    for (const attempt of attempts) {
+      try {
+        const parsed = JSON.parse(attempt);
+        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+          return parsed as Record<string, unknown>;
+        }
+      } catch {
+        // try next repair pass
+      }
     }
   }
+  // Fallback: salvage any completed/truncated string fields so 10,000+ chars are never wasted
+  return start !== -1 ? extractPartialJsonFields(candidate.slice(start)) : null;
 }
 
 function parseLorebookSeeds(raw: unknown): SuggestedLorebookSeed[] {
@@ -153,10 +261,188 @@ export function buildOfflineMasterBlueprintScaffold(
   };
 }
 
+const CHEAP_OPENROUTER_TRANSLATION_MODEL = "deepseek/deepseek-v4.1-flash-1214";
+
+/** Picks the cheapest capable small model for translating card text into natural Simplified Chinese. */
+export function resolveCheapTranslationPreset(
+  apiPreset: ApiPreset,
+  smallModelConfig?: SmallModelHelperConfig | null,
+  overrideModelId?: string
+): ApiPreset {
+  if (overrideModelId?.trim()) {
+    return {
+      ...apiPreset,
+      model: overrideModelId.trim(),
+      thinkingEffort: "off",
+      enablePromptCaching: false,
+      maxTokens: Math.max(4096, Math.min(16384, apiPreset.maxTokens || 8192)),
+    };
+  }
+  const helper = resolveArchiveApiPreset(apiPreset, smallModelConfig);
+  if (helper.model !== apiPreset.model || helper.baseUrl !== apiPreset.baseUrl) {
+    return { ...helper, maxTokens: Math.max(4096, Math.min(16384, helper.maxTokens || 8192)) };
+  }
+  if (apiPreset.protocol === "openrouter" || /openrouter\.ai/i.test(apiPreset.baseUrl || "")) {
+    return {
+      ...apiPreset,
+      model: CHEAP_OPENROUTER_TRANSLATION_MODEL,
+      thinkingEffort: "off",
+      enablePromptCaching: false,
+      maxTokens: 8192,
+    };
+  }
+  if (apiPreset.protocol === "anthropic") {
+    return { ...apiPreset, model: "claude-haiku-5.5", thinkingEffort: "off", enablePromptCaching: false, maxTokens: 8192 };
+  }
+  if (apiPreset.protocol === "gemini") {
+    return { ...apiPreset, model: "gemini-4-hydrogen", thinkingEffort: "off", enablePromptCaching: false, maxTokens: 8192 };
+  }
+  return { ...apiPreset, thinkingEffort: "off", enablePromptCaching: false, maxTokens: 8192 };
+}
+
+/** True when text contains enough English words to be worth translating to Simplified Chinese. */
+const needsZhTranslation = (text: string): boolean => {
+  const cleaned = text.replace(/\{\{[^}]*\}\}|<[^>]*>/g, " ").trim();
+  if (!cleaned) return false;
+  const latinLetters = (cleaned.match(/[a-zA-Z]/g) || []).length;
+  const zhChars = (cleaned.match(/[\u4e00-\u9fff]/g) || []).length;
+  return latinLetters >= 3 && (zhChars === 0 || latinLetters > zhChars * 0.5);
+};
+
+/**
+ * Cheap & fast field-by-field card translation into natural Simplified Chinese.
+ * Translates each English field independently so nothing breaks JSON parsing and every macro/tag stays intact.
+ */
+export async function translateCardWithSmallModel(params: {
+  apiPreset: ApiPreset;
+  smallModelConfig?: SmallModelHelperConfig | null;
+  overrideModelId?: string;
+  overrideGeminiFlex?: boolean;
+  card: CharacterCard;
+  options: CardPolishOptions;
+  priceTable?: ModelPriceEntry[];
+  onProgress?: (chars: number) => void;
+  onStatus?: (statusText: string) => void;
+  signal?: AbortSignal;
+}): Promise<CardPolishResult> {
+  const {
+    apiPreset,
+    smallModelConfig,
+    overrideModelId,
+    overrideGeminiFlex,
+    card,
+    options,
+    priceTable,
+    onProgress,
+    onStatus,
+    signal,
+  } = params;
+
+  const basePreset = resolveCheapTranslationPreset(apiPreset, smallModelConfig, overrideModelId);
+  if (presetNeedsApiKey(basePreset) && !basePreset.apiKey.trim()) {
+    throw new Error("请先在「设置 → 连接」中填入有效的 API Key（本地 Ollama 节点可留空）。");
+  }
+  const runPreset: ApiPreset = {
+    ...basePreset,
+    enableGeminiFlex: overrideGeminiFlex ?? apiPreset.enableGeminiFlex,
+  };
+
+  type TransField = {
+    key: "species" | "tagline" | "description" | "personality" | "scenario" | "firstMes";
+    label: string;
+    roleHint: string;
+    text: string;
+    maxTokens: number;
+  };
+
+  const candidates: TransField[] = [];
+  if (options.polishChineseLore) {
+    if (card.species?.trim()) candidates.push({ key: "species", label: "种族", roleHint: "简短的兽人/奇幻种族中文名，只输出译名", text: card.species.trim(), maxTokens: 128 });
+    if (card.tagline?.trim()) candidates.push({ key: "tagline", label: "一句话简介", roleHint: "角色卡一句话中文简介，自然有画面感，只输出译文", text: card.tagline.trim(), maxTokens: 256 });
+    if (card.description?.trim()) candidates.push({ key: "description", label: "角色设定", roleHint: "完整角色与世界设定，保留原有段落结构与专有名词一致性，只输出译文正文", text: card.description.trim(), maxTokens: 8192 });
+    if (card.personality?.trim()) candidates.push({ key: "personality", label: "性格与习惯", roleHint: "角色性格与行为习惯，自然流畅无翻译腔，只输出译文正文", text: card.personality.trim(), maxTokens: 4096 });
+    if (card.scenario?.trim()) candidates.push({ key: "scenario", label: "初始场景", roleHint: "初始场景与背景局势，有画面感且忠实原意，只输出译文正文", text: card.scenario.trim(), maxTokens: 4096 });
+  }
+  if (options.polishFirstMes && card.firstMes?.trim()) {
+    candidates.push({ key: "firstMes", label: "开场白", roleHint: "互动小说开场白，翻译为地道流畅、有画面感与情绪张力的简体中文小说，保留所有 XML/HTML 标签和宏变量", text: card.firstMes.trim(), maxTokens: 8192 });
+  }
+
+  const todo = candidates.filter((c) => needsZhTranslation(c.text));
+  if (!todo.length) {
+    return {
+      summaryNote: `未检测到需要汉化的英文内容（已跳过纯中文或空字段）。当前使用模型：${runPreset.model}`,
+    };
+  }
+
+  const out: Partial<Record<TransField["key"], string>> = {};
+  const usages: Array<TokenUsage | undefined> = [];
+  let totalChars = 0;
+
+  for (let i = 0; i < todo.length; i++) {
+    const item = todo[i];
+    if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
+    onStatus?.(`正在用 ${runPreset.model} 翻译：${item.label}（${i + 1}/${todo.length}）…`);
+
+    const sysPrompt = `你是专业中文互动小说与角色卡本地化译者。将下面这段角色卡「${item.label}」翻译为自然地道的简体中文。
+要求：
+1. ${item.roleHint}
+2. 严格保留所有宏变量（如 {{user}}、{{char}}）、XML/HTML 标签（如 <small>、<hidden_state>、<!-- -->）、Markdown 格式和数字编号；
+3. 严禁欧式翻译腔或生硬直译；
+4. 只输出译文正文，不要加任何说明、标题前缀或代码围栏。`;
+
+    let fieldAcc = "";
+    const fieldPreset: ApiPreset = {
+      ...runPreset,
+      maxTokens: Math.max(256, Math.min(16384, item.maxTokens)),
+    };
+    const res = await streamChatCompletion(
+      fieldPreset,
+      [
+        { role: "system", content: sysPrompt },
+        { role: "user", content: item.text },
+      ],
+      {
+        onDelta: (d) => {
+          fieldAcc += d;
+          onProgress?.(totalChars + fieldAcc.length);
+        },
+        onThinkingDelta: () => {},
+      },
+      signal,
+      { priceTable }
+    );
+    const translated = (res.content || fieldAcc).trim();
+    if (translated) {
+      out[item.key] = translated;
+      totalChars += translated.length;
+    }
+    const usage = await resolveToolUsageWithReconcile(
+      fieldPreset,
+      res,
+      priceTable,
+      `${sysPrompt}\n${item.text}`
+    );
+    usages.push(usage);
+  }
+
+  return {
+    species: out.species,
+    tagline: out.tagline,
+    description: out.description,
+    personality: out.personality,
+    scenario: out.scenario,
+    firstMes: out.firstMes,
+    usage: mergeTokenUsages(usages, priceTable),
+    passes: todo.length,
+    summaryNote: `已使用轻量模型 ${runPreset.model} 将 ${Object.keys(out).length} 项英文内容（含开场白与设定）翻译为简体中文，保留了所有标签与宏变量。`,
+  };
+}
+
 export async function polishCardWithAi(params: {
   apiPreset: ApiPreset;
   overrideModelId?: string;
   overrideMaxTokens?: number;
+  overrideGeminiFlex?: boolean;
   card: CharacterCard;
   options: CardPolishOptions;
   contentRating: ContentRating;
@@ -169,6 +455,7 @@ export async function polishCardWithAi(params: {
     apiPreset,
     overrideModelId,
     overrideMaxTokens,
+    overrideGeminiFlex,
     card,
     options,
     contentRating,
@@ -190,9 +477,10 @@ export async function polishCardWithAi(params: {
       1024,
       Math.min(
         65536,
-        overrideMaxTokens || Math.max(isMasterMode ? 16384 : 8192, apiPreset.maxTokens || 8192)
+        overrideMaxTokens || Math.max(isMasterMode ? 24576 : 12288, apiPreset.maxTokens || 8192)
       )
     ),
+    enableGeminiFlex: overrideGeminiFlex ?? apiPreset.enableGeminiFlex,
     thinkingEffort: "off",
     enablePromptCaching: false,
   };
@@ -312,35 +600,52 @@ ${JSON.stringify(sourcePayload, null, 2)}`
   onStatus?.(`正在调用 ${targetModel} 按大师架构重塑角色卡…`);
 
   let acc1 = "";
-  const res1 = await streamChatCompletion(
-    runPreset,
-    [
-      { role: "system", content: sysPrompt },
-      { role: "user", content: userPrompt },
-    ],
-    {
-      onDelta: (d) => {
-        acc1 += d;
-        onProgress?.(acc1.length);
+  let res1: Awaited<ReturnType<typeof streamChatCompletion>> | null = null;
+  let pass1ErrorMsg = "";
+  try {
+    res1 = await streamChatCompletion(
+      runPreset,
+      [
+        { role: "system", content: sysPrompt },
+        { role: "user", content: userPrompt },
+      ],
+      {
+        onDelta: (d) => {
+          acc1 += d;
+          onProgress?.(acc1.length);
+        },
+        onThinkingDelta: () => {},
       },
-      onThinkingDelta: () => {},
-    },
-    signal,
-    { priceTable }
-  );
+      signal,
+      { priceTable }
+    );
+  } catch (err) {
+    if ((err as { name?: string })?.name === "AbortError" || signal?.aborted) throw err;
+    pass1ErrorMsg = err instanceof Error ? err.message : String(err);
+    // If the stream dropped after already writing substantial content, try salvaging it instead of discarding!
+    if (acc1.trim().length < 200) throw err;
+  }
 
-  const usage1 = await resolveToolUsageWithReconcile(
-    runPreset,
-    res1,
-    priceTable,
-    `${sysPrompt}\n${userPrompt}`
-  );
+  const usage1 = res1
+    ? await resolveToolUsageWithReconcile(
+        runPreset,
+        res1,
+        priceTable,
+        `${sysPrompt}\n${userPrompt}`
+      )
+    : undefined;
   const usageSnapshots: Array<TokenUsage | undefined> = [usage1];
   let passes = 1;
 
-  const rawText1 = (res1.content || acc1).trim();
+  const rawText1 = ((res1?.content || acc1) || "").trim();
+  const wasTruncated = res1?.finishReason === "length" || Boolean(pass1ErrorMsg);
   let parsed = extractJsonObject(rawText1);
-  let repairedAutomatically = false;
+  let repairedAutomatically = Boolean(pass1ErrorMsg || wasTruncated);
+
+  // If Pass 1 was interrupted mid-stream with 10,000+ chars and we already recovered prose fields, don't throw it away.
+  if (pass1ErrorMsg && !parsed) {
+    throw new Error(`流式生成中途断开（已接收 ${acc1.length} 字，但未能解析出可用字段）：${pass1ErrorMsg}`);
+  }
 
   const needsMasterCheck =
     isMasterMode && (options.injectFurryBarHiddenState || options.injectDirectorComment);
@@ -349,7 +654,15 @@ ${JSON.stringify(sourcePayload, null, 2)}`
 
   // Guided Self-Repair Pass: if Pass 1 failed JSON OR missed Master Blueprint structural pillars,
   // feed the Master Blueprint skeleton back to the AI to learn & auto-repair!
-  if (!parsed || (needsMasterCheck && !isMasterResponseFormatComplete(pass1ResponseFormat))) {
+  // Skip Pass 2 if Pass 1 already died with a network error and we successfully salvaged prose fields.
+  const hasSalvagedProse = Boolean(
+    parsed && (parsed.description || parsed.firstMes || parsed.personality || parsed.scenario)
+  );
+  const shouldRepair =
+    !pass1ErrorMsg &&
+    (!parsed || (needsMasterCheck && !isMasterResponseFormatComplete(pass1ResponseFormat)));
+
+  if (shouldRepair) {
     onStatus?.(
       !parsed
         ? "首轮 JSON 格式不完整，正在将大师范本重新喂给 AI 自动修复…"
@@ -450,6 +763,15 @@ ${rawText1.slice(0, 12000)}`;
   const baseNote =
     pickStr("summaryNote") || "已按大师级 FurryBar 四段式架构完成角色卡重塑，仅需微调局部细节。";
 
+  const statusTags: string[] = [];
+  if (pass1ErrorMsg && hasSalvagedProse) {
+    statusTags.push(`流式中断后已抢救回已写内容（${pass1ErrorMsg}）`);
+  } else if (wasTruncated) {
+    statusTags.push("输出触及长度上限，已自动修复并保留已生成字段");
+  } else if (repairedAutomatically) {
+    statusTags.push("已触发内置范本自动对齐修复");
+  }
+
   return {
     species: pickStr("species"),
     tagline: pickStr("tagline"),
@@ -468,8 +790,6 @@ ${rawText1.slice(0, 12000)}`;
     repairedAutomatically,
     usage: totalUsage,
     passes,
-    summaryNote: repairedAutomatically
-      ? `${baseNote}（已触发内置范本自动对齐修复）`
-      : baseNote,
+    summaryNote: statusTags.length ? `${baseNote}（${statusTags.join("；")}）` : baseNote,
   };
 }

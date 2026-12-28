@@ -11,6 +11,8 @@ interface Words {
   about: () => string;
   /** Where a key is made */
   keyPage?: string;
+  /** Official Coding Plan / billing / subscription page when offered */
+  planPage?: string;
 }
 
 /** What a player has to know about a service. Addresses and models are in the engine's catalogue. */
@@ -19,26 +21,36 @@ const WORDS: Record<string, Words> = {
     name: () => "OpenRouter",
     about: () => tr("一个密钥用所有模型：Claude、Gemini、DeepSeek 等。", "One key for every model: Claude, Gemini, DeepSeek …"),
     keyPage: "https://openrouter.ai/settings/keys",
+    planPage: "https://openrouter.ai/settings/credits",
+  },
+  venice: {
+    name: () => "Venice.ai",
+    about: () => tr("主打隐私保护与零数据留存（ZDR），兼容 OpenAI 格式的文本与生图 API。", "Privacy-first ZDR API with OpenAI-compatible text and image models (FLUX, etc.)."),
+    keyPage: "https://venice.ai/settings/api",
   },
   deepseek: {
     name: () => "DeepSeek",
     about: () => tr("国内直连，中文好，便宜。", "Good Chinese, very cheap, reachable from China."),
     keyPage: "https://platform.deepseek.com/api_keys",
+    planPage: "https://platform.deepseek.com/top_up",
   },
   google_gemini: {
     name: () => "Google Gemini",
     about: () => tr("有免费额度，适合先试试。国内需要代理。", "Has a free allowance, good for a first try."),
     keyPage: "https://aistudio.google.com/apikey",
+    planPage: "https://aistudio.google.com/app/plan_information",
   },
   anthropic_official: {
     name: () => "Anthropic",
     about: () => tr("Claude 官方。文笔最细，国内需要代理。", "Claude from its maker. The finest prose."),
     keyPage: "https://console.anthropic.com/settings/keys",
+    planPage: "https://console.anthropic.com/settings/billing",
   },
   openai_official: {
     name: () => "OpenAI",
     about: () => tr("GPT 官方。国内需要代理。", "GPT from its maker."),
     keyPage: "https://platform.openai.com/api-keys",
+    planPage: "https://platform.openai.com/settings/organization/billing/overview",
   },
   xai_grok: {
     name: () => "xAI Grok",
@@ -49,11 +61,13 @@ const WORDS: Record<string, Words> = {
     name: () => tr("智谱 GLM", "Zhipu GLM"),
     about: () => tr("国内直连，有包月套餐。", "Reachable from China, with a monthly plan."),
     keyPage: "https://open.bigmodel.cn/usercenter/apikeys",
+    planPage: "https://open.bigmodel.cn/finance/overview",
   },
   aliyun_coding: {
     name: () => tr("阿里云百炼", "Alibaba Bailian"),
     about: () => tr("通义千问、DeepSeek、Kimi，有包月套餐。", "Qwen, DeepSeek and Kimi, with a monthly plan."),
     keyPage: "https://bailian.console.aliyun.com/?tab=model#/api-key",
+    planPage: "https://bailian.console.aliyun.com/",
   },
   volc_coding: {
     name: () => tr("火山方舟", "Volcengine Ark"),
@@ -69,11 +83,13 @@ const WORDS: Record<string, Words> = {
     name: () => "Kimi",
     about: () => tr("月之暗面官方，能记很长的故事。", "From Moonshot. Holds very long stories."),
     keyPage: "https://platform.moonshot.cn/console/api-keys",
+    planPage: "https://platform.moonshot.cn/console/pay",
   },
   minimax: {
     name: () => "MiniMax",
     about: () => tr("角色对话自然，情绪饱满。", "Natural, warm dialogue."),
     keyPage: "https://platform.minimaxi.com/user-center/basic-information/interface-key",
+    planPage: "https://platform.minimaxi.com/user-center/payment/balance",
   },
   custom_openai_relay: {
     name: () => tr("别的服务或中转站", "Another service or relay"),
@@ -86,7 +102,7 @@ const WORDS: Record<string, Words> = {
   },
 };
 
-export type Service = ProviderTemplate & { title: string; about: string; keyPage?: string };
+export type Service = ProviderTemplate & { title: string; about: string; keyPage?: string; planPage?: string };
 
 const describe = (template: ProviderTemplate): Service => {
   const words = WORDS[template.id];
@@ -94,7 +110,8 @@ const describe = (template: ProviderTemplate): Service => {
     ...template,
     title: words?.name() ?? template.shortName,
     about: words?.about() ?? template.desc,
-    keyPage: words?.keyPage,
+    keyPage: words?.keyPage ?? (template.billingUrl || undefined),
+    planPage: words?.planPage,
   };
 };
 
@@ -148,18 +165,22 @@ async function use(preset: ApiPreset): Promise<void> {
   await selectApiPresetId(preset.id);
 }
 
+/** Returns an existing saved connection matching this service, if any (preferring one that already has a key). */
+export function existingConnectionFor(service: Service): ApiPreset | undefined {
+  const same = getState().apiPresets.filter((p) => serviceOf(p)?.id === service.id);
+  return same.find((p) => Boolean(p.apiKey.trim())) ?? same[0];
+}
+
 /**
- * Makes a service the one in use. A connection to it that exists is taken up
- * again. One without a key becomes the new one. One with a key is never lost.
+ * Makes a service the one in use ONLY after the user explicitly confirms.
+ * An existing connection for that service is reused without touching its key.
+ * A previously saved connection (especially one with a key) is NEVER overwritten or deleted.
  */
 export async function chooseService(service: Service): Promise<void> {
-  const { apiPresets } = getState();
   const current = selectApiPreset(getState());
   if (serviceOf(current)?.id === service.id) return;
-  const known = apiPresets.find((p) => serviceOf(p)?.id === service.id);
+  const known = existingConnectionFor(service);
   if (known) return selectApiPresetId(known.id);
-  const empty = current && !current.apiKey.trim() && serviceOf(current)?.id !== "ollama_local";
-  if (empty) return saveApiPreset({ ...current, ...settingsOf(service), updatedAt: Date.now() });
   await use(newPreset(service));
 }
 

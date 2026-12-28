@@ -7,6 +7,14 @@ Android `versionCode` maps monotonically via `major * 1000 + minor * 10 + patch`
 
 ## v4.x
 
+### `v4.00.1-preview` (`versionCode 4001`) — Venice.ai, ComfyUI-Style Paint Controls, Seed & Official API Links
+
+- **Venice.ai provider & OpenAI-compatible image generation**: added Venice.ai to the connection catalog and added a `生图服务` / Paint Provider switcher inside AI Paint to choose between OpenRouter, Venice.ai, and generic OpenAI-compatible image endpoints.
+- **Major image model catalog & prompt translator**: aligned model parameters across OpenAI GPT Image, xAI Grok Imagine, Google Nano Banana, Meta Muse, ByteDance Seedream, FLUX, Qwen Image, and MiniMax Image, with an optional lightweight-model prompt translator.
+- **Seed & ComfyUI-style advanced paint controls**: added fixed/random Seed control plus a collapsible advanced panel (negative prompt, aspect ratio, batch generation, resolution, quality, output format, background mode, and Venice steps/CFG scale), dynamically adapting to each upstream model's supported fields.
+- **Official API key & Coding Plan links on every provider**: added direct official links next to each service in Settings → Connections (OpenRouter, Venice.ai, OpenAI, Anthropic, Gemini, xAI Grok, DeepSeek, Zhipu GLM, Alibaba Bailian, Volcengine Ark, SiliconFlow, Kimi, MiniMax, and Ollama).
+- Safety guards remain intact (`isMinorObfuscationRegex` and image-gen `HOUSE_RULES` unchanged from `v4.00.0`).
+
 ### `v4.00.0` (`versionCode 4000`) — New Interface, Three Modes, SillyTavern's Regex, Autopilot
 
 **Interface**

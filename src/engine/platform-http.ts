@@ -1975,6 +1975,51 @@ export async function requestOpenRouterImage(apiKey: string, order: object, sign
   return reply.json();
 }
 
+/** Dual-platform image generation POST for Venice.ai or OpenAI-compatible `/images/generations` endpoints. */
+export async function requestImageGenerationJson(
+  endpoint: string,
+  apiKey: string,
+  order: object,
+  signal?: AbortSignal
+): Promise<unknown> {
+  const headers = {
+    Authorization: `Bearer ${apiKey.trim()}`,
+    "Content-Type": "application/json",
+    Accept: "application/json",
+  };
+  const body = JSON.stringify(order);
+  if (isNativeAndroid()) {
+    const answer = AtelierHttp.requestText({ url: endpoint, method: "POST", headers, body, timeoutMs: 180_000 });
+    const called = new Promise<never>((_, reject) =>
+      signal?.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError")), { once: true })
+    );
+    const reply = await Promise.race([answer, called]);
+    if (reply.status >= 400) throw new Error(formatUpstreamApiError(reply.status, reply.body));
+    return JSON.parse(reply.body);
+  }
+  const reply = await fetch("/api/proxy", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ targetUrl: endpoint, headers, body: order }),
+    signal,
+  });
+  if (!reply.ok) throw new Error(formatUpstreamApiError(reply.status, await reply.text().catch(() => "")));
+  return reply.json();
+}
+
+/** Dual-platform binary image download when an image API responds with a URL instead of b64_json. */
+export async function fetchImageBlobByUrl(url: string, signal?: AbortSignal): Promise<Blob> {
+  if (isNativeAndroid()) {
+    const reply = await AtelierHttp.requestBase64({ url });
+    if (reply.status >= 400) throw new Error(formatUpstreamApiError(reply.status, ""));
+    const bytes = Uint8Array.from(atob(reply.base64), (c) => c.charCodeAt(0));
+    return new Blob([bytes], { type: reply.contentType || "image/png" });
+  }
+  const res = await fetch(url, { signal });
+  if (!res.ok) throw new Error(formatUpstreamApiError(res.status, ""));
+  return res.blob();
+}
+
 function extractGoogleTranslateClientText(parsed: unknown): string {
   if (typeof parsed === "string") return parsed.trim();
   if (Array.isArray(parsed)) {

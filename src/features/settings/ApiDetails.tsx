@@ -1,4 +1,4 @@
-import { patchApiPreset } from "../../state/data";
+import { patchApiPresetById } from "../../state/data";
 import type { ApiPreset } from "../../types/models";
 import { Field, List, Section, Select, TextInput, useFieldId, useSavedText, useUiLanguage } from "../../ui";
 import { CacheField, NodeLockField, openModels, ToolsField } from "../models";
@@ -25,6 +25,7 @@ function TextField({ label, help, value, onSave, placeholder }: {
 export function ApiDetails({ preset }: { preset: ApiPreset }) {
   const { t } = useUiLanguage();
   const id = useFieldId();
+  const patch = (next: Partial<ApiPreset>) => void patchApiPresetById(preset.id, next);
   return (
     <Section title={t("这个连接的细节", "Details of this connection")} className="api-details">
       <div className="settings-fields">
@@ -37,20 +38,20 @@ export function ApiDetails({ preset }: { preset: ApiPreset }) {
             id={id}
             value={preset.protocol}
             options={PROTOCOLS.map(({ value, label }) => ({ value, label }))}
-            onChange={(protocol) => void patchApiPreset(protocolPatch(protocol))}
+            onChange={(protocol) => patch(protocolPatch(protocol))}
           />
         </Field>
-        <TextField label={t("地址", "Base URL")} value={preset.baseUrl} onSave={(baseUrl) => void patchApiPreset({ baseUrl })} placeholder="https://…/v1" />
+        <TextField label={t("地址", "Base URL")} value={preset.baseUrl} onSave={(baseUrl) => patch({ baseUrl })} placeholder="https://…/v1" />
         <TextField
           label={t("模型 ID", "Model ID")}
           value={preset.model}
-          onSave={(model) => void patchApiPreset({ model, shortLabel: undefined })}
+          onSave={(model) => patch({ model, shortLabel: undefined })}
         />
         <TextField
           label={t("充值页", "Billing page")}
           help={t("空着时用这家服务自己的。", "Empty: the one of the service.")}
           value={preset.billingUrl ?? ""}
-          onSave={(billingUrl) => void patchApiPreset({ billingUrl })}
+          onSave={(billingUrl) => patch({ billingUrl })}
           placeholder="https://…"
         />
       </div>

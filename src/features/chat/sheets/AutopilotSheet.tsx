@@ -1,11 +1,12 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { convertUsd, currencySymbol, normalizeTokenUsage } from "../../../engine/billing";
 import { AUTOPILOT_ROUND_LIMIT } from "../../../engine/autopilot";
 import { useFeature } from "../../../modes/features";
 import { saveAutopilot, setAutopilot } from "../../../state/autopilot";
-import { findLast, selectSettings } from "../../../state/selectors";
-import { useStore } from "../../../state/store";
-import { Button, Choices, Field, NumberInput, Sheet, Slider, useFieldId, useUiLanguage } from "../../../ui";
+import { saveStoryDirection } from "../../../state/sessions";
+import { findLast, selectSession, selectSettings } from "../../../state/selectors";
+import { errorText, notify, useStore } from "../../../state/store";
+import { Button, Choices, Field, NumberInput, Sheet, Slider, TextArea, useFieldId, useUiLanguage } from "../../../ui";
 import { MOVES } from "../Autopilot";
 import { selectMoney, useRoom } from "../room";
 
@@ -14,12 +15,19 @@ export function AutopilotSheet({ open, onClose }: { open: boolean; onClose: () =
   const { t, language } = useUiLanguage();
   const room = useRoom();
   const on = useStore((s) => s.autopilot.on);
+  const session = useStore(selectSession);
   const { autopilot, displayCurrency, currencyRates, modelPriceTable } = useStore(selectSettings);
   const money = useStore(selectMoney);
   const more = useFeature("chat.autopilotOptions");
   const last = useStore((s) => findLast(s.messages, (m) => m.role === "assistant" && Boolean(m.swipes[m.activeSwipeIndex]?.usage)));
   const [prefs, setPrefs] = useState(autopilot);
+  const savedDirection = session?.storyDirection ?? "";
+  const [direction, setDirection] = useState(savedDirection);
+  useEffect(() => {
+    if (open) setDirection(savedDirection);
+  }, [open, savedDirection]);
   const limitId = useFieldId();
+  const dirId = useFieldId();
   const change = (patch: Partial<typeof prefs>) => setPrefs((now) => ({ ...now, ...patch }));
 
   const usage = last?.swipes[last.activeSwipeIndex].usage;
@@ -27,7 +35,14 @@ export function AutopilotSheet({ open, onClose }: { open: boolean; onClose: () =
   // Writing the player's line is a request of its own, with nearly the same input.
   const run = once && once * prefs.maxRounds * (prefs.move === "write" ? 2 : 1);
   const rate = convertUsd(1, displayCurrency, currencyRates);
-  const done = () => {
+  const done = async () => {
+    if (session && direction.trim() !== savedDirection) {
+      try {
+        await saveStoryDirection(direction);
+      } catch (err) {
+        return notify(errorText(err));
+      }
+    }
     // It counts only while one sees what it adds.
     if (!on) room.toEnd();
     void saveAutopilot(prefs).then(() => on || setAutopilot(true));
@@ -41,7 +56,7 @@ export function AutopilotSheet({ open, onClose }: { open: boolean; onClose: () =
       footer={
         <>
           <Button onClick={onClose}>{t("取消", "Cancel")}</Button>
-          <Button kind="primary" onClick={done}>{on ? t("保存", "Save") : t("开始", "Start")}</Button>
+          <Button kind="primary" onClick={() => void done()}>{on ? t("保存", "Save") : t("开始", "Start")}</Button>
         </>
       }
     >
@@ -55,6 +70,25 @@ export function AutopilotSheet({ open, onClose }: { open: boolean; onClose: () =
         options={MOVES.map((m) => ({ value: m.id, label: m.name(), help: m.about() }))}
         onChange={(move) => change({ move })}
       />
+      {session && (
+        <div className="sheet-fields">
+          <Field
+            htmlFor={dirId}
+            label={t("希望的接下来走向（可选）", "Desired story direction (optional)")}
+            help={t("和「剧情与回复」里的走向同步。代写、续写和挑选项时，模型都会尽量往这个方向发展。", "Shared with Story and replies. Drafting, continuing, and picking choices all follow it.")}
+          >
+            <TextArea
+              id={dirId}
+              value={direction}
+              onChange={setDirection}
+              maxLength={4000}
+              rows={2}
+              maxRows={6}
+              placeholder={t("例：让两人先一起躲进山洞，暂时别揭开真相", "Example: let them shelter in the cave together, don't reveal the truth yet")}
+            />
+          </Field>
+        </div>
+      )}
       {more && (
         <div className="sheet-fields">
           <Field label={t("最多写几轮", "Rounds at most")}>

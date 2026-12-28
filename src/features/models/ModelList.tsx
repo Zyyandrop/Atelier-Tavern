@@ -19,7 +19,7 @@ import { strengths } from "./words";
 const contextSizes = new Map<string, number>();
 
 /** Asks the service which models it has, and keeps the answer with the connection. */
-async function fetchModels(preset: ApiPreset): Promise<{ count: number; error?: string }> {
+export async function fetchModels(preset: ApiPreset): Promise<{ count: number; error?: string }> {
   let ids: string[] = [];
   let error: string | undefined;
   if (isOpenRouterPreset(preset)) {
@@ -88,7 +88,7 @@ export function ModelList({ preset, first = 5 }: { preset: ApiPreset; first?: nu
 
   const row = (model: ProviderModelItem) => {
     const size = contextSizes.get(model.id);
-    const about = [...strengths(model), cost(model)].filter(Boolean).join(" · ");
+    const about = [model.tag, ...strengths(model), cost(model)].filter(Boolean).filter((v, i, arr) => arr.indexOf(v) === i).join(" · ");
     return (
       <label key={model.id} className={cx("model-row", model.id === preset.model && "is-current")}>
         <input
@@ -100,6 +100,7 @@ export function ModelList({ preset, first = 5 }: { preset: ApiPreset; first?: nu
         <span className="model-text">
           <span className="model-name">{model.shortLabel}</span>
           {about && <span className="model-about">{about}</span>}
+          {model.desc && <span className="field-help" style={{ display: "block" }}>{model.desc}</span>}
           {(dev || !about) && <span className="model-id">{model.id}</span>}
         </span>
         {more && size ? <span className="row-meta">{contextWord(size)}</span> : null}
