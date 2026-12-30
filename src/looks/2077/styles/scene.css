@@ -4,7 +4,7 @@
  */
 :root[data-look="2077"] .backdrop { position: absolute; z-index: 0; inset: 0; overflow: hidden; background: var(--bg); }
 :root[data-look="2077"] .outside { position: absolute; inset: 0; }
-:root[data-look="2077"] .city { position: absolute; top: -28px; left: -28px; width: calc(100% + 56px); height: calc(100% + 56px); translate: var(--pan, 0) 0; transition: translate 520ms var(--ease-out); }
+:root[data-look="2077"] .city { position: absolute; top: -28px; left: -28px; width: calc(100% + 56px); height: calc(100% + 56px); translate: var(--pan, 0) 0; transition: translate 610ms var(--ease-out); }
 :root[data-look="2077"] .shell[data-section="chat"] { --pan: 21px; }
 :root[data-look="2077"] .shell[data-section="discover"] { --pan: 7px; }
 :root[data-look="2077"] .shell[data-section="studio"] { --pan: -7px; }

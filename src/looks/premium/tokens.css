@@ -69,10 +69,12 @@
   --keyline: rgba(40, 24, 10, 0.2);
   --lit: rgba(255, 255, 255, 0.95);
   --edge: inset 0 1px 0 var(--lit), inset 1px 0 0 rgba(255, 255, 255, 0.6), inset 0 -1px 0 rgba(96, 66, 30, 0.16), inset -1px 0 0 rgba(96, 66, 30, 0.09);
-  --fall-1: 0 1px 1px rgba(84, 54, 22, 0.16), 1px 2px 5px -1px rgba(84, 54, 22, 0.16);
-  --fall-2: 1px 2px 3px rgba(84, 54, 22, 0.14), 4px 12px 24px -10px rgba(84, 54, 22, 0.34);
+  /* With real light: darkest where a thing touches the page, and longer and softer further out */
+  --touch: 0 0.5px 1.5px rgb(40 24 8 / calc(var(--real-light, 0) * 0.22));
+  --fall-1: var(--touch), 0 1px 1px rgba(84, 54, 22, 0.16), calc(1px + var(--real-light, 0) * 1.5px) calc(2px + var(--real-light, 0) * 3px) calc(5px + var(--real-light, 0) * 7px) -1px rgba(84, 54, 22, 0.16);
+  --fall-2: var(--touch), 1px 2px 3px rgba(84, 54, 22, 0.14), calc(4px + var(--real-light, 0) * 4px) calc(12px + var(--real-light, 0) * 6px) calc(24px + var(--real-light, 0) * 14px) -10px rgba(84, 54, 22, 0.34);
   --fall-3: 2px 4px 8px rgba(64, 40, 14, 0.16), 10px 28px 60px -18px rgba(64, 40, 14, 0.45);
-  --plate-fall: 1px 1px 1px rgba(70, 42, 14, 0.24), 2px 4px 8px -2px rgba(70, 42, 14, 0.3);
+  --plate-fall: var(--touch), 1px 1px 1px rgba(70, 42, 14, 0.24), calc(2px + var(--real-light, 0) * 2.5px) calc(4px + var(--real-light, 0) * 4px) calc(8px + var(--real-light, 0) * 9px) -2px rgba(70, 42, 14, 0.3);
   --shadow-sm: var(--fall-1);
   --shadow-md: var(--fall-2);
   --shadow-lg: var(--fall-3);
@@ -128,10 +130,11 @@
   --keyline: rgba(0, 0, 0, 0.42);
   --lit: rgba(255, 232, 196, 0.13);
   --edge: inset 0 1px 0 var(--lit), inset 1px 0 0 rgba(255, 232, 196, 0.05), inset 0 -1px 0 rgba(0, 0, 0, 0.36), inset -1px 0 0 rgba(0, 0, 0, 0.2);
-  --fall-1: 0 1px 1px rgba(0, 0, 0, 0.3), 1px 2px 5px -1px rgba(0, 0, 0, 0.36);
-  --fall-2: 1px 2px 4px rgba(0, 0, 0, 0.3), 5px 14px 26px -10px rgba(0, 0, 0, 0.62);
+  --touch: 0 0.5px 2px rgb(0 0 0 / calc(var(--real-light, 0) * 0.5));
+  --fall-1: var(--touch), 0 1px 1px rgba(0, 0, 0, 0.3), calc(1px + var(--real-light, 0) * 2px) calc(2px + var(--real-light, 0) * 4px) calc(5px + var(--real-light, 0) * 9px) -1px rgba(0, 0, 0, 0.36);
+  --fall-2: var(--touch), 1px 2px 4px rgba(0, 0, 0, 0.3), calc(5px + var(--real-light, 0) * 5px) calc(14px + var(--real-light, 0) * 8px) calc(26px + var(--real-light, 0) * 16px) -10px rgba(0, 0, 0, 0.62);
   --fall-3: 2px 4px 10px rgba(0, 0, 0, 0.4), 12px 30px 64px -16px rgba(0, 0, 0, 0.8);
-  --plate-fall: 1px 1px 1px rgba(0, 0, 0, 0.5), 2px 5px 10px -2px rgba(0, 0, 0, 0.6);
+  --plate-fall: var(--touch), 1px 1px 1px rgba(0, 0, 0, 0.5), calc(2px + var(--real-light, 0) * 3px) calc(5px + var(--real-light, 0) * 5px) calc(10px + var(--real-light, 0) * 12px) -2px rgba(0, 0, 0, 0.6);
   --groove: rgba(0, 0, 0, 0.42);
   --groove-lit: rgba(255, 214, 184, 0.09);
   --fall-short: 1px 2px 3px rgba(0, 0, 0, 0.34), 2px 5px 9px -4px rgba(0, 0, 0, 0.6);

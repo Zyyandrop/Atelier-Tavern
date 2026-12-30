@@ -32,7 +32,7 @@
 
 /* A breaker: the handle is metal, and there is light where it has left */
 :root[data-look="2077"] .switch { width: 50px; height: 28px; border-radius: 0; transition: none; --n-notch: linear-gradient(90deg, transparent 8px, rgba(0, 0, 0, 0.55) 8px 9px, rgba(255, 255, 255, 0.2) 9px 10px, transparent 10px 12px, rgba(0, 0, 0, 0.55) 12px 13px, rgba(255, 255, 255, 0.2) 13px 14px, transparent 14px); }
-:root[data-look="2077"] .switch::before { inset: 3px auto 6px 3px; width: 22px; border-radius: 5px 0; background: var(--n-notch), var(--n-key); box-shadow: inset 0 1px 0 var(--n-rim), 0 3px 0 var(--n-lip); transition: translate 180ms var(--spring); }
+:root[data-look="2077"] .switch::before { inset: 3px auto 6px 3px; width: 22px; border-radius: 5px 0; background: var(--n-notch), var(--n-key); box-shadow: inset 0 1px 0 var(--n-rim), 0 3px 0 var(--n-lip); transition: translate 210ms var(--spring); }
 :root[data-look="2077"] .switch:checked { background: linear-gradient(90deg, var(--accent) 0 16px, var(--accent-border) 22px, transparent 40px) var(--n-slot); }
 :root[data-look="2077"] .switch:checked::before { translate: 22px 0; background: var(--n-notch), var(--n-key); }
 
@@ -54,7 +54,7 @@
 :root[data-look="2077"] .is-disabled { opacity: 0.74; }
 
 :root[data-look="2077"] .segmented { padding: 4px; border-radius: 0; }
-:root[data-look="2077"] .segmented-mark { inset: 4px auto 7px 4px; width: calc((100% - 8px) / var(--count)); border-radius: var(--n-cut) 0; background: var(--n-key); box-shadow: var(--n-bevel), inset 0 -3px 0 var(--accent), 0 3px 0 var(--n-lip); transition: translate 220ms var(--spring); }
+:root[data-look="2077"] .segmented-mark { inset: 4px auto 7px 4px; width: calc((100% - 8px) / var(--count)); border-radius: var(--n-cut) 0; background: var(--n-key); box-shadow: var(--n-bevel), inset 0 -3px 0 var(--accent), 0 3px 0 var(--n-lip); transition: translate 260ms var(--spring); }
 :root[data-look="2077"] .segmented-item { padding-bottom: 3px; }
 :root[data-look="2077"] .segmented-item[aria-checked="true"] { color: var(--text); font-weight: 750; }
 

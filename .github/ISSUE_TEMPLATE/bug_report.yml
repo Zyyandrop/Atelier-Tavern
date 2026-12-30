@@ -23,7 +23,7 @@ body:
     id: version
     attributes:
       label: App Version / 版本号
-      placeholder: "e.g. v4.00.1-preview"
+      placeholder: "e.g. v4.01.1"
     validations:
       required: true
   - type: dropdown

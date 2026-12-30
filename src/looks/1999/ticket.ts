@@ -6,7 +6,7 @@
  */
 const REST = "cubic-bezier(0.16, 1, 0.3, 1)";
 const FALL = "cubic-bezier(0.5, 0, 0.9, 0.55)";
-const TRAVEL = 640;
+const TRAVEL = 695;
 /** How long the copy waits for the turn it becomes */
 const PATIENCE = 1600;
 
@@ -68,7 +68,7 @@ export function takeTicket(offer: HTMLElement): void {
       { transform: "translate(-16px, 46vh) rotate(-64deg)", opacity: 1, offset: 0.92 },
       { transform: "translate(-17px, 50vh) rotate(-68deg)", opacity: 0 },
     ],
-    { duration: 760, easing: REST, fill: "both" },
+    { duration: 825, easing: REST, fill: "both" },
   );
 
   const ticket = copyOf(offer, layer);

@@ -30,7 +30,7 @@
     letter-spacing: 0.06em;
     rotate: -0.7deg;
     translate: 0 5px;
-    transition: translate 300ms var(--lie);
+    transition: translate 325ms var(--lie);
   }
   & .discover-page .tab:nth-child(even) { rotate: 0.9deg; }
   & .discover-page .tab:nth-child(3n) { rotate: -1.4deg; }

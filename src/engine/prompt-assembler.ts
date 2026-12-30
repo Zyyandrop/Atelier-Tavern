@@ -845,6 +845,17 @@ function normalizeOpenRouterProviderName(name: string): string {
   return trimmed;
 }
 
+/**
+ * Model families that write random words of every language when the temperature is above 1. Gemini and GPT go up to 2,
+ * and a connection keeps its temperature when its model is changed. SillyTavern caps MiniMax, Z.AI and Moonshot at 1
+ * as well (public/scripts/openai.js, onModelChange); 1 is also what DeepSeek V4 and MiniMax are published with.
+ */
+const HOT_ABOVE_ONE =
+  /(?:^|[/_-])(?:deepseek|minimax|glm|chatglm|kimi|moonshot|qwen|qwq|doubao|seed|hunyuan|hy\d|ernie|mimo)|^ep-/i;
+
+export const temperatureFor = ({ model, temperature }: Pick<ApiPreset, "model" | "temperature">): number =>
+  HOT_ABOVE_ONE.test(model.trim()) ? Math.min(temperature, 1) : temperature;
+
 export function buildProviderRequestBody(
   preset: ApiPreset,
   messages: AssembledPromptPreview["messages"],
@@ -983,7 +994,7 @@ export function buildProviderRequestBody(
       body.temperature = 1;
     } else if (!isClaude5Model) {
       // Claude 4.5/4.6 rejects sending both temperature and top_p together
-      body.temperature = preset.temperature;
+      body.temperature = temperatureFor(preset);
     }
     if (effectiveWeb && !hasClientTools) {
       body.tools = [{ type: "web_search_20250305", name: "web_search", max_uses: 5 }];
@@ -1096,7 +1107,7 @@ export function buildProviderRequestBody(
   } else if (isClaudeModel) {
     body.temperature = preset.temperature;
   } else {
-    body.temperature = preset.temperature;
+    body.temperature = temperatureFor(preset);
     body.top_p = preset.topP;
   }
 

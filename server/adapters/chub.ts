@@ -9,6 +9,7 @@ import {
   loadPlaywrightCookieHeader,
   setCachedSourceItems,
 } from "../cache/store";
+import { chubDetailUrl, chubNodeToCard, type ChubCardNode } from "../../src/engine/chub-card";
 
 const CHUB_API_BASE = "https://api.chub.ai";
 
@@ -128,6 +129,8 @@ function translateChubQuery(raw: string): string {
 }
 
 const chubTotalCache = new Map<string, number>();
+/** Where Chub says the file of a card lies. A card that was renamed or moved keeps it under the old name. */
+const chubFileUrls = new Map<string, string>();
 
 export class ChubAdapter implements CardSourceAdapter {
   readonly id = "chub";
@@ -269,6 +272,7 @@ export class ChubAdapter implements CardSourceAdapter {
       };
       const nodes = json.data?.nodes || json.nodes || [];
       const count = Number(json.data?.count ?? json.count) || nodes.length;
+      for (const node of nodes) if (node.fullPath && node.max_res_url) chubFileUrls.set(node.fullPath, node.max_res_url);
       return { items: nodes.map(mapChubNode), count };
     };
 
@@ -311,54 +315,45 @@ export class ChubAdapter implements CardSourceAdapter {
 
   async downloadBinary(remoteId: string): Promise<DownloadedCardBinary> {
     // 1. Prefer V2/V3 PNG card from Charhub avatar CDN
-    const pngUrl = `https://avatars.charhub.io/avatars/${encodeURI(remoteId)}/chara_card_v2.png`;
-    try {
-      const pngRes = await fetch(pngUrl, {
-        headers: buildChubHeaders(),
-        signal: AbortSignal.timeout(12000),
-      });
-      if (pngRes.ok) {
-        const bytes = new Uint8Array(await pngRes.arrayBuffer());
-        const safe = remoteId.replace(/[\\/:*?"<>|]/g, "_");
-        return {
-          bytes,
-          filename: `${safe}.png`,
-          contentType: "image/png",
-          coverUrl: `/api/media?url=${encodeURIComponent(pngUrl)}`,
-        };
+    const ownUrl = `https://avatars.charhub.io/avatars/${encodeURI(remoteId)}/chara_card_v2.png`;
+    for (const pngUrl of new Set([ownUrl, chubFileUrls.get(remoteId)])) {
+      if (!pngUrl) continue;
+      try {
+        const pngRes = await fetch(pngUrl, {
+          headers: buildChubHeaders(),
+          signal: AbortSignal.timeout(12000),
+        });
+        if (pngRes.ok) {
+          const bytes = new Uint8Array(await pngRes.arrayBuffer());
+          const safe = remoteId.replace(/[\\/:*?"<>|]/g, "_");
+          return {
+            bytes,
+            filename: `${safe}.png`,
+            contentType: "image/png",
+            coverUrl: `/api/media?url=${encodeURIComponent(pngUrl)}`,
+          };
+        }
+      } catch {
+        // Fallback to JSON API
       }
-    } catch {
-      // Fallback to JSON API
     }
 
-    const res = await fetch(
-      `${CHUB_API_BASE}/api/characters/${encodeURI(remoteId)}?full=true`,
-      {
-        headers: buildChubHeaders(),
-        signal: AbortSignal.timeout(12000),
-      }
-    );
+    // 2. The picture is gone: the text of the card is still there
+    const res = await fetch(chubDetailUrl(remoteId), {
+      headers: buildChubHeaders(),
+      signal: AbortSignal.timeout(12000),
+    });
     if (!res.ok) throw new Error(`Chub.ai download HTTP ${res.status}`);
-    const json = (await res.json()) as { node?: ChubNode };
-    const node = json.node;
-    const def = node?.definition || {};
-    const v3 = {
-      spec: "chara_card_v3",
-      spec_version: "3.0",
-      data: {
-        name: node?.name || remoteId,
-        description: def.description || node?.description || "",
-        first_mes: def.first_mes || "",
-        tags: node?.topics || [],
-        character_book: def.character_book,
-      },
-    };
-    const bytes = new TextEncoder().encode(JSON.stringify(v3, null, 2));
+    const { node } = (await res.json()) as { node?: ChubCardNode };
+    const card = chubNodeToCard(node, remoteId);
+    if (!card) throw new Error("Chub.ai: 作者没有公开这张卡的内容");
+    const bytes = new TextEncoder().encode(JSON.stringify(card, null, 2));
     const safe = remoteId.replace(/[\\/:*?"<>|]/g, "_");
     return {
       bytes,
-      filename: `${safe}.v3.json`,
+      filename: `${safe}.v2.json`,
       contentType: "application/json; charset=utf-8",
+      coverUrl: node?.max_res_url ? `/api/media?url=${encodeURIComponent(node.max_res_url)}` : undefined,
     };
   }
 }

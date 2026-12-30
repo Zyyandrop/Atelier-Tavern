@@ -3,12 +3,15 @@ import { LOOKS } from "../../looks";
 import { MODES, selectHiddenActive } from "../../modes/features";
 import { isExperimental } from "../../modes/looks";
 import { chooseLook, offerExperimentalLooks, updateSettings } from "../../state/data";
+import { isLit, isPolished, MIRROR } from "../../looks/reality";
 import { selectSettings } from "../../state/selectors";
 import { useStore } from "../../state/store";
 import { Button, Choices, cx, Field, Section, Segmented, Slider, Switch, useUiLanguage, type UiLanguage } from "../../ui";
+import type { UiStyle } from "../../types/models";
 import { move } from "../../ui/transition";
 import { LookSample } from "./LookSample";
 import { NeedsTable } from "./NeedsTable";
+import { SupportNote } from "./SupportNote";
 
 export function ModeChoice() {
   const { t } = useUiLanguage();
@@ -27,9 +30,12 @@ export function ModeChoice() {
 
 export function LookChoice() {
   const { t } = useUiLanguage();
-  const { uiStyle, theme, experimentalLooks, lastExperimentalLook } = useStore(selectSettings);
+  const { uiStyle, theme, experimentalLooks, lastExperimentalLook, supportNoteOff } = useStore(selectSettings);
   const name = useId();
-  const change = (run: () => Promise<void>) => void move("look", () => void run());
+  const [thanks, setThanks] = useState(false);
+  const change = (run: () => Promise<void>) => move("look", () => void run());
+  // The look is on before the question comes, so nobody has to answer it to wear it
+  const pick = (look: UiStyle) => void change(() => chooseLook(look)).then(() => isExperimental(look) && !supportNoteOff && setThanks(true));
   // Worn when the experimental mode was switched off
   const last = experimentalLooks && lastExperimentalLook && LOOKS.find((look) => look.id === lastExperimentalLook);
   return (
@@ -41,7 +47,7 @@ export function LookChoice() {
               type="radio"
               name={name}
               checked={look.id === uiStyle}
-              onChange={() => change(() => chooseLook(look.id))}
+              onChange={() => pick(look.id)}
               aria-label={look.name()}
             />
             <span className="look-frame"><LookSample look={look.id} theme={theme} /></span>
@@ -51,7 +57,7 @@ export function LookChoice() {
       </div>
       <p className="field-help">{LOOKS.find((look) => look.id === uiStyle)?.about()}</p>
       {last && last.id !== uiStyle && (
-        <Button size="small" className="look-again" onClick={() => change(() => chooseLook(last.id))}>
+        <Button size="small" className="look-again" onClick={() => pick(last.id)}>
           {t(`换回上次的 ${last.name()}`, `Back to ${last.name()}`)}
         </Button>
       )}
@@ -62,8 +68,9 @@ export function LookChoice() {
           { value: "light", label: t("浅色", "Light") },
           { value: "dark", label: t("深色", "Dark") },
         ]}
-        onChange={(light) => change(() => updateSettings({ theme: light }))}
+        onChange={(light) => void change(() => updateSettings({ theme: light }))}
       />
+      <SupportNote look={uiStyle} open={thanks} onClose={() => setThanks(false)} />
     </div>
   );
 }
@@ -100,6 +107,41 @@ function EnergySaving() {
   );
 }
 
+const percent = (x: number) => `${Math.round(x * 100)}%`;
+
+/** What stands on something polished is seen in it once more. A switch of its own, with or without real light. */
+function Mirroring() {
+  const { t } = useUiLanguage();
+  const { realism } = useStore(selectSettings);
+  const [now, setNow] = useState(realism);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => setNow(realism), [realism]);
+  const change = (part: Partial<typeof realism>) => {
+    const next = { ...now, ...part };
+    setNow(next);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => void updateSettings({ realism: next }), 90);
+  };
+  const name = t("平面反射", "Reflections");
+  return (
+    <>
+      <Switch
+        label={name}
+        help={t("1999 的漆盘和 2077 的玻璃台会映出上面的东西。", "The lacquered tray of 1999 and the glass plate of 2077 mirror what stands on them.")}
+        checked={now.mirrorOn ?? false}
+        onChange={(mirrorOn) => change({ mirrorOn })}
+      />
+      {now.mirrorOn && (
+        <div className="mirror-slider">
+          <Field label={t("反射强度", "Strength")}>
+            <Slider label={t("反射强度", "Strength")} value={now.mirror ?? MIRROR} min={0} max={1} step={0.05} format={percent} onChange={(mirror) => change({ mirror })} />
+          </Field>
+        </div>
+      )}
+    </>
+  );
+}
+
 /** Two sliders, because some want the light and not the scratches. The numbers follow the finger, the pictures a moment later. */
 function RealThings() {
   const { t } = useUiLanguage();
@@ -116,12 +158,13 @@ function RealThings() {
   const slide = (change: Partial<typeof realism>) => later(change, 90, (save) => save());
   // First the sliders open and push the rest down, then the light changes. Both at once would show the page twice
   const turn = (on: boolean) => later({ on }, 420, (save) => void move("look", save));
-  const percent = (x: number) => `${Math.round(x * 100)}%`;
+  // The fine edition has light, and nothing in it is worn
+  const fine = uiStyle === "premium_default";
   return (
     <>
       <Switch
-        label={t("真实光影和真实磨损", "Real light and real wear")}
-        help={t("1999 和 2077 只留一盏主灯，该暗的地方就暗，像电影里那样。1999 的东西上还看得出用过的痕迹：磨亮的边、划痕、水印和灰。", "1999 and 2077 keep one main lamp, and what it does not reach stays dark, as in a film. In 1999 things also show that they have been used: worn edges, scratches, rings and dust.")}
+        label={fine ? t("真实光影", "Real light") : t("真实光影和真实磨损", "Real light and real wear")}
+        help={fine ? t("整个页面由一盏灯照亮：晚上是桌边的灯，白天是照进窗子的阳光，影子也更长更软。", "One lamp lights the whole page: at night the one on the desk, by day the sun through a window. Shadows get longer and softer.") : t("1999 和 2077 只留一盏主灯，该暗的地方就暗，像电影里那样。1999 的东西上还看得出用过的痕迹：磨亮的边、划痕、水印和灰。", "1999 and 2077 keep one main lamp, and what it does not reach stays dark, as in a film. In 1999 things also show that they have been used: worn edges, scratches, rings and dust.")}
         checked={now.on}
         onChange={turn}
       />
@@ -130,10 +173,12 @@ function RealThings() {
           <Field label={t("真实光影", "Real light")}>
             <Slider label={t("真实光影", "Real light")} value={now.light} min={0} max={1} step={0.05} format={percent} onChange={(light) => slide({ light })} />
           </Field>
-          <Field label={t("真实磨损", "Real wear")}>
-            <Slider label={t("真实磨损", "Real wear")} value={now.wear} min={0} max={1} step={0.05} format={percent} onChange={(wear) => slide({ wear })} />
-          </Field>
-          {uiStyle !== "1999" && (
+          {!fine && (
+            <Field label={t("真实磨损", "Real wear")}>
+              <Slider label={t("真实磨损", "Real wear")} value={now.wear} min={0} max={1} step={0.05} format={percent} onChange={(wear) => slide({ wear })} />
+            </Field>
+          )}
+          {!fine && uiStyle !== "1999" && (
             <p className="field-help">
               {uiStyle === "2077" ? t("2077 里的东西都是新的，磨损只在 1999 里看得到。", "Everything in 2077 is new. Wear shows in 1999 only.") : t("换上 1999 或 2077 就能看到。", "Put on 1999 or 2077 to see it.")}
             </p>
@@ -162,7 +207,7 @@ export function LanguageChoice() {
 export function LookPage() {
   const { t } = useUiLanguage();
   const hidden = useStore(selectHiddenActive);
-  const { experimentalLooks } = useStore(selectSettings);
+  const { experimentalLooks, uiStyle } = useStore(selectSettings);
   return (
     <>
       <Section
@@ -183,7 +228,8 @@ export function LookPage() {
         <ExperimentalMode />
         {experimentalLooks && <NeedsTable />}
         {experimentalLooks && <EnergySaving />}
-        {experimentalLooks && <RealThings />}
+        {(experimentalLooks || isLit(uiStyle)) && <RealThings />}
+        {isPolished(uiStyle) && <Mirroring />}
       </Section>
       <Section title={t("语言", "Language")}>
         <LanguageChoice />

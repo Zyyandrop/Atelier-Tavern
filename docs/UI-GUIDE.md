@@ -139,17 +139,23 @@ The desk of an inn after the last train: a smooth dark desk under one lamp, with
 
 ## Real light and real wear
 
-A switch with two sliders in Settings › Look (`AppSettings.realism`), for the two experimental looks, off at first.
-`looks/reality.ts` turns them into `light` and `wear`, 0 to 1, which every `Scene` and `Backdrop` gets. Off, all is as without it.
+A switch with two sliders in Settings › Look (`AppSettings.realism`), off at first: light for the Fine edition, 1999 and
+2077, wear for 1999. Reflections have a switch and a strength of their own (`mirrorOn`, `mirror`), for 1999 and 2077.
+`looks/reality.ts` turns them into `light`, `wear` and `mirror`, 0 to 1, which every `Scene` gets. Off, all is as without it.
+
+- `looks/Cinema.tsx` lays the light of one lamp over the whole window, words too: a canvas drawn once for each size, look
+  and theme. `looks/cinema.css` prints words stronger as the corners get darker. `test-realism` holds them to 4.5 to 1.
 
 - For flat things `light` is `--real-light` on the root. The styles multiply their shade and gleam by it: `--shade`,
   `--shade-paper` (1999), `--n-shade`, `--n-shade-sign`, `--n-shade-glass` (2077). Use these, and no fixed darkness.
 - 1999: every still picture of a thing exists four times (new, `-lit`, `-worn`, `-real`) and every film twice;
-  `room.ts` mixes them. `node scripts/look-1999/render.mjs real` makes them, about 20 minutes on a graphics card.
-  Tooth of the paper and traces of use on desk and paper: `scripts/look-1999/wear.mjs`, laid on by `looks/wear.ts`.
+  `room.ts` mixes them: light by share, wear place by place (`erosion.ts`). `node scripts/look-1999/render.mjs real` makes
+  them, about 20 minutes on a graphics card. Haze, dust and the image in the tray are drawn over them (`air.ts`).
+  Tooth of the paper and traces of use on desk and paper are made on the graphics card from noise (`patina.ts`), laid on
+  by `looks/wear.ts`. Where there is no WebGL 2, the pictures of `scripts/look-1999/wear.mjs` stand in.
 - 2077 has no wear: everything in it is new. `light` makes it a film: `CINEMA` in `scene/lens.ts` holds the one key light,
   what glass and metal mirror, and the print. The stand is turned metal, the thing is glass that shows its thickness and
-  its image in the plate, mist lies between the towers.
+  its image in the plate, mist lies between the towers, dust rises in the beam (`scene/motes.ts`).
 
 What the two looks ask of a device stands in `src/modes/needs.ts` and is shown below the experimental switch, for Android, iOS
 or a computer, whichever the app runs on. The numbers are estimates from one computer (its comment says how they were

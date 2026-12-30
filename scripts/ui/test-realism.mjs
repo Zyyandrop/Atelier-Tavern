@@ -1,12 +1,13 @@
-// Real light and real wear: the switch, its two sliders, and what they do to 1999 and 2077. And the field above a keyboard.
+// Real light and real wear: the switch, its two sliders, and what they do to 1999 and 2077. Reflections, with a switch
+// of their own. The light of the fine edition. And the field above a keyboard.
 import assert from "node:assert/strict";
 import { offline, openAtelier } from "./kit.mjs";
 
 const step = (name) => console.log("realism:", name);
 const vars = (page) => page.evaluate(() => ["--real-light", "--raked", "--worn-desk", "--worn-paper"].map((name) => document.documentElement.style.getPropertyValue(name)));
 /** The scene as it is on the screen, small */
-const seen = async (page) => {
-  const png = (await page.screenshot({ clip: { x: 170, y: 10, width: 200, height: 150 } })).toString("base64");
+const seen = async (page, clip = { x: 170, y: 10, width: 200, height: 150 }) => {
+  const png = (await page.screenshot({ clip })).toString("base64");
   return page.evaluate(async (data) => {
     const image = Object.assign(new Image(), { src: `data:image/png;base64,${data}` });
     await image.decode();
@@ -16,6 +17,29 @@ const seen = async (page) => {
   }, png);
 };
 const apart = (a, b) => a.reduce((sum, v, i) => sum + Math.abs(v - b[i]), 0) / a.length;
+
+/** Words that lie in the corners of the light, where it is darkest: the lowest contrast of the text colours */
+const darkest = (page) => page.evaluate(() => {
+  const c = document.querySelector("canvas.cinema"), { data } = c.getContext("2d").getImageData(0, 0, c.width, c.height);
+  const probe = document.body.appendChild(document.createElement("i"));
+  // With reduced motion every change of a colour takes a moment, also here
+  probe.style.setProperty("transition", "none", "important");
+  const rgb = (name) => {
+    probe.style.color = `var(${name})`;
+    const { color } = getComputedStyle(probe), parts = color.replace("srgb", "").match(/[\d.]+/g).slice(0, 3).map(Number);
+    return color.startsWith("color(") ? parts.map((v) => v * 255) : parts;
+  };
+  const lum = (x) => x.map((v) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4)).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+  let low = 99;
+  for (const text of ["--text", "--text-2", "--muted"].map(rgb)) for (const ground of ["--bg", "--surface"].map(rgb)) {
+    for (let i = 0; i < data.length; i += 4 * 37) {
+      const a = data[i + 3] / 255, [p, q] = [text, ground].map((x) => lum(x.map((v, k) => v * (1 - a) + data[i + k] * a))).sort((x, y) => y - x);
+      low = Math.min(low, (p + 0.05) / (q + 0.05));
+    }
+  }
+  probe.remove();
+  return low;
+});
 
 async function look(name) {
   const { page, state, call, errors, close } = await openAtelier({ look: name, theme: "dark", reducedMotion: "reduce" });
@@ -44,6 +68,8 @@ async function look(name) {
     await sliders.nth(1).fill(await sliders.nth(1).getAttribute("max"));
     await page.waitForTimeout(700);
     assert.deepEqual(await state("s.settings.realism"), { on: true, light: 1, wear: 1 });
+    // The sheets are drawn on the graphics card. The first ones take a while, above all where there is none
+    if (name === "1999") await page.waitForFunction(() => document.documentElement.style.getPropertyValue("--worn-paper").includes("url("), null, { timeout: 30_000 });
 
     step(`${name}: what shows`);
     const [light, raked, desk, paper] = await vars(page);
@@ -59,12 +85,56 @@ async function look(name) {
     };
     const off = await show({ on: false, light: 1, wear: 1 });
     const lit = await show({ on: true, light: 1, wear: 0 });
+    assert.ok(await darkest(page) >= 4.5, `words can be read in the corners: ${await darkest(page)}`);
     const worn = await show({ on: true, light: 0, wear: 1 });
     assert.ok(apart(off, lit) > 1, `light changes the scene: ${apart(off, lit)}`);
     if (old) assert.ok(apart(off, worn) > 0.5, `wear changes the scene: ${apart(off, worn)}`);
     else assert.ok(apart(off, worn) < 0.5, `everything in 2077 is new: ${apart(off, worn)}`);
     await show({ on: false, light: 1, wear: 1 });
     assert.deepEqual(await vars(page), ["", "", "", ""]);
+    assert.equal(await page.locator("canvas.cinema").count(), 0, "no light, nothing over the page");
+
+    step(`${name}: reflections have a switch and a strength of their own`);
+    await call("navigation", "openSettings", "look");
+    await page.getByRole("switch", { name: "平面反射" }).tap();
+    const strength = page.locator(".mirror-slider input[type=range]");
+    await strength.fill("1");
+    await page.waitForTimeout(400);
+    assert.deepEqual(await state("s.settings.realism"), { on: false, light: 1, wear: 1, mirrorOn: true, mirror: 1 });
+    await call("navigation", "goBack");
+    await call("navigation", "openSection", "chat");
+    const plate = async (realism) => { await call("data", "updateSettings", { realism }); await page.waitForTimeout(900); return seen(page, { x: 130, y: 150, width: 200, height: 100 }); };
+    const none = await plate({ on: false, light: 1, wear: 1, mirrorOn: false, mirror: 1 });
+    const half = await plate({ on: false, light: 1, wear: 1, mirrorOn: true, mirror: 0.4 });
+    const full = await plate({ on: false, light: 1, wear: 1, mirrorOn: true, mirror: 1 });
+    assert.ok(apart(none, full) > 0.25, `something is mirrored: ${apart(none, full)}`);
+    assert.ok(apart(none, half) < apart(none, full), `less with less strength: ${apart(none, half)}, ${apart(none, full)}`);
+    assert.deepEqual(errors, []);
+  } finally {
+    await close();
+  }
+}
+
+/* Without the experimental mode: one slider, for its light, and no word about wear */
+async function fine() {
+  const { page, state, call, errors, close } = await openAtelier({ look: "premium_default", theme: "dark", reducedMotion: "reduce" });
+  await offline(page);
+  page.setDefaultTimeout(8000);
+  try {
+    step("fine edition: light alone");
+    await call("navigation", "openSettings", "look");
+    assert.equal(await page.getByRole("switch", { name: "平面反射" }).count(), 0);
+    await page.getByRole("switch", { name: "真实光影" }).tap();
+    assert.equal(await page.locator(".real-sliders input[type=range]").count(), 1);
+    await page.waitForTimeout(1300);
+    assert.equal(await state("s.settings.realism.on"), true);
+    assert.equal(await page.locator("canvas.cinema").count(), 1);
+    assert.deepEqual((await vars(page)).slice(1), ["", "", ""]);
+    await page.locator(".real-sliders input[type=range]").fill("1");
+    await page.waitForTimeout(500);
+    assert.ok(await darkest(page) >= 4.5, `words can be read in the corners: ${await darkest(page)}`);
+    // It lies over everything and is in nobody's way
+    assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector(".cinema")).pointerEvents), "none");
     assert.deepEqual(errors, []);
   } finally {
     await close();
@@ -99,5 +169,5 @@ async function keyboard() {
   }
 }
 
-await Promise.all([look("1999"), look("2077"), keyboard()]);
+await Promise.all([look("1999"), look("2077"), fine(), keyboard()]);
 console.log("realism ok");

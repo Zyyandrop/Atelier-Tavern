@@ -13,6 +13,7 @@ import {
   isWesternCartoonOrKemonomimi,
 } from "./craft-grader";
 import { DEFAULT_LOCAL_NSFW_AVOID_LIST } from "./content-rating";
+import { chubDetailUrl, chubNodeToCard, type ChubCardNode } from "./chub-card";
 import { appwriteWorkshopProject, callAppwriteWorkshop } from "./appwrite-workshop";
 import {
   COMMUNITY_WORKSHOP_SOURCE,
@@ -1195,6 +1196,7 @@ export async function searchDiscoverUnified(params: {
           lorebookCount: 0,
           firstMesLength: Math.max(80, desc.length),
           coverUrl: cover,
+          cardFileUrl: typeof n.max_res_url === "string" ? n.max_res_url : undefined,
           downloadFormat: "png",
           likes: Number(n.starCount) || 0,
           updatedAt: typeof n.lastActivityAt === "string" ? n.lastActivityAt : undefined,
@@ -1606,16 +1608,44 @@ export async function downloadDiscoverCardBinary(item: DiscoverCardItem): Promis
   }
 
   if (item.source === "chub") {
+    const picture = async (url: string) => {
+      const b64Res = await AtelierHttp.requestBase64({ url });
+      if (b64Res.status >= 400 || !b64Res.base64) return { status: b64Res.status };
+      const bytes = Uint8Array.from(atob(b64Res.base64), (char) => char.charCodeAt(0));
+      return { status: b64Res.status, bytes, blob: new Blob([bytes], { type: b64Res.contentType || "image/png" }) };
+    };
+    const safeName = item.name.replace(/[\\/:*?"<>|]/g, "_");
+    // A card that was renamed or moved keeps its file under the old name: Chub tells where it lies
     const pngUrl = `https://avatars.charhub.io/avatars/${encodeURI(item.remoteId)}/chara_card_v2.png`;
-    const b64Res = await AtelierHttp.requestBase64({ url: pngUrl });
-    if (b64Res.status < 400 && b64Res.base64) {
-      const bin = atob(b64Res.base64);
-      const bytes = new Uint8Array(bin.length);
-      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-      const coverBlob = new Blob([bytes], { type: b64Res.contentType || "image/png" });
-      return { bytes, filename: `${item.name.replace(/[\\/:*?"<>|]/g, "_")}.png`, coverBlob };
+    let status = 0;
+    for (const url of new Set([pngUrl, item.cardFileUrl])) {
+      if (!url) continue;
+      const png = await picture(url);
+      if (png.bytes) return { bytes: png.bytes, filename: `${safeName}.png`, coverBlob: png.blob };
+      status = png.status;
     }
-    throw new Error(`下载 Chub 原卡失败 HTTP ${b64Res.status}`);
+    // The picture is gone: the text of the card is still there
+    const chubKey = (readLocalNativeFilterConfig().chubApiKey || "").trim();
+    const detail = await AtelierHttp.requestText({
+      url: chubDetailUrl(item.remoteId),
+      method: "GET",
+      headers: {
+        Accept: "application/json",
+        "User-Agent": "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131.0.0.0 Mobile Safari/537.36",
+        Referer: "https://chub.ai/",
+        ...(chubKey ? { "CH-API-KEY": chubKey, Authorization: `Bearer ${chubKey}` } : {}),
+      },
+    });
+    if (detail.status >= 400) throw new Error(`下载 Chub 原卡失败 HTTP ${status}，备用接口 HTTP ${detail.status}`);
+    const { node } = JSON.parse(detail.body) as { node?: ChubCardNode };
+    const card = chubNodeToCard(node, item.remoteId);
+    if (!card) throw new Error("下载 Chub 原卡失败：作者没有公开这张卡的内容");
+    let coverBlob: Blob | null = null;
+    for (const url of new Set([node?.max_res_url, item.coverUrl])) {
+      if (coverBlob || !url?.startsWith("http")) continue;
+      coverBlob = await picture(url).then((found) => found.blob ?? null, () => null);
+    }
+    return { bytes: new TextEncoder().encode(JSON.stringify(card, null, 2)), filename: `${safeName}.v2.json`, coverBlob };
   }
 
   if (item.source === "pygmalion") {

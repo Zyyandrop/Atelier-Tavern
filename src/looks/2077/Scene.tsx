@@ -17,9 +17,9 @@ function theStage(section: SceneProps["section"]): Stage | null {
 }
 
 /** A projector before the window of a back room. What stands on it says which section is open. */
-export default function Scene({ section, theme, pressed, light }: SceneProps) {
+export default function Scene({ section, theme, pressed, light, mirror }: SceneProps) {
   const host = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => theStage(section)?.enter(host.current!), []);
-  useLayoutEffect(() => theStage(section)?.show({ section, theme, pressed, light }), [section, theme, pressed, light]);
+  useLayoutEffect(() => theStage(section)?.show({ section, theme, pressed, light, mirror }), [section, theme, pressed, light, mirror]);
   return <div ref={host} className="scene" data-section={section} />;
 }

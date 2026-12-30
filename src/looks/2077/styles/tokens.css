@@ -26,10 +26,10 @@
 
   /* Quick start, hard stop, one small step too far */
   --fast: 90ms;
-  --move: 200ms;
-  --slow: 300ms;
-  --sheet-in: 440ms;
-  --sheet-out: 240ms;
+  --move: 235ms;
+  --slow: 355ms;
+  --sheet-in: 520ms;
+  --sheet-out: 265ms;
   --ease-out: cubic-bezier(0.16, 0.9, 0.24, 1);
   --ease-in: cubic-bezier(0.6, 0, 0.9, 0.5);
   --spring: cubic-bezier(0.2, 1.25, 0.35, 1);

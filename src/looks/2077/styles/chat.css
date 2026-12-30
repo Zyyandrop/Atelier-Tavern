@@ -86,7 +86,7 @@
 
 /* A dial of answers. The one under the finger comes forward and turns into a sign. */
 :root[data-look="2077"] .offers { gap: 13px; margin: 24px 0 12px; border: 0; }
-:root[data-look="2077"] .offer { --n-step: 14px; position: relative; min-height: 62px; border-radius: 0 0 var(--n-cut) 0; transition: translate 160ms var(--spring), box-shadow var(--fast); }
+:root[data-look="2077"] .offer { --n-step: 14px; position: relative; min-height: 62px; border-radius: 0 0 var(--n-cut) 0; transition: translate 190ms var(--spring), box-shadow var(--fast); }
 :root[data-look="2077"] .offer:nth-child(2) { margin-left: var(--n-step); }
 :root[data-look="2077"] .offer:nth-child(3) { margin-left: calc(2 * var(--n-step)); }
 :root[data-look="2077"] .offer:nth-child(4) { margin-left: calc(3 * var(--n-step)); }

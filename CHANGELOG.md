@@ -7,6 +7,29 @@ Android `versionCode` maps monotonically via `major * 1000 + minor * 10 + patch`
 
 ## v4.x
 
+### `v4.01.1` (`versionCode 4011`) — Film Light, Real Wear, Reflections, Lettering
+
+**Fixed**
+- **Random words from Chinese models**: DeepSeek, MiniMax, GLM, Kimi, Qwen, Doubao, Hunyuan, ERNIE and MiMo are never asked with a temperature above 1. Above that they are likely to mix languages and signs. Other models get the value of the slider as before.
+- **Options that jumped while they were written**: when the next set of options begins, the last one stays until there is something to show.
+- **Chub cards that could not be downloaded** (404): after the usual address the app also tries the picture named in the card's own data, and then builds the card from that data, with SillyTavern's mapping of the fields.
+
+**Light and matter** (Settings › Appearance)
+- **Film light for the Fine edition, 1999 and 2077**: one lamp for the whole window. It falls off as light does, shadows lean to a cool tone and lights to a warm one, and nothing gets quite black. By day the Fine edition has the sun through a window. The switch is `Real light`; in the Fine edition it no longer needs the experimental mode. Text stays at 4.5 to 1 or better in the darkest corner.
+- **Wear that is made, not faded in**: the scratches, rings, stains and folds of 1999 are drawn on the graphics card from noise, with a height, a normal and a roughness of their own. More wear is more marks. In the scene corners and edges wear first.
+- **Reflections**, with a switch and a strength of their own: the lacquered tray of 1999 and the glass plate of 2077 mirror what stands on them.
+- **Haze and dust** in the light of the lamp (1999) and of the projector (2077), and shadows that get longer and softer the further a thing is from its ground, and darkest where it touches.
+
+**Lettering**
+- The title before a chat in 1999: a gilt star on a thread is the only lamp, the first letter is gilt, and the number of the chapter stands behind the name.
+- The large titles of 2077 are cut from bent metal.
+
+**Pace**
+- 2077 moves at 0.85 of its former speed, 1999 a little slower than before. What answers a finger is as quick as it was.
+
+**Support**
+- 1999 and 2077 stay free. Whoever puts one on is asked whether to buy the author a coffee, and can say not to be asked again. The ways to pay are listed in `src/support.ts`, which is still empty.
+
 ### `v4.00.1-preview` (`versionCode 4001`) — Venice.ai, ComfyUI-Style Paint Controls, Seed & Official API Links
 
 - **Venice.ai provider & OpenAI-compatible image generation**: added Venice.ai to the connection catalog and added a `生图服务` / Paint Provider switcher inside AI Paint to choose between OpenRouter, Venice.ai, and generic OpenAI-compatible image endpoints.

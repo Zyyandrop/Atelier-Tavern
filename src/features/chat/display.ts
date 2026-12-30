@@ -45,15 +45,24 @@ const showAs = (placement: 1 | 6) => (text: string, { scripts }: DisplayRules, n
 export const showPlayerLine = showAs(REGEX_PLACEMENT.USER_INPUT);
 export const showThinking = showAs(REGEX_PLACEMENT.REASONING);
 
-const OFFER_START = /^\s*(?:\*{0,2}\s*选项|【选项|(?:\*{0,2}|#{1,3}\s*)(?:行动选项|可选行动)|\*{1,2}\s*$|(?:1|A)[.)、．]\s)/;
+const OFFER_START = /^\s*(?:\*{0,2}\s*选(?:项|$)|【(?:选项|选?$)|(?:\*{0,2}|#{1,3}\s*)(?:行动选项|可选行动)|\*{1,2}\s*$|(?:\d{1,2}|[A-D])(?:$|[.)、．](?:\s|$)))/;
+/** What may still become an offer, or the note below the offers. */
+const UNFINISHED_LINE = 48;
 
 /**
  * A reply while it is being written. Its last line may be half a tag, an open
  * mark or the first of the offers: that must not flash as text.
  */
 export function showUnfinished(text: string, rules: DisplayRules, name: string): DisplayTransformResult {
-  const shown = showReply(text.replace(/<[a-z/!][^<>]{0,200}$/i, ""), rules, name, 0);
+  const written = text.replace(/<[a-z/!][^<>]{0,200}$/i, "");
+  const shown = showReply(written, rules, name, 0);
   if (shown.actionChoices.length) return shown;
+  // The next offer has only begun and is none yet: those above it stay where they are instead of leaving and coming back
+  const lineStart = written.lastIndexOf("\n");
+  if (lineStart > 0 && written.length - lineStart <= UNFINISHED_LINE) {
+    const before = showReply(written.slice(0, lineStart), rules, name, 0);
+    if (before.actionChoices.length) return before;
+  }
   const lines = shown.cleanNarrative.split("\n");
   while (lines.length > 1 && (OFFER_START.test(lines[lines.length - 1]) || !lines[lines.length - 1].trim())) lines.pop();
   return { ...shown, cleanNarrative: closeMarks(lines.join("\n")) };

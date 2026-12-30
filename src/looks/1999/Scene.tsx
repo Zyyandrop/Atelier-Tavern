@@ -8,7 +8,7 @@ import { Room } from "./room";
  * of the same fifteen cards and two leaves of gold. A letter that is an inn, a
  * house of cards, a pen that is a gate, a metronome that is a tower.
  */
-export default function Scene({ section, theme, pressed, light, wear }: SceneProps) {
+export default function Scene({ section, theme, pressed, light, wear, mirror }: SceneProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const room = useRef<Room>(null);
   useEffect(() => {
@@ -20,6 +20,7 @@ export default function Scene({ section, theme, pressed, light, wear }: ScenePro
     return () => it.stop();
   }, []);
   useEffect(() => room.current?.used(light, wear), [light, wear]);
+  useEffect(() => room.current?.polished(mirror), [mirror]);
   useEffect(() => room.current?.show(section, theme), [section, theme]);
   useEffect(() => room.current?.press(pressed), [pressed]);
   return <canvas ref={canvas} className="scene scene-1999" />;

@@ -1,0 +1,20 @@
+/* The large words are cut from sheet metal and bent once: above the fold they catch the light, below it they stand in
+   shade. On the yellow sign the metal is dark, by day and by night */
+:root[data-look="2077"] { --n-dark-metal: linear-gradient(174deg, #1d2529 8%, #0b0f11 51%, #44555d 52.5%, #131a1d 86%); --n-bent: linear-gradient(174deg, #ffffff 8%, #dde8eb 51%, #8ea3ab 52.5%, #d3dee1 86%); }
+:root[data-look="2077"][data-theme="light"] { --n-bent: var(--n-dark-metal); }
+:root[data-look="2077"] :is(.library .page-title:not(:has(.view-tab)), .library .view-tab[aria-selected="true"], :is(.studio-shelf, .side-pad, .discover-page) > .page-head .page-title, .settings-bar .page-title) {
+  background: var(--n-bent) text;
+  -webkit-text-fill-color: transparent;
+  -webkit-text-stroke-color: transparent;
+}
+:root[data-look="2077"] :is(.studio-shelf, .side-pad, .discover-page) > .page-head .page-title { background-image: var(--n-dark-metal); }
+/* Letters set this close reach over the sides of their box, too: it gets wider, and nothing moves */
+:root[data-look="2077"] :is(.library .page-title:not(:has(.view-tab)), .library .view-tab[aria-selected="true"], :is(.studio-shelf, .side-pad, .discover-page) > .page-head .page-title, .settings-bar .page-title) {
+  border-inline: 0.06em solid transparent;
+  background-origin: border-box;
+  translate: -0.06em 0;
+  margin-right: -0.12em;
+}
+/* A letter is higher than its line here, and the metal ends where its box does */
+:root[data-look="2077"] :is(.library .page-title:not(:has(.view-tab)), .library .view-tab[aria-selected="true"], .settings-bar .page-title) { border-top: 0.08em solid transparent; background-origin: border-box; }
+:root[data-look="2077"] :is(.library .page-title:not(:has(.view-tab)), .settings-bar .page-title) { margin-top: -0.08em; }

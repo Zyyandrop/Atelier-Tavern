@@ -1,5 +1,7 @@
 import type { Section } from "../../state/store";
 import type { ThemeMode } from "../../types/models";
+import { breathe, mirrored } from "./air";
+import { erode } from "./erosion";
 import { Film, mixed, type Reel } from "./film";
 import { arrival, breath, Give, type Way } from "./motion";
 
@@ -13,7 +15,7 @@ const SHARP = 2;
 
 /**
  * Every picture exists four times: as new and lit for reading, with one lamp (-lit), used for years (-worn), and
- * both (-real). What one sees lies between them, as far as the two sliders say. Of films only the first and the
+ * both (-real). Light lies between them; wear grows from place to place (erosion.ts). Of films only the first and the
  * last exist. What is mixed is kept under the name with both numbers behind it.
  */
 const real = { light: 0, wear: 0 };
@@ -49,13 +51,21 @@ async function picture(plain: string): Promise<void> {
   const parts = ([["", (1 - light) * (1 - wear)], ["-lit", light * (1 - wear)], ["-worn", (1 - light) * wear], ["-real", light * wear]] as const).filter(([, part]) => part > 0.004);
   const loaded = await Promise.all(parts.map(([end]) => load(plain + end)));
   if (loaded.length === 1) return void pictures.set(name, loaded[0]);
-  const mix = sheet(WIDE, HIGH), g = mix.getContext("2d")!;
-  let sum = 0;
-  loaded.forEach((image, i) => {
-    sum += parts[i][1];
-    g.globalAlpha = parts[i][1] / sum;
-    g.drawImage(image, 0, 0, mix.width, mix.height);
-  });
+  // First each of the two under the lamp as it is, then the worn one over the clean one where it is worn
+  const under = (worn: boolean) => {
+    const mix = sheet(WIDE, HIGH), g = mix.getContext("2d")!;
+    let sum = 0;
+    loaded.forEach((image, i) => {
+      if ((parts[i][0] === "-worn" || parts[i][0] === "-real") !== worn) return;
+      sum += parts[i][1];
+      g.globalAlpha = parts[i][1] / sum;
+      g.drawImage(image, 0, 0, mix.width, mix.height);
+    });
+    g.globalAlpha = 1;
+    return { mix, g };
+  };
+  const { mix, g } = under(wear === 1);
+  if (wear > 0 && wear < 1) erode(g, under(true).mix, plain, wear);
   pictures.set(name, mix);
 }
 function film(plain: string): Promise<Reel | undefined> {
@@ -110,6 +120,7 @@ export class Room {
   private frame = 0;
   private timer = 0;
   private seen = true;
+  private mirror = 0;
   private readonly stops: Array<() => void> = [];
 
   constructor(private readonly canvas: HTMLCanvasElement) {
@@ -158,6 +169,13 @@ export class Room {
       this.wake();
       this.prepare();
     });
+  }
+
+  /** How much the lacquer of the tray mirrors, 0 to 1. */
+  polished(mirror: number): void {
+    if (this.mirror === mirror) return;
+    this.mirror = mirror;
+    this.wake();
   }
 
   show(section: Section, theme: ThemeMode): void {
@@ -217,7 +235,7 @@ export class Room {
       const goal = asked === change.a ? 0 : asked === change.b ? 1 : change.x < 0.5 ? 0 : 1;
       const third = asked !== change.a && asked !== change.b;
       if (goal !== change.goal || third) {
-        change.way = arrival(change.x, goal, change.way.velocity(change.since), third ? 0.5 : 1.12);
+        change.way = arrival(change.x, goal, change.way.velocity(change.since), third ? 0.54 : 1.22);
         change.goal = goal;
         change.since = 0;
       }
@@ -238,7 +256,7 @@ export class Room {
       return;
     }
     const [a, b] = from < to ? [from, to] : [to, from], goal = from < to ? 1 : 0, x = goal ? this.leaned : 1 - this.leaned;
-    this.change = { a, b, goal, film: there, way: arrival(x, goal, 0, 1.12), since: 0, x, seen: x };
+    this.change = { a, b, goal, film: there, way: arrival(x, goal, 0, 1.22), since: 0, x, seen: x };
     this.leaned = 0;
     this.leanTo = undefined;
     this.give.hold(-0.4);
@@ -281,10 +299,10 @@ export class Room {
     const gives = this.give.tick(dt);
     this.draw();
     if (this.change || drifts || gives || this.leaned !== lean || this.landed < 0.3) this.wake();
-    // At rest only the lamp breathes, and for that a few pictures a second will do.
+    // At rest only the lamp breathes and dust hangs in its light, and for that a few pictures a second will do.
     else {
       this.last = 0;
-      if (this.theme === "dark" && !this.calm.matches && this.seen && !document.hidden) {
+      if ((this.theme === "dark" || real.light > 0) && !this.calm.matches && this.seen && !document.hidden) {
         this.timer = window.setTimeout(() => { this.clock += 0.075; this.wake(); }, 75);
       }
     }
@@ -326,6 +344,10 @@ export class Room {
       }
     }
     this.squeeze(this.give.body * 0.02);
+    // While one thing becomes another there is nothing yet that could stand in the lacquer
+    const whole = change ? Math.max(0, 1 - Math.min(change.x, 1 - change.x) * 7) : 1;
+    if (this.mirror > 0 && whole > 0) mirrored(g, canvas, ORDER[change ? (change.x < 0.5 ? change.a : change.b) : this.at], this.mirror * whole);
+    breathe(g, this.theme, real.light, this.clock, !this.calm.matches);
     if (this.theme === "dark" && !this.calm.matches) this.dim(Math.max(0, breath(this.clock) - 0.7 * Math.exp(-this.landed * 5)));
     g.restore();
     this.fade(wide, high, left);
@@ -345,8 +367,8 @@ export class Room {
     s.globalAlpha = 1;
     s.globalCompositeOperation = "destination-in";
     s.drawImage(softEdge(), 0, 0);
-    // Where only one of the two sliders is up, the stills are a little different from the ends of the film
-    this.g.globalAlpha = real.light === real.wear ? 1 : Math.min(1, Math.min(to, 1 - to) / 0.04 + 0.15);
+    // Unless both sliders are at the same end, the stills are a little different from the ends of the film
+    this.g.globalAlpha = real.light === real.wear && real.wear % 1 === 0 ? 1 : Math.min(1, Math.min(to, 1 - to) / 0.04 + 0.15);
     this.g.drawImage(this.stage, FILMED.x, FILMED.y, FILMED.w, FILMED.h);
     this.g.globalAlpha = 1;
   }

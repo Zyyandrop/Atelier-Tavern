@@ -21,6 +21,14 @@ vec3 turnOnly(vec3 n) {
   return vec3(n.x, n.y * uTurn.z - n.z * uTurn.w, n.z * uTurn.z + n.y * uTurn.w);
 }`;
 
+/** For the image in the plate below: where a look at a point of it goes through the plate, and whether the plate is there */
+const IMAGE = `
+uniform float uMirror;
+float onPlate(vec3 at) {
+  vec3 up = vec3(0.0, uTurn.z, uTurn.w), eye = vec3(uEye.xy, uEye.z), way = at - eye, foot = vec3(uStand.x, 0.0, 0.0);
+  return smoothstep(0.655, 0.60, length(eye + way * dot(up, foot - eye) / dot(up, way) - foot));
+}`;
+
 const FACE_VERTEX = `
 in vec3 aAt; in vec3 aNormal; in vec4 aFar; in vec4 aEdge; in vec3 aStuff;
 out vec3 vAt; out vec3 vNormal; out vec4 vFar; flat out vec4 vEdge; out vec3 vStuff; out float vHeight;
@@ -31,9 +39,9 @@ void main() {
 }`;
 const FACE_FRAGMENT = `
 in vec3 vAt; in vec3 vNormal; in vec4 vFar; flat in vec4 vEdge; in vec3 vStuff; in float vHeight;
-uniform float uDay, uPower; uniform vec4 uEye;
+uniform float uDay, uPower; uniform vec4 uEye, uTurn, uStand;
 out vec4 colour;
-${NOISE}${CINEMA}
+${NOISE}${CINEMA}${IMAGE}
 void main() {
   vec3 to = normalize(vec3(uEye.xy, uEye.z) - vAt), n = normalize(vNormal);
   if (dot(n, to) < 0.0) n = -n;
@@ -72,6 +80,11 @@ void main() {
   day = mix(day, vec3(0.02, 0.40, 0.46), glow * 0.86);
   day = mix(day, vec3(1.0, 0.82, 0.30) * (0.90 + 0.12 * key), warm);
   colour = vec4(film(mix(night, day, uDay), uDay) + grain(gl_FragCoord.xy), 1.0);
+  if (uStand.w > 0.5) {
+    // Glass over metal: it mirrors more the flatter one looks at it
+    float seen = uMirror * onPlate(vAt) * exp(-max(vHeight, 0.0) * 1.15) * mix(0.62, 0.50, uDay);
+    colour = vec4(colour.rgb * mix(1.7, 1.0, uDay), 1.0) * seen;
+  }
 }`;
 
 const LINE_VERTEX = `
@@ -98,7 +111,7 @@ const LINE_FRAGMENT = `
 in float vOff; in float vLight; in float vDeep; in vec3 vAt; in float vHeight;
 uniform float uDay, uPower, uThick; uniform vec4 uEye, uTurn, uStand;
 out vec4 colour;
-${NOISE}${CINEMA}
+${NOISE}${CINEMA}${IMAGE}
 void main() {
   float r = abs(vOff) / uThick;
   float core = 1.0 - smoothstep(0.32, 0.95, r), halo = exp(-r * r * 0.9) * 0.22;
@@ -110,8 +123,7 @@ void main() {
   float ink = core * min(vLight * 1.15, 1.0) * near * (1.0 - 0.25 * uReal);
   if (uStand.w > 0.5) {
     // The image in the plate: only where the plate is, and weaker with the height above it
-    vec3 up = vec3(0.0, uTurn.z, uTurn.w), eye = vec3(uEye.xy, uEye.z), way = vAt - eye, foot = vec3(uStand.x, 0.0, 0.0);
-    float r = length(eye + way * dot(up, foot - eye) / dot(up, way) - foot), seen = uReal * 0.42 * exp(-max(vHeight, 0.0) * 2.4) * smoothstep(0.655, 0.60, r);
+    float high = max(vHeight, 0.0), seen = max(uReal * 0.42 * exp(-high * 2.4), uMirror * 0.85 * exp(-high * 1.15)) * onPlate(vAt);
     night *= seen; ink *= seen * 0.7;
   }
   colour = mix(vec4(night, 0.0), vec4(vec3(0.02, 0.17, 0.21) * ink, ink), uDay);
@@ -139,15 +151,18 @@ export function makeHologram(gl: GL, swarm: Swarm) {
   return {
     programs: [facePaint, linePaint] as const,
     upload,
-    draw({ day, power, x, turn, tip, give, lean, width, height, thick, light }: {
+    draw({ day, power, x, turn, tip, give, lean, width, height, thick, light, mirror, plate }: {
       day: number; power: number; x: number; turn: number; tip: number; give: number; lean: number;
-      width: number; height: number; thick: number; light: number;
+      width: number; height: number; thick: number; light: number; mirror: number;
+      /** Draws what the thing stands on once more: its image was drawn over it */
+      plate: () => void;
     }) {
       const place = (p: typeof facePaint, image = 0) => {
         p.use();
         p.set("uDay", day);
         p.set("uPower", power);
         p.set("uReal", light);
+        p.set("uMirror", mirror);
         p.set("uTurn", Math.cos(turn), Math.sin(turn), Math.cos(tip), Math.sin(tip));
         p.set("uStand", x, give, lean, image);
       };
@@ -163,7 +178,21 @@ export function makeHologram(gl: GL, swarm: Swarm) {
         gl.depthMask(true);
         gl.disable(gl.BLEND);
       };
-      if (light > 0) {
+      if (mirror > 0) {
+        // It lies below the plate. So the plate is forgotten for a moment, and stands there again for the thing itself
+        gl.clear(gl.DEPTH_BUFFER_BIT);
+        gl.enable(gl.DEPTH_TEST);
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+        place(facePaint, 1);
+        gl.bindVertexArray(face.vao);
+        gl.drawElements(gl.TRIANGLES, index.length, gl.UNSIGNED_SHORT, 0);
+        lines(1);
+        gl.clear(gl.DEPTH_BUFFER_BIT);
+        gl.colorMask(false, false, false, false);
+        plate();
+        gl.colorMask(true, true, true, true);
+      } else if (light > 0) {
         gl.disable(gl.DEPTH_TEST);
         lines(1);
       }

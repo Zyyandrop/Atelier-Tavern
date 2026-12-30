@@ -2333,6 +2333,7 @@ async function testSmartTools301() {
   console.log("   PASS 3.01 Smart Tools (model routing + tool registry + web/tool request bodies + SSE toolCalls/citations) verified.");
 }
 
+import { testFixes } from "./self-test-fixes";
 import { testAutopilot, testRegexEngine } from "./self-test-v4";
 import { isMinorObfuscationRegex } from "../src/engine/st-regex";
 
@@ -2340,6 +2341,7 @@ async function main() {
   await testPngAndCharxCodecs();
   testRegexEngine();
   testAutopilot();
+  testFixes();
   await testEnginePipeline();
   await testLv1SealedCardProtection();
   await testAntiDetailLossMemoryEngine();

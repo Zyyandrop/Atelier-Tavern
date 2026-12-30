@@ -2,12 +2,12 @@
  * Page changes. Things turn into things: the one yellow plate of a page becomes the one of the next,
  * the portrait of a chat travels into the head of the room, the strip of keys grows into the console.
  * What has no counterpart goes behind an edge, and what is new is put in piece by piece.
- * Quick start, hard stop. Everything is over after 420ms.
+ * Quick start, hard stop. Everything is over after 495ms.
  */
-:root[data-look="2077"] { --n-go: 110ms; --n-come: 300ms; --n-side: 1; }
+:root[data-look="2077"] { --n-go: 130ms; --n-come: 355ms; --n-side: 1; }
 :root[data-look="2077"][data-way="back"] { --n-side: -1; }
 /* The change lasts until its last piece is in place */
-:root[data-look="2077"][data-move]::view-transition-group(root) { animation-duration: 420ms; }
+:root[data-look="2077"][data-move]::view-transition-group(root) { animation-duration: 495ms; }
 :root[data-look="2077"]::view-transition-group(*) { animation-duration: var(--n-come); animation-timing-function: var(--spring); }
 
 /* Names: which thing turns into which */
@@ -41,9 +41,9 @@
   &::view-transition-group(n-sign) { z-index: 6; overflow: clip; overflow-clip-margin: 6px; }
   &::view-transition-old(n-sign), &::view-transition-new(n-sign) { width: 100%; height: 100%; object-fit: none; object-position: 0 0; mix-blend-mode: normal; }
   &::view-transition-old(n-sign) { background: var(--n-sign); animation: n-words-off var(--n-go) var(--ease-in) both; }
-  &::view-transition-new(n-sign) { animation: n-words-on 170ms 100ms var(--ease-out) both; }
-  &::view-transition-old(n-sign):only-child { background: none; animation: n-to-left 150ms var(--ease-in) both; }
-  &::view-transition-new(n-sign):only-child { animation: n-from-left 240ms 60ms var(--ease-out) both; }
+  &::view-transition-new(n-sign) { animation: n-words-on 200ms 120ms var(--ease-out) both; }
+  &::view-transition-old(n-sign):only-child { background: none; animation: n-to-left 175ms var(--ease-in) both; }
+  &::view-transition-new(n-sign):only-child { animation: n-from-left 280ms 70ms var(--ease-out) both; }
 }
 @keyframes n-words-off { to { object-position: 0 -190px; } }
 @keyframes n-words-on { from { clip-path: inset(100% 0 0); translate: 0 40px; } to { clip-path: inset(0 0 -8px); } }
@@ -56,17 +56,17 @@
   &::view-transition-group(n-who), &::view-transition-group(n-name) { animation-timing-function: cubic-bezier(0.2, 1, 0.35, 1); }
   &::view-transition-group(n-who) { z-index: 8; }
   &::view-transition-old(n-who), &::view-transition-new(n-who) { width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; mix-blend-mode: normal; }
-  &::view-transition-old(n-who) { animation: n-off 1ms 170ms both; }
-  &::view-transition-new(n-who) { animation: n-on 1ms 170ms both; }
+  &::view-transition-old(n-who) { animation: n-off 1ms 200ms both; }
+  &::view-transition-new(n-who) { animation: n-on 1ms 200ms both; }
   &[data-way="back"]::view-transition-old(n-who) { display: none; }
   &[data-way="back"]::view-transition-new(n-who) { animation: none; }
   &::view-transition-old(n-who):only-child { display: block; animation: n-shut var(--n-go) var(--ease-in) both; }
-  &::view-transition-new(n-who):only-child { animation: n-open-up 200ms 100ms var(--ease-out) both; }
+  &::view-transition-new(n-who):only-child { animation: n-open-up 235ms 120ms var(--ease-out) both; }
   &::view-transition-group(n-name) { z-index: 9; }
   &::view-transition-old(n-name), &::view-transition-new(n-name) { width: auto; height: 100%; mix-blend-mode: normal; }
   /* One edge crosses the name: before it the new letters, behind it the old */
-  &::view-transition-old(n-name) { animation: n-wipe-off 110ms 30ms linear both; }
-  &::view-transition-new(n-name) { animation: n-wipe-on 110ms 30ms linear both; }
+  &::view-transition-old(n-name) { animation: n-wipe-off 130ms 35ms linear both; }
+  &::view-transition-new(n-name) { animation: n-wipe-on 130ms 35ms linear both; }
 }
 @keyframes n-wipe-off { from { clip-path: inset(0); } to { clip-path: inset(0 0 0 100%); } }
 @keyframes n-wipe-on { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
@@ -79,12 +79,12 @@
   &::view-transition-group(n-beam) { z-index: 4; }
   &::view-transition-old(n-beam) { display: none; mix-blend-mode: normal; }
   &::view-transition-new(n-beam) { animation: none; mix-blend-mode: normal; }
-  &::view-transition-old(n-beam):only-child { display: block; animation: n-to-top 140ms var(--ease-in) both; }
-  &::view-transition-new(n-beam):only-child { animation: n-from-top 240ms var(--ease-out) both; }
+  &::view-transition-old(n-beam):only-child { display: block; animation: n-to-top 165ms var(--ease-in) both; }
+  &::view-transition-new(n-beam):only-child { animation: n-from-top 280ms var(--ease-out) both; }
 }
 @media (max-width: 1023px) {
-  :root[data-look="2077"]::view-transition-old(nav):only-child { display: block; animation: n-to-foot 140ms var(--ease-in) both; }
-  :root[data-look="2077"]::view-transition-new(nav):only-child { animation: n-from-foot 220ms var(--ease-out) both; }
+  :root[data-look="2077"]::view-transition-old(nav):only-child { display: block; animation: n-to-foot 165ms var(--ease-in) both; }
+  :root[data-look="2077"]::view-transition-new(nav):only-child { animation: n-from-foot 260ms var(--ease-out) both; }
 }
 @keyframes n-to-top { to { translate: 0 -120%; } }
 @keyframes n-from-top { from { translate: 0 -120%; } }
@@ -92,25 +92,25 @@
 @keyframes n-from-foot { from { translate: 0 110%; } }
 
 /* The projector goes off with the list, and on again when it is back */
-:root[data-look="2077"]::view-transition-old(stage):only-child { display: block; transform-origin: 50% 100%; animation: n-beam-off 130ms var(--ease-in) both; }
-:root[data-look="2077"]::view-transition-new(stage):only-child { transform-origin: 50% 100%; animation: n-beam-on 220ms 120ms var(--ease-out) both; }
+:root[data-look="2077"]::view-transition-old(stage):only-child { display: block; transform-origin: 50% 100%; animation: n-beam-off 155ms var(--ease-in) both; }
+:root[data-look="2077"]::view-transition-new(stage):only-child { transform-origin: 50% 100%; animation: n-beam-on 260ms 140ms var(--ease-out) both; }
 @keyframes n-beam-off { to { scale: 0.7 0.01; } }
 @keyframes n-beam-on { from { scale: 0.7 0.01; } }
 
 /* Panes: the old one is pulled up, the ground of the new one is let down, and its things slide in */
 :root[data-look="2077"]:is([data-move="section"], [data-move="open"], [data-move="close"]) {
   &::view-transition-old(side), &::view-transition-old(main) { animation: n-shut var(--n-go) var(--ease-in) both; }
-  &::view-transition-new(side), &::view-transition-new(main) { animation: n-on 1ms 60ms both; }
+  &::view-transition-new(side), &::view-transition-new(main) { animation: n-on 1ms 70ms both; }
   /* The title of the list waits until the old words are gone from its place */
-  &[data-move="close"]::view-transition-new(side) { animation-delay: 100ms; }
+  &[data-move="close"]::view-transition-new(side) { animation-delay: 120ms; }
 }
 :root[data-look="2077"][data-came]:is([data-move="section"], [data-move="open"], [data-move="close"]) {
-  :is(.library-panel, .studio-cards, .settings-groups, .side-pad > :is(.discover-filters, .section), .studio-page, .studio-contents, .settings-page > div, .studio-start, .page-glass) { animation: n-let-down 260ms 60ms var(--ease-out) both; }
-  :is(.go-on-last, .chat-row, .chat-others, .library-tile, .studio-card, .studio-parts .row, .settings-group, .discover-tile, .turn.is-last .offer, .settings-page .section) { animation: n-slide 220ms 70ms var(--ease-out) both; }
-  :is(.chat-row, .library-tile, .studio-card, .studio-parts .row, .settings-group, .discover-tile, .offer):nth-child(2) { animation-delay: 100ms; }
-  :is(.chat-row, .library-tile, .studio-card, .studio-parts .row, .settings-group, .discover-tile, .offer):nth-child(3) { animation-delay: 130ms; }
-  :is(.chat-row, .library-tile, .studio-card, .studio-parts .row, .settings-group, .discover-tile, .offer):nth-child(4) { animation-delay: 160ms; }
-  :is(.chat-row, .library-tile, .studio-card, .studio-parts .row, .settings-group, .discover-tile, .offer):nth-child(n + 5) { animation-delay: 190ms; }
+  :is(.library-panel, .studio-cards, .settings-groups, .side-pad > :is(.discover-filters, .section), .studio-page, .studio-contents, .settings-page > div, .studio-start, .page-glass) { animation: n-let-down 305ms 70ms var(--ease-out) both; }
+  :is(.go-on-last, .chat-row, .chat-others, .library-tile, .studio-card, .studio-parts .row, .settings-group, .discover-tile, .turn.is-last .offer, .settings-page .section) { animation: n-slide 260ms 80ms var(--ease-out) both; }
+  :is(.chat-row, .library-tile, .studio-card, .studio-parts .row, .settings-group, .discover-tile, .offer):nth-child(2) { animation-delay: 120ms; }
+  :is(.chat-row, .library-tile, .studio-card, .studio-parts .row, .settings-group, .discover-tile, .offer):nth-child(3) { animation-delay: 155ms; }
+  :is(.chat-row, .library-tile, .studio-card, .studio-parts .row, .settings-group, .discover-tile, .offer):nth-child(4) { animation-delay: 190ms; }
+  :is(.chat-row, .library-tile, .studio-card, .studio-parts .row, .settings-group, .discover-tile, .offer):nth-child(n + 5) { animation-delay: 225ms; }
 }
 /* On a wide window the list stays where it is while its page changes */
 @media (min-width: 1024px) {
@@ -130,10 +130,10 @@
   &::view-transition-group(main), &::view-transition-group(bench) { animation: none; }
   &::view-transition-group(bench) { z-index: 5; }
   &::view-transition-old(main), &::view-transition-old(side) { display: none; }
-  &::view-transition-old(main):only-child { display: block; animation: n-off 1ms 260ms both; }
+  &::view-transition-old(main):only-child { display: block; animation: n-off 1ms 305ms both; }
   &::view-transition-new(main), &::view-transition-new(side) { animation: none; }
-  &::view-transition-new(bench) { animation: n-from-right 260ms var(--ease-out) both; }
-  &::view-transition-old(bench) { animation: n-to-right 170ms var(--ease-in) both; }
+  &::view-transition-new(bench) { animation: n-from-right 305ms var(--ease-out) both; }
+  &::view-transition-old(bench) { animation: n-to-right 200ms var(--ease-in) both; }
 }
 @keyframes n-from-right { from { translate: 104% 0; } }
 @keyframes n-to-right { to { translate: 104% 0; } }
@@ -143,7 +143,7 @@
 @keyframes n-cross { from { --n-p: -40px; } to { --n-p: calc(100vw + 100vh + 40px); } }
 :root[data-look="2077"][data-move="look"] {
   &::view-transition-group(root) { background: var(--n-beam); }
-  &::view-transition-old(root), &::view-transition-new(root) { display: block; animation: n-cross 420ms cubic-bezier(0.3, 0.5, 0.4, 1) both; }
+  &::view-transition-old(root), &::view-transition-new(root) { display: block; animation: n-cross 495ms cubic-bezier(0.3, 0.5, 0.4, 1) both; }
   &::view-transition-new(root) { clip-path: polygon(-1px -1px, var(--n-p) -1px, -1px var(--n-p)); }
   /* Between the two pictures is a gap of 4px, with light in it */
   &::view-transition-old(root) { clip-path: polygon(calc(var(--n-p) + 4px) -1px, 400vmax -1px, 400vmax 400vmax, -1px 400vmax, -1px calc(var(--n-p) + 4px)); }
@@ -158,15 +158,15 @@
   :root[data-look="2077"] .turn-player[data-flown] { isolation: isolate; }
   :root[data-look="2077"] .turn-player > .flown-rest { position: absolute; z-index: -1; top: 0; left: 0; }
   /* The words keep their place in the first moment, and the plate goes with them */
-  :root[data-look="2077"] .turn-player[data-flown] .prose { position: relative; isolation: isolate; border-radius: 0; animation: n-land 180ms var(--ease-out) both, n-words 160ms 140ms linear both; }
+  :root[data-look="2077"] .turn-player[data-flown] .prose { position: relative; isolation: isolate; border-radius: 0; animation: n-land 210ms var(--ease-out) both, n-words 190ms 165ms linear both; }
   /* The yellow runs off to the right, until only the edge at the hand is left */
-  :root[data-look="2077"] .turn-player[data-flown] .prose::after { content: ""; position: absolute; z-index: -1; inset: 0; border-radius: inherit; background: var(--n-sign); transform-origin: 100% 0; animation: n-drain 160ms 140ms var(--ease-in) both; }
+  :root[data-look="2077"] .turn-player[data-flown] .prose::after { content: ""; position: absolute; z-index: -1; inset: 0; border-radius: inherit; background: var(--n-sign); transform-origin: 100% 0; animation: n-drain 190ms 165ms var(--ease-in) both; }
   /* The number travels in front, and goes out last */
-  :root[data-look="2077"] .turn-player[data-flown] .prose::before { content: var(--from-mark); position: absolute; z-index: -1; top: 0; bottom: 0; right: calc(100% - 1px); width: 40px; display: grid; place-content: center; background: var(--n-sign); color: var(--on-primary); font: 700 44px/1 var(--font-figure); animation: n-number 120ms 220ms var(--ease-in) both; }
-  :root[data-look="2077"] .turn-player[data-flown] .turn-name { animation: n-on 1ms 300ms both; }
-  :root[data-look="2077"] .flown-rest .offer { z-index: 1; animation: n-close 120ms calc(var(--n-far, 0) * 40ms) var(--ease-in) both; }
-  :root[data-look="2077"] .library:has(.library-panel.is-turned) .view-tab[aria-selected="true"] { animation: n-rise 220ms var(--spring) both; }
-  :root[data-look="2077"] .library-panel.is-turned { animation: n-let-down 240ms var(--ease-out) both; }
+  :root[data-look="2077"] .turn-player[data-flown] .prose::before { content: var(--from-mark); position: absolute; z-index: -1; top: 0; bottom: 0; right: calc(100% - 1px); width: 40px; display: grid; place-content: center; background: var(--n-sign); color: var(--on-primary); font: 700 44px/1 var(--font-figure); animation: n-number 140ms 260ms var(--ease-in) both; }
+  :root[data-look="2077"] .turn-player[data-flown] .turn-name { animation: n-on 1ms 355ms both; }
+  :root[data-look="2077"] .flown-rest .offer { z-index: 1; animation: n-close 140ms calc(var(--n-far, 0) * 45ms) var(--ease-in) both; }
+  :root[data-look="2077"] .library:has(.library-panel.is-turned) .view-tab[aria-selected="true"] { animation: n-rise 260ms var(--spring) both; }
+  :root[data-look="2077"] .library-panel.is-turned { animation: n-let-down 280ms var(--ease-out) both; }
 }
 @keyframes n-land { from { transform: translate(var(--from-x), var(--from-y)); } }
 @keyframes n-words { from, 45% { color: var(--on-primary); } }

@@ -4,19 +4,20 @@ import { makeFinish } from "./finish";
 import type { GL, Program } from "./gl";
 import { makeHologram } from "./hologram";
 import { EYE, EYE_HEIGHT, WALL } from "./lens";
+import { makeMotes } from "./motes";
 import { Gaze, Give, watchViewer } from "./motion";
 import { flatPose, poseOf } from "./poses";
 import { makeProjector } from "./projector";
 import { Swarm } from "./swarm";
 
-export interface Shown { section: Section; theme: ThemeMode; pressed: Section | null; light: number }
+export interface Shown { section: Section; theme: ThemeMode; pressed: Section | null; light: number; mirror: number }
 
 /** Pictures a second while the thing only turns */
 const CALM = 24;
 const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function makePainter(gl: GL, swarm: Swarm) {
-  const parts = { projector: makeProjector(gl), hologram: makeHologram(gl, swarm) };
+  const parts = { projector: makeProjector(gl), hologram: makeHologram(gl, swarm), motes: makeMotes(gl) };
   return { ...parts, finish: makeFinish(gl), programs: Object.values(parts).flatMap((p): readonly Program[] => p.programs) };
 }
 
@@ -96,7 +97,7 @@ export class Stage {
     }
     if (!calm()) this.give.hold(next.pressed ? 0.016 : 0);
     // Light and look change as one picture: this one has to be ready at once.
-    if (before?.theme !== next.theme || before.light !== next.light) this.paint();
+    if (before?.theme !== next.theme || before.light !== next.light || before.mirror !== next.mirror) this.paint();
     this.wake();
   }
 
@@ -177,7 +178,7 @@ export class Stage {
   private paint(): void {
     const { painter, gl, shown, width, height } = this;
     if (!painter || !shown || !width || gl.isContextLost()) return;
-    const day = shown.theme === "light" ? 1 : 0, { light } = shown;
+    const day = shown.theme === "light" ? 1 : 0, { light, mirror } = shown;
     // Points for one unit at the plane of the wall. The thing stands to the right, clear of the title.
     const unit = Math.min(height * 0.47, width * 0.36), half = width / 2 / unit;
     const eyeX = this.gaze.x * 0.3, eyeY = EYE_HEIGHT + this.gaze.y * 0.12;
@@ -190,11 +191,13 @@ export class Stage {
     const tip = 0.13;
     const turn = 0.36 + 0.13 * Math.sin(this.time * 0.36) + this.gaze.x * 0.12;
     painter.finish.begin();
-    painter.projector.draw({ day, power: this.power, x: thing, tip, light });
+    const plate = () => painter.projector.draw({ day, power: this.power, x: thing, tip, light });
+    plate();
     painter.hologram.draw({
       day, power: this.power, x: thing, turn: calm() ? 0.36 : turn, tip, give: this.give.value, lean: 0,
-      width: this.canvas.width, height: this.canvas.height, thick: 1.05 * this.scale, light,
+      width: this.canvas.width, height: this.canvas.height, thick: 1.05 * this.scale, light, mirror, plate,
     });
+    if (!calm()) painter.motes.draw({ day, light, x: thing, time: this.time, scale: this.scale });
     painter.finish.end(day, light);
   }
 }

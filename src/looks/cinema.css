@@ -1,0 +1,15 @@
+/* The light of one lamp over the whole window (Cinema.tsx). It is seen and never touched; windows that open lie above it */
+.cinema { position: absolute; z-index: 6; inset: 0; width: 100%; height: 100%; pointer-events: none; animation: cinema-in 700ms ease-out both; }
+@keyframes cinema-in { from { opacity: 0; } }
+/* While a page changes, its parts are pictures that lie over everything: the light stays over them */
+:root[data-move]:not([data-move="look"]) .cinema { view-transition-name: cinema; }
+:root[data-move]::view-transition-group(cinema) { z-index: 90; animation: none; }
+:root[data-move]::view-transition-old(cinema) { display: none; }
+:root[data-move]::view-transition-new(cinema) { animation: none; mix-blend-mode: normal; }
+
+/* Words are read in the corners as well. The more light is taken from there, the stronger they are printed: 4.5 to 1 at
+   the darkest place, 7 for prose, with the slider at its end. At 0 each is the colour of its look */
+:root[data-look="premium_default"][data-theme="dark"][style*="--real-light"] { --lit: calc(var(--real-light) * 100%); --text: color-mix(in srgb, #ebe3d4, #fffaf0 var(--lit)); --text-2: color-mix(in srgb, #c8bdab, #e3d9c8 var(--lit)); --muted: color-mix(in srgb, #a5998a, #d6cbb9 var(--lit)); }
+:root[data-look="premium_default"][data-theme="light"][style*="--real-light"] { --lit: calc(var(--real-light) * 100%); --text-2: color-mix(in srgb, #544a3e, #463d32 var(--lit)); --muted: color-mix(in srgb, #6a5e50, #4f4437 var(--lit)); }
+:root[data-look="1999"][data-theme="dark"][style*="--real-light"] { --lit: calc(var(--real-light) * 100%); --text: color-mix(in srgb, #e9e3d6, #fffaee var(--lit)); --text-2: color-mix(in srgb, #cdc4b2, #ddd5c4 var(--lit)); --muted: color-mix(in srgb, #aca28f, #cdc4b2 var(--lit)); }
+:root[data-look="2077"][data-theme="dark"][style*="--real-light"] { --lit: calc(var(--real-light) * 100%); --text: color-mix(in srgb, #eff4f5, #ffffff var(--lit)); --muted: color-mix(in srgb, #98a6ad, #bac6cb var(--lit)); }
