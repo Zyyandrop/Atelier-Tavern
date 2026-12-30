@@ -115,6 +115,7 @@ export const readSettings = (set: AppSettings | null) => ({
   lastExperimentalLook: set?.lastExperimentalLook,
   energySaving: set?.energySaving ?? false,
   realism: set?.realism ?? NO_REALISM,
+  supportNoteOff: set?.supportNoteOff ?? false,
   contentRating: set?.contentRating ?? ("12+" as const),
   useCustomRatingDirective: set?.useCustomRatingDirective ?? false,
   customRatingDirective: set?.customRatingDirective ?? "",

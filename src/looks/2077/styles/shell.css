@@ -15,7 +15,7 @@
 }
 :root[data-look="2077"] .nav-item:active { translate: 0 3px; box-shadow: var(--n-bevel), 0 1px 0 var(--n-lip); }
 /* The contact slides along the strip: its front edge first, its back edge after it */
-:root[data-look="2077"] .nav-mark { z-index: 1; translate: none; border-radius: 0; background: var(--accent); box-shadow: var(--n-glow); --n-first: 130ms; --n-then: 320ms; }
+:root[data-look="2077"] .nav-mark { z-index: 1; translate: none; border-radius: 0; background: var(--accent); box-shadow: var(--n-glow); --n-first: 155ms; --n-then: 375ms; }
 
 :root[data-look="2077"] .is-narrow .nav { padding: 7px 7px calc(9px + env(safe-area-inset-bottom)); }
 :root[data-look="2077"] .is-narrow .nav-items { gap: 7px; }

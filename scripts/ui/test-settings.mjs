@@ -118,6 +118,13 @@ const tools = ({ page }) => ({
     assert.deepEqual([await looks(), await worn()], [["原版", "典藏版", "1999", "2077"], ["standard", "standard"]]);
     await radio("1999");
     await wears("1999");
+    // The look is on already when the question about a coffee comes, and it can be worn without paying
+    const note = page.locator("dialog.support-note[open]");
+    await note.getByRole("button", { name: "支持作者" }).click();
+    await note.getByText("支持入口还在准备").waitFor();
+    await note.getByRole("button", { name: "好", exact: true }).click();
+    await note.waitFor({ state: "detached" });
+    assert.deepEqual(await worn(), ["1999", "1999"]);
     await again();
     assert.deepEqual([(await looks()).length, await worn()], [4, ["1999", "1999"]]);
     await toggle(/^实验模式/);
@@ -130,6 +137,9 @@ const tools = ({ page }) => ({
     assert.deepEqual(await worn(), ["standard", "standard"], "it is offered again, not put on");
     await button("换回上次的 1999");
     await wears("1999");
+    await note.getByRole("button", { name: "以后不再问" }).click();
+    await note.waitFor({ state: "detached" });
+    assert.equal(await state("s.settings.supportNoteOff"), true);
     // Who wore one before there was a switch keeps it, and keeps the others when choosing 原版
     await call("data", "updateSettings", { experimentalLooks: undefined });
     await again();

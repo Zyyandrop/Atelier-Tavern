@@ -209,10 +209,19 @@
   & .none-cards button { border-radius: 0; }
 
   /* Before the chat, as before a film */
-  & .title-card { position: fixed; z-index: 90; inset: 0; display: grid; place-content: center; justify-items: center; padding: 0 24px 12vh; background: var(--grain-lit), #0a0b0a; color: #ece4d3; text-align: center; animation: title-off 130ms 1270ms var(--leave) both; }
-  & .title-card-name { font: 600 clamp(54px, 15vw, 128px)/1.12 var(--font-poster); text-shadow: var(--stem); animation: title-lands 1100ms 90ms var(--lie) backwards; }
-  & .title-card-name::first-letter { font-size: 1.3em; text-shadow: var(--stem); }
-  & .title-card-line { width: 92px; height: 1px; margin: 22px 0 18px; background: rgba(236, 228, 211, 0.7); animation: title-line 700ms 330ms var(--lie) backwards; }
+  & .title-card { position: fixed; z-index: 90; inset: 0; display: grid; place-content: center; justify-items: center; padding: 0 24px 12vh; background: var(--grain-lit), #0a0b0a; color: #ece4d3; text-align: center; overflow: clip; animation: title-off 130ms 1270ms var(--leave) both; }
+  /* The only lamp is a gilt star on a thread. It hangs above the name, and the name is what it lights: cut letters,
+     brighter above their fold, the first one gilt */
+  & .title-card-lamp { position: relative; width: 0; height: 0; transform-origin: 0 -60vh; animation: title-lamp 1150ms 40ms var(--lie) backwards; }
+  & .title-card-lamp::before { content: ""; position: absolute; bottom: 70px; left: -0.5px; width: 1px; height: 100vh; background: linear-gradient(transparent, rgba(201, 169, 106, 0.55) 70%); }
+  & .title-card-lamp::after { content: ""; position: absolute; bottom: 24px; left: -17px; width: 34px; height: 48px; clip-path: polygon(50% 0, 58% 38%, 100% 46%, 58% 54%, 50% 100%, 42% 54%, 0 46%, 42% 38%); background: conic-gradient(at 50% 46%, #a87c3a 25%, #6d4a1c 0 50%, #d9b56e 0 75%, #fff0c4 0); }
+  & .title-card-lamp > i { position: absolute; z-index: -1; top: -52px; left: -320px; width: 640px; height: 460px; background: radial-gradient(closest-side at 50% 0, rgba(255, 224, 160, 0.20), rgba(255, 224, 160, 0.05) 14%, transparent 34%), conic-gradient(from 142deg at 50% 0, transparent, rgba(236, 206, 150, 0.085) 38deg, transparent 76deg); mask: radial-gradient(100% 100% at 50% 0, #000, transparent); }
+  & .title-card-figure { position: absolute; z-index: -1; top: 44%; left: 50%; translate: -50% -50%; font: 400 min(56vh, 96vw / var(--n), 460px)/1 var(--font-poster); white-space: nowrap; color: #191e1a; animation: title-word 900ms 60ms var(--lie) backwards; }
+  & .title-card-name { position: relative; font: 600 clamp(54px, 15vw, 128px)/1.12 var(--font-poster); color: transparent; background: linear-gradient(172deg, #fbf5e6 12%, #e9dfca 49%, #c4b698 50.5%, #ddd1b8 88%) text; -webkit-text-stroke: 0.4px transparent; animation: title-lands 1100ms 90ms var(--lie) backwards; }
+  & .title-card-name::first-letter { font-size: 1.3em; background: linear-gradient(172deg, #fff0c0 14%, #e2bd74 49%, #a57935 50.5%, #cfa557 86%) text; }
+  /* A line that runs out to both sides, with a small star where the lamp stands above it */
+  & .title-card-line { position: relative; width: min(300px, 70vw); height: 1px; margin: 22px 0 18px; background: linear-gradient(90deg, transparent, rgba(236, 228, 211, 0.7) 30% 47%, transparent 0 53%, rgba(236, 228, 211, 0.7) 0 70%, transparent); animation: title-line 700ms 330ms var(--lie) backwards; }
+  & .title-card-line::after { content: ""; position: absolute; top: -5px; left: calc(50% - 5.5px); width: 11px; height: 11px; clip-path: var(--star); background: var(--rust-lit); }
   & .title-card-word { padding: 0 0 0 0.62em; font-size: 15px; color: #bba893; animation: title-word 500ms 420ms var(--lie) backwards; }
   & .title-card-story { margin-top: 30px; font: 600 18px/1.4 var(--font-ui); letter-spacing: 0.3em; text-indent: 0.3em; animation: title-word 500ms 520ms var(--lie) backwards; }
 }
@@ -262,6 +271,8 @@
     & .composer-auto:lang(en) > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   }
 }
+/* Let down, and it swings a little before it hangs still */
+@keyframes title-lamp { from { opacity: 0; transform: translateY(-46px) rotate(2.4deg); } 55% { opacity: 1; transform: rotate(-0.7deg); } }
 @keyframes title-lands { from { opacity: 0; transform: scale(1.5); } }
 @keyframes title-line { from { transform: scaleX(0); } }
 @keyframes title-word { from { opacity: 0; transform: translateY(12px); } }

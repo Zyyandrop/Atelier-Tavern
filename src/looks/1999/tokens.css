@@ -47,9 +47,11 @@
      bevel. Only what a finger presses is thick. What is cut by a mask needs its edge inside */
   --edge: 0 0 0 0.5px rgba(104, 72, 34, 0.34), 1px 1px 0 rgba(104, 72, 34, 0.4);
   --edge-cut: inset 0 0 0 0.5px rgba(104, 72, 34, 0.32), inset -1px -1px 0 rgba(104, 72, 34, 0.26);
-  --fall-1: 1px 2px 4px var(--cast);
-  --fall-2: 3px 6px 13px -2px var(--cast);
-  --fall-3: 9px 16px 30px -8px var(--cast);
+  /* With real light they get longer and softer the further a thing is from the desk, and where it touches it is darkest */
+  --touch: 0.5px 1px 1.5px rgb(8 6 2 / calc(var(--real-light, 0) * 0.4));
+  --fall-1: var(--touch), calc(1px + var(--real-light, 0) * 0.5px) calc(2px + var(--real-light, 0) * 1px) calc(4px + var(--real-light, 0) * 3px) var(--cast);
+  --fall-2: var(--touch), calc(3px + var(--real-light, 0) * 2px) calc(6px + var(--real-light, 0) * 4px) calc(13px + var(--real-light, 0) * 9px) -2px var(--cast);
+  --fall-3: var(--touch), calc(9px + var(--real-light, 0) * 4px) calc(16px + var(--real-light, 0) * 8px) calc(30px + var(--real-light, 0) * 16px) -8px var(--cast);
   --grain-ink: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.25' numOctaves='3' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .2 0 0 0 0 .15 0 0 0 0 .08 0 0 0 .34 -.14'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
   --grain-lit: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.25' numOctaves='3' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .9 0 0 0 0 .88 0 0 0 0 .78 0 0 0 .2 -.082'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
   /* Two small triangles and six dots: the printer's mark on a main button. After re1999-design-skill (MIT) */

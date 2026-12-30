@@ -36,7 +36,7 @@
   & .nav-word { font: 12px/1.15 var(--font-poster); letter-spacing: 0.06em; text-indent: 0.06em; color: var(--muted); }
   & .nav-word:lang(en) { font: 12px/1.2 "Noto Serif SC", serif; letter-spacing: 0.2em; text-indent: 0.2em; }
   & .nav-item[aria-current] .nav-word { color: var(--picked); }
-  & .nav-mark { width: 24px; height: 24px; border-radius: 0; background: var(--rust); box-shadow: 0 0 0 1px var(--rust-deep) inset; rotate: calc(45deg + var(--at) * 90deg); transition: translate 520ms var(--lie), rotate 520ms var(--lie); }
+  & .nav-mark { width: 24px; height: 24px; border-radius: 0; background: var(--rust); box-shadow: 0 0 0 1px var(--rust-deep) inset; rotate: calc(45deg + var(--at) * 90deg); transition: translate 565ms var(--lie), rotate 565ms var(--lie); }
   & .is-narrow .nav-mark { top: 10px; left: calc(12.5% - 12px); width: 24px; height: 24px; }
   & .is-wide .nav-item { height: 86px; font-size: 14px; }
   & .is-wide .nav-mark { left: calc(50% - 12px); right: auto; top: 10px; height: 24px; border-radius: 0; translate: 0 calc(var(--at) * 86px); }

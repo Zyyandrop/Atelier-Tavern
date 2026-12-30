@@ -26,7 +26,7 @@ export function Welcome() {
         <div className="welcome-view" aria-hidden>
           <Suspense>
             <div className="backdrop">{Backdrop && <Backdrop theme={theme} light={0} wear={0} />}</div>
-            {Scene && <div className="stage"><Scene section="chat" theme={theme} pressed={null} light={0} wear={0} /></div>}
+            {Scene && <div className="stage"><Scene section="chat" theme={theme} pressed={null} light={0} wear={0} mirror={0} /></div>}
           </Suspense>
         </div>
       )}

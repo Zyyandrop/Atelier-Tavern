@@ -83,7 +83,7 @@
     width: 20px;
     background: radial-gradient(circle at 36% 26%, #fff3cf 0 7%, #dfbf7d 26%, #9d7633 66%, #573b14);
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.55), inset 0 -1px 1px rgba(60, 38, 8, 0.5);
-    transition: translate 300ms var(--lie);
+    transition: translate 325ms var(--lie);
   }
   /* Off is dull pewter; on is brass on the green of the house */
   & .switch:not(:checked)::before { background: radial-gradient(circle at 36% 26%, #e6e3d8 0 7%, #aeaca0 30%, #6f6e64 70%, #3d3d36); }
@@ -112,7 +112,7 @@
 
   /* Lines of a ledger */
   & .tabs { border-bottom: 0; background: var(--rule) 0 100% / 100% 1px no-repeat; }
-  & .tab::after { height: 2px; background: var(--gilt); transition: scale 340ms var(--lie); }
+  & .tab::after { height: 2px; background: var(--gilt); transition: scale 370ms var(--lie); }
   & .tab[aria-selected="true"] { color: var(--text); }
   & .section-head > div:first-child { flex: 1; min-width: 0; }
   & .section-title { display: flex; align-items: center; gap: 14px; font: 600 20px/1.4 var(--font-ui); letter-spacing: 0.06em; }

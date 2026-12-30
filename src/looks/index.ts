@@ -16,6 +16,8 @@ export interface SceneProps {
   /** 0 to 1: how restrained the light is, and how much the things have been used */
   light: number;
   wear: number;
+  /** 0 to 1: how much a polished surface mirrors what stands on it */
+  mirror: number;
 }
 
 export interface Look {

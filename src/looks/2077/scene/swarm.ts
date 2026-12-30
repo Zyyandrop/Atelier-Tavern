@@ -7,10 +7,10 @@ export const LINE = 7;
 
 const TAU = Math.PI * 2;
 /** One free swing in seconds, and how much of it is held back. The plates go 4 % too far and come back. */
-const SWING = 0.7, HELD = 0.72;
+const SWING = 0.82, HELD = 0.72;
 /** The change climbs from the foot to the top in this time */
-const CLIMB = 0.22;
-const SOFT = 0.26;
+const CLIMB = 0.26;
+const SOFT = 0.31;
 
 type Step = readonly [number, number, number, number];
 
@@ -60,7 +60,7 @@ export class Swarm {
       this.wait[i] = CLIMB * Math.pow(height, 0.8) + 0.05 * round;
     }
     this.moving = true;
-    this.landing = 0.5;
+    this.landing = 0.59;
   }
 
   /** At once, for who wants no motion. */

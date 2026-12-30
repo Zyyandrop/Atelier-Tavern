@@ -42,7 +42,12 @@
 .needs small { display: block; font-size: 11.5px; font-weight: 400; color: var(--muted); }
 .needs td { color: var(--text-2); }
 .needs td span { display: block; }
-.real-sliders { display: grid; gap: 6px; padding: 4px 0 10px; }
+:is(.real-sliders, .mirror-slider) { display: grid; gap: 6px; padding: 4px 0 10px; }
+.support-ways { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 12px; }
+.support-ways figure { margin: 0; text-align: center; }
+.support-ways img { display: block; width: 200px; height: 200px; object-fit: contain; border-radius: var(--radius); background: #fff; }
+.support-ways figcaption { margin-top: 6px; font-size: 13px; color: var(--muted); }
+.support-never { color: var(--muted); }
 .look-samples { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; max-width: 480px; }
 .look-samples:has(> :nth-child(4)) { grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 560px; }
 @media (max-width: 379px) { .look-samples:has(> :nth-child(4)) { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 240px; } }

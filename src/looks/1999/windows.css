@@ -16,7 +16,7 @@
   /* A question: a band of paper from edge to edge */
   & .sheet-question { padding: 0; }
   & .sheet-question[open] { place-items: center stretch; }
-  & .sheet-question .sheet-body { max-width: none; max-height: 100%; border-radius: 0; padding: 26px max(22px, calc(50% - 280px)) calc(26px + env(safe-area-inset-bottom)); background: var(--sheet-of-paper); box-shadow: 0 0 60px 10px rgba(0, 0, 0, 0.5), inset 0 1px 0 #fffaf0; animation: band-in 320ms var(--lie) both; }
+  & .sheet-question .sheet-body { max-width: none; max-height: 100%; border-radius: 0; padding: 26px max(22px, calc(50% - 280px)) calc(26px + env(safe-area-inset-bottom)); background: var(--sheet-of-paper); box-shadow: 0 0 60px 10px rgba(0, 0, 0, 0.5), inset 0 1px 0 #fffaf0; animation: band-in 350ms var(--lie) both; }
   & .sheet-question[data-closing] .sheet-body { animation: band-out 210ms var(--ease-leave) both; }
   & .sheet-question .sheet-head { padding-inline: 0; margin-bottom: 14px; background: var(--rule) 0 100% / 100% 1px no-repeat; }
   & .sheet-question .sheet-content { padding: 0; }
@@ -33,7 +33,7 @@
   & .menu-item:active:not(:disabled) { translate: 0 1px; }
 
   /* A slip laid on the page, below its head: it covers no name */
-  & .toast { top: calc(70px + env(safe-area-inset-top)); border-radius: 0; padding: 12px 20px 12px 22px; background: var(--sheet-of-paper); font-weight: 600; box-shadow: var(--shadow-lg), var(--edge); rotate: -0.8deg; animation: slip-down 420ms var(--lie); }
+  & .toast { top: calc(70px + env(safe-area-inset-top)); border-radius: 0; padding: 12px 20px 12px 22px; background: var(--sheet-of-paper); font-weight: 600; box-shadow: var(--shadow-lg), var(--edge); rotate: -0.8deg; animation: slip-down 455ms var(--lie); }
 }
 @media (max-width: 639px) {
   :root[data-look="1999"] {

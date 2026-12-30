@@ -529,6 +529,9 @@ export interface Realism {
   on: boolean;
   light: number;
   wear: number;
+  /** What a polished surface mirrors: a switch and a strength of its own. Not set: off */
+  mirrorOn?: boolean;
+  mirror?: number;
 }
 
 export interface AppSettings extends Partial<ReadingPreferences> {
@@ -544,6 +547,8 @@ export interface AppSettings extends Partial<ReadingPreferences> {
   energySaving?: boolean;
   /** 1999 and 2077 with one restrained light, and 1999 with the traces of use, each from 0 to 1. Not set: off */
   realism?: Realism;
+  /** No more question about a coffee when 1999 or 2077 is put on */
+  supportNoteOff?: boolean;
   /** The player has chosen a mode and a style */
   welcomeDone?: boolean;
   autopilot?: AutopilotPreferences;
@@ -670,6 +675,8 @@ export interface DiscoverCardItem {
   lorebookCount: number;
   firstMesLength: number;
   coverUrl: string;
+  /** Where the site itself says the card lies, when that can differ from its name */
+  cardFileUrl?: string;
   downloadFormat: "json" | "png" | "charx";
   /** Workshop series this card belongs to. Present on every member and on the grouped list entry. */
   series?: { id: string; name: string; index: number; count: number };

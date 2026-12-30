@@ -7,11 +7,11 @@
   &::view-transition-old(heading), &::view-transition-new(heading) { height: 100%; width: auto; mix-blend-mode: normal; }
   &::view-transition-group(heading) { animation-duration: 1ms; }
   &::view-transition-old(heading) { animation: lift-off 110ms var(--leave) both; }
-  &::view-transition-new(heading) { animation: put-down 640ms 90ms var(--lie) both; }
+  &::view-transition-new(heading) { animation: put-down 695ms 90ms var(--lie) both; }
 
   &::view-transition-old(side), &::view-transition-old(main) { animation: lift-off 120ms var(--leave) both; }
-  &::view-transition-new(side) { animation: put-down 600ms 110ms var(--lie) both; }
-  &::view-transition-new(main) { animation: put-down 640ms 40ms var(--lie) both; }
+  &::view-transition-new(side) { animation: put-down 650ms 110ms var(--lie) both; }
+  &::view-transition-new(main) { animation: put-down 695ms 40ms var(--lie) both; }
   /* One after the other: the tickets of a chat are never printed over its poster, a poster never waits for its picture */
   &[data-move="open"]::view-transition-new(main) { animation-delay: 100ms; }
   &[data-move="close"]::view-transition-new(side) { animation: come 170ms 170ms both; }
@@ -20,8 +20,8 @@
   &:is([data-move="open"], [data-move="close"]) .is-narrow .room-face { view-transition-name: print; }
   &[data-move="open"] .is-narrow :is(.go-on-main:focus .go-on-picture > .avatar, .chat-row > .row-main:focus .row-lead > .avatar) { view-transition-name: print; }
   &[data-move="close"] .is-narrow .go-on[data-open] .go-on-picture > .avatar { view-transition-name: print; }
-  &::view-transition-group(print) { z-index: 4; animation-duration: 420ms; animation-timing-function: var(--lie); }
-  &[data-move="close"]::view-transition-group(print) { animation-duration: 340ms; }
+  &::view-transition-group(print) { z-index: 4; animation-duration: 455ms; animation-timing-function: var(--lie); }
+  &[data-move="close"]::view-transition-group(print) { animation-duration: 370ms; }
   &::view-transition-group(print) { box-shadow: 0 0 0 4px var(--on-paper-lit), var(--fall-2); }
   &::view-transition-old(print), &::view-transition-new(print) { width: 100%; height: 100%; object-fit: cover; object-position: 50% 24%; mix-blend-mode: normal; }
   /* The larger of the two prints is on top as long as it can be */
@@ -44,7 +44,7 @@
 
   /* The drawer runs on its rails and stops with a small shock */
   &::view-transition-old(bench) { animation: drawer-in 150ms var(--leave) both; }
-  &::view-transition-new(bench) { animation: drawer-out 560ms var(--lie) both; }
+  &::view-transition-new(bench) { animation: drawer-out 610ms var(--lie) both; }
   &[data-move="bench"]::view-transition-old(side), &[data-move="bench"]::view-transition-old(main) { animation: lift-off 90ms both; }
   &[data-move="bench"]::view-transition-new(side), &[data-move="bench"]::view-transition-new(main) { animation: come 260ms both; }
   &[data-move="look"] .page-head:first-child { view-transition-name: none !important; }
@@ -58,10 +58,10 @@
   & .tickets-taken .is-stub::after { display: none; }
   & .tickets-taken .is-ticket { clip-path: inset(-20px 0 -30px var(--stub)); transform-origin: 50% 0; }
 
-  & .unanswered { animation: come 200ms 700ms backwards; }
+  & .unanswered { animation: come 200ms 760ms backwards; }
 
   /* While a reply is written, its tickets are dealt one by one */
-  & .is-live .offer { animation: deal 520ms var(--lie) backwards; }
+  & .is-live .offer { animation: deal 565ms var(--lie) backwards; }
   & .is-live .offer:nth-child(2) { animation-delay: 60ms; }
   & .is-live .offer:nth-child(n + 3) { animation-delay: 120ms; }
 }

@@ -1,5 +1,6 @@
 import { Suspense, useLayoutEffect, useRef, useState, type ReactNode, type UIEvent } from "react";
 import { sceneryOf } from "../../looks";
+import { Cinema } from "../../looks/Cinema";
 import { realityOf } from "../../looks/reality";
 import { syncSystemBars } from "../../state/data";
 import { WIDE } from "../../state/navigation";
@@ -72,6 +73,7 @@ export function Shell() {
           {Backdrop && <Suspense><Backdrop theme={theme} {...real} /></Suspense>}
         </div>
       )}
+      {real.light > 0 && <Cinema look={settings.uiStyle} theme={theme} light={real.light} />}
       {(wide || top) && <Nav onPress={setPressed} />}
       {Scene && (wide ? side : top) && (
         <div className="stage" aria-hidden>

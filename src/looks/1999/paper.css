@@ -21,7 +21,7 @@
     linear-gradient(168deg, var(--paper) 40%, var(--paper-far));
   --sheet-of-stock:
     var(--shade-paper),
-    var(--worn-paper, linear-gradient(transparent, transparent)) 0 0 / 520px 760px,
+    var(--worn-stock, linear-gradient(transparent, transparent)) 0 0 / 520px 760px,
     var(--desk-grain),
     linear-gradient(172deg, var(--stock-lit), var(--stock) 42%, var(--stock-far));
   /* The stock of tickets and of what the player hands over. By day it is darker than the page it lies on */

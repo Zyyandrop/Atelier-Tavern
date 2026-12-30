@@ -13,7 +13,7 @@
   & .views { align-items: baseline; gap: 18px; }
   & .view-tab { position: relative; min-height: 0; padding: 0; line-height: 1.04; color: var(--text); transform-origin: 0 82%; }
   & .view-tab::first-letter { font-size: 1.34em; text-shadow: var(--stem); }
-  & .view-tab[aria-selected="true"] { animation: headline 520ms var(--lie); }
+  & .view-tab[aria-selected="true"] { animation: headline 565ms var(--lie); }
   & .view-tab[aria-selected="false"] { padding: 12px 4px; font: 600 19px/1.2 var(--font-ui); letter-spacing: 0.08em; text-shadow: none; color: var(--text-2); }
   & .view-tab[aria-selected="false"]::first-letter { font-size: 1em; }
   & .view-tab::after { display: none; }

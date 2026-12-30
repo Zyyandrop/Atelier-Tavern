@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { selectSession } from "../../state/selectors";
 import { getState, useStore } from "../../state/store";
 import { PrintedWord } from "../../ui";
@@ -43,6 +43,8 @@ export function TitleCard({ sessionId }: { sessionId: string }) {
   const hour = new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
   return (
     <div className="title-card only-1999" aria-hidden onPointerDown={() => setOn(false)}>
+      <i className="title-card-lamp"><i /></i>
+      <b className="title-card-figure" style={{ "--n": roman(chapter).length } as CSSProperties}>{roman(chapter)}</b>
       <p className="title-card-name">{name}</p>
       <i className="title-card-line" />
       <PrintedWord className="title-card-word" text={`CHAPTER ${roman(chapter)} · ${hour}`} turned={2} />
