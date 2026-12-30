@@ -109,6 +109,15 @@ One person's testing never catches every rough edge. If you hit a bug, felt anno
 
 > **Privacy note**: Please never paste API keys, tokens, or private chat logs into issues.
 
+## Support (Optional)
+
+All core features of Atelier Tavern stay **permanently free and open-source** under AGPL-3.0. No paywalls, no locked features.
+
+If this project saved you some hassle and you'd like to buy the author a coffee, here are my **official** pages (also listed for creator verification):
+
+- **Ko-fi (International)**: [`KOZyyandropf` · ko-fi.com/kozyyandropf](https://ko-fi.com/kozyyandropf)
+- **Afdian / 爱发电 (China)**: [`Zyyandrop` · afdian.com/a/aizyyandroppfad](https://afdian.com/a/aizyyandroppfad)
+
 ## License
 
 Licensed under the **[GNU Affero General Public License v3.0 (AGPL-3.0)](./LICENSE)**.
@@ -196,6 +205,15 @@ Any derivative work—including modified forks, redistributed binaries/APKs, or 
 - **也欢迎提交 PR**：大改动建议先开个 Issue 简单对齐一下思路，免得白费功夫。
 
 > **隐私提醒**：提交 Issue 时请勿贴出 API Key、密钥或私人聊天记录。
+
+### 支持作者（可选 · 官方入驻认证）
+
+Atelier Tavern 的全部核心功能**永久免费开源（AGPL-3.0）**，不锁功能、无付费墙。
+
+如果你觉得它帮你省了折腾时间、愿意请作者喝杯咖啡，以下是我本人（`Zyyandrop`）的**官方支持主页**（同时也作为平台入驻本人认证）：
+
+- **爱发电（国内）**：[`aizyyandroppfad` · afdian.com/a/aizyyandroppfad](https://afdian.com/a/aizyyandroppfad)（昵称：`Zyyandrop`）
+- **Ko-fi（海外）**：[`KOZyyandropf` · ko-fi.com/kozyyandropf](https://ko-fi.com/kozyyandropf)
 
 ### 开源协议
 
